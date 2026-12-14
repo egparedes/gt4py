@@ -77,7 +77,18 @@ build_cscs_amd_rocm:
     - mkdir -p "${WORKDIR}/gt4py" && git clone --depth 1 "${CSCS_CI_ORIG_CLONE_URL}" "${WORKDIR}/gt4py"
     - cd "${WORKDIR}/gt4py" && git fetch --depth 1 origin "${CI_COMMIT_SHA}" && git checkout "${CI_COMMIT_SHA}"
     - export NOX_SESSION_ARGS="${VARIANT:+($VARIANT}${SUBVARIANT:+, $SUBVARIANT}${DETAIL:+, $DETAIL}${VARIANT:+)}"
-    - cd "${WORKDIR}/gt4py" && ./noxfile.py -s "test_${SUBPACKAGE}-${PY_VERSION}${NOX_SESSION_ARGS}"
+    # Record the exit code of the test session for the `gate_cscs` job. A job that never
+    # starts or is killed (Slurm, node or runner problems) leaves no result file.
+    - rc=0; (cd "${WORKDIR}/gt4py" && ./noxfile.py -s "test_${SUBPACKAGE}-${PY_VERSION}${NOX_SESSION_ARGS}") || rc=$?
+    - mkdir -p "${CI_PROJECT_DIR}/_gate" && echo "${rc}" > "${CI_PROJECT_DIR}/_gate/${GATE_SYSTEM}-${CI_JOB_ID}.rc"
+    - exit "${rc}"
+  # The pipeline result is decided by `gate_cscs`, not by the individual test jobs.
+  allow_failure: true
+  artifacts:
+    when: always
+    paths:
+      - _gate/
+    expire_in: 1 week
 
 test_cscs_gh200:
   extends:
@@ -86,6 +97,7 @@ test_cscs_gh200:
   needs:
     - build_cscs_gh200
   variables:
+    GATE_SYSTEM: gh200
     TEST_VARIANTS: 'cpu cuda13'
     SLURM_GPUS_PER_NODE: 1
     SLURM_PARTITION: 'normal'
@@ -123,6 +135,7 @@ test_cscs_amd_rocm:
   needs:
     - build_cscs_amd_rocm
   variables:
+    GATE_SYSTEM: amd
     TEST_VARIANTS: 'cpu rocm7'
     SLURM_GPUS_PER_NODE: 4
     GT4PY_BUILD_JOBS: 8
@@ -140,3 +153,48 @@ test_cscs_amd_rocm:
     - when: on_success
       variables:
         CXX: /opt/rocm/bin/hipcc
+
+# -- Gate stage --
+# Decides the pipeline result (the `cscs/default` status on GitHub):
+#   * red if any test session ran and failed, on either system;
+#   * green if every job of at least one system passed and the other system has
+#     only passes and jobs without a result (infrastructure problems);
+#   * red otherwise.
+gate_cscs:
+  stage: gate
+  extends:
+    - .container-runner-lightweight-zen2  # not submitted through Slurm
+  image: jfrog.svc.cscs.ch/dockerhub/ubuntu:${UBUNTU_VERSION}
+  when: always
+  variables:
+    GIT_STRATEGY: none
+    # Number of test jobs per system after applying `exclude_variants_rules`.
+    # Update it when the test matrix changes; a stale value makes the gate fail.
+    GATE_EXPECTED_JOBS: 34
+  script:
+    - |
+      set -eu
+      verdict=0
+      green_systems=0
+      for system in gh200 amd; do
+        total=$(find _gate -name "${system}-*.rc" 2>/dev/null | wc -l)
+        passed=$(grep -lx 0 _gate/${system}-*.rc 2>/dev/null | wc -l || true)
+        failed=$((total - passed))
+        echo "${system}: ${passed} passed, ${failed} failed, $((GATE_EXPECTED_JOBS - total)) without result (expected ${GATE_EXPECTED_JOBS})"
+        if [ "${total}" -gt "${GATE_EXPECTED_JOBS}" ]; then
+          echo "ERROR: more results than expected for ${system}; update GATE_EXPECTED_JOBS"
+          verdict=1
+        fi
+        if [ "${failed}" -gt 0 ]; then
+          echo "ERROR: test failures on ${system}"
+          verdict=1
+        fi
+        if [ "${passed}" -eq "${GATE_EXPECTED_JOBS}" ]; then
+          green_systems=$((green_systems + 1))
+        fi
+      done
+      if [ "${green_systems}" -eq 0 ]; then
+        echo "ERROR: no system is completely green"
+        verdict=1
+      fi
+      exit "${verdict}"

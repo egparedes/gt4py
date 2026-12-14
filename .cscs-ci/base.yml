@@ -30,6 +30,7 @@ variables:  # Default values for base variables (can be overridden in jobs defin
 stages:
   - build
   - test
+  - gate
 
 # -- Build stage --
 # The build job creates the base image for the CSCS CI only if the external
