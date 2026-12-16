@@ -104,7 +104,9 @@ creates a new class with this spec, which equals the declared one. `Domain.dims`
 the domain and not pickled.
 
 `codomain_spec` is a member of the `Connectivity` protocol, with a default that converts
-`codomain`, so a structural connectivity provides one of the two.
+`codomain`. Only a subclass of `Connectivity` inherits the default: a class that implements
+the protocol structurally, without subclassing it, defines `codomain_spec` itself, or it is
+neither a `Connectivity` nor a neighbor table.
 
 ### Equality and hashing by spec
 
@@ -211,8 +213,9 @@ cell re-run with another `kind`, are rejected when a program is lowered.
 ### Display
 
 The tag is identity and IR spelling, not a display name. User-facing diagnostics use the
-qualified name: `str(I)` is `I[horizontal]`, an index prints as `I=3` and a domain as
-`Domain(I=(0:4))`, while `repr(I)` has the full tag and the kind.
+qualified name: `str(I)` is `I[horizontal]`, an index prints as `I=3` and `str` of a domain
+is `Domain(I=(0:4))`, while `repr(I)` and `repr` of a domain have the full tag and the kind
+(`__main__:I[horizontal]`).
 
 ## Consequences
 

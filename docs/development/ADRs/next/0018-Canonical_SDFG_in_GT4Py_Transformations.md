@@ -7,7 +7,7 @@ tags: [backend, dace, optimization]
 - **Status**: valid
 - **Authors**: Philip Müller (@philip-paul-mueller)
 - **Created**: 2024-08-27
-- **Updated**: 2025-01-15
+- **Updated**: 2026-12-16
 
 In the context of the implementation of the new DaCe fieldview we decided about a particular form of the SDFG.
 Their main intent is to reduce the complexity of the GT4Py specific transformations.
@@ -128,7 +128,7 @@ For maps we assume the following:
 
 11. The names of map variables (iteration variables) follow the following pattern.
 
-    - 11.1: All map variables iterating over the same dimension (disregarding the actual range) have the same deterministic name, that includes the `gtx.Dimension.value` string.
+    - 11.1: All map variables iterating over the same dimension (disregarding the actual range) have the same deterministic name, that includes the tag of the dimension, mangled by `codegen_utils.codegen_name`.
     - 11.2: The name of horizontal dimensions (`kind` attribute) always end in `__gtx_horizontal`.
     - 11.3: The name of vertical dimensions (`kind` attribute) always end in `__gtx_vertical`.
     - 11.4: The name of local dimensions always ends in `__gtx_localdim`.
