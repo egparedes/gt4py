@@ -31,7 +31,7 @@ _CARTESIAN_ROLE_FROM_SUFFIX = {v: k for k, v in pretty_printer.CARTESIAN_ROLE_SU
 _IDENTIFIER = r"[^\W\d]\w*"
 # The qualified name of a class, possibly declared in a function.
 _QUALNAME = rf"{_IDENTIFIER}(?:\.(?:{_IDENTIFIER}|<locals>))*"
-# A dimension tag `module:qualname` (ADR 0030), or a short dimension name or an offset tag, which
+# A dimension tag `module:qualname`, or a short dimension name or an offset tag, which
 # is the same without the module part.
 _TAG = rf"{_QUALNAME}(?::{_QUALNAME})?"
 
