@@ -247,7 +247,7 @@ def test_a_compilation_task_holds_no_dimension_class(interactive_main, make_task
 
 def _domain():
     domain = gtx.domain({NbIDim: (0, 4), NbKDim: (1, 3)})
-    assert domain.dims == (NbIDim, NbKDim)  # the classes are now cached on the domain
+    assert domain.dims == (NbIDim, NbKDim)  # the classes are cached on the domain
     return domain
 
 
