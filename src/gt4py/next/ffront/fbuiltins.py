@@ -95,10 +95,10 @@ __all__ = [  # noqa: RUF022 [unsorted-dunder-all] # type: ignore[attr-defined]
 ]
 
 
-PYTHON_TYPE_BUILTINS = [bool, int, float, tuple]
+PYTHON_TYPE_BUILTINS: list[Any] = [bool, int, float, tuple]
 PYTHON_TYPE_BUILTIN_NAMES = [t.__name__ for t in PYTHON_TYPE_BUILTINS]
 
-TYPE_BUILTINS = [
+TYPE_BUILTINS: list[Any] = [
     common.Field,
     common.Dimension,
     int8,
@@ -114,8 +114,7 @@ TYPE_BUILTINS = [
     *PYTHON_TYPE_BUILTINS,
 ]  # TODO(tehrengruber): validate matches iterator.builtins.TYPE_BUILTINS?
 
-# `common.Dimension` is an alias of `common.DimensionSpec`, spelled `Dimension` in DSL code
-TYPE_BUILTIN_NAMES = ["Dimension" if t is common.Dimension else t.__name__ for t in TYPE_BUILTINS]
+TYPE_BUILTIN_NAMES = [t.__name__ for t in TYPE_BUILTINS]
 
 # Be aware: Type aliases are not fully supported in the frontend yet, e.g. `IndexType(1)` will not
 # work.
@@ -130,7 +129,7 @@ _R = TypeVar("_R")
 def _type_conversion_helper(t: type) -> type[ts.TypeSpec] | tuple[type[ts.TypeSpec], ...]:
     if t is common.Field:
         return ts.FieldType
-    elif t is common.Dimension:
+    elif t == type[common.Dimension]:
         return ts.DimensionType
     elif t is FieldOffset:
         return ts.OffsetType
@@ -271,23 +270,23 @@ class WhereBuiltinFunction(
 
 
 @BuiltInFunction
-def neighbor_sum(field: common.Field, /, axis: common.Dimension) -> common.Field:
+def neighbor_sum(field: common.Field, /, axis: type[common.Dimension]) -> common.Field:
     raise NotImplementedError()
 
 
 @BuiltInFunction
-def max_over(field: common.Field, /, axis: common.Dimension) -> common.Field:
+def max_over(field: common.Field, /, axis: type[common.Dimension]) -> common.Field:
     raise NotImplementedError()
 
 
 @BuiltInFunction
-def min_over(field: common.Field, /, axis: common.Dimension) -> common.Field:
+def min_over(field: common.Field, /, axis: type[common.Dimension]) -> common.Field:
     raise NotImplementedError()
 
 
 @BuiltInFunction
 def broadcast(
-    field: common.Field | core_defs.ScalarT, dims: tuple[common.Dimension, ...], /
+    field: common.Field | core_defs.ScalarT, dims: tuple[type[common.Dimension], ...], /
 ) -> common.Field:
     assert array_ops.is_scalar_like(
         field
@@ -307,7 +306,7 @@ def scan(
     scan_pass: Callable,
     /,
     *,
-    axis: common.Dimension,
+    axis: type[common.Dimension],
     forward: bool = True,
     init: core_defs.Scalar | Tuple = 0.0,
 ) -> Callable[..., common.Field | Tuple]:
@@ -323,7 +322,7 @@ def scan(
     Examples:
         >>> scan(my_pass, axis=KDim, forward=True, init=0.0)(a)  # doctest: +SKIP
     """
-    return embedded_operators.ScanOperator(scan_pass, forward, init, axis)
+    return embedded_operators.ScanOperator(scan_pass, forward, init, common.as_dimension_spec(axis))
 
 
 SCAN_DEFAULTS: Final[dict[str, Any]] = {
@@ -499,12 +498,23 @@ assert (diff := actual_export - should_export) == set(), (
 #  match. Revisit if we want to continue subclassing here. If we split
 #  them also check whether Dimension should continue to be the shared or define
 #  guidelines for decision.
-@dataclasses.dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True, init=False)
 class FieldOffset(runtime.Offset):
     #: The tag, i.e. the offset-provider key.
     value: str
-    source: common.Dimension
-    target: tuple[common.Dimension] | tuple[common.Dimension, common.Dimension]
+    source: common.DimensionSpec
+    target: tuple[common.DimensionSpec] | tuple[common.DimensionSpec, common.DimensionSpec]
+
+    def __init__(
+        self,
+        value: str,
+        source: common.DimensionLike,
+        target: tuple[common.DimensionLike] | tuple[common.DimensionLike, common.DimensionLike],
+    ) -> None:
+        object.__setattr__(self, "value", value)
+        object.__setattr__(self, "source", common.as_dimension_spec(source))
+        object.__setattr__(self, "target", tuple(common.as_dimension_spec(dim) for dim in target))
+        self.__post_init__()
 
     def __post_init__(self) -> None:
         if len(self.target) == 2 and self.target[1].kind != common.DimensionKind.LOCAL:

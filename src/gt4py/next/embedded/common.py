@@ -123,11 +123,9 @@ def domain_intersection(*domains: common.Domain) -> common.Domain:
     Return the intersection of the given domains.
 
     Example:
-        >>> I = common.Dimension("I")
-        >>> domain_intersection(
-        ...     common.domain({I: (0, 5)}), common.domain({I: (1, 3)})
-        ... )  # doctest: +ELLIPSIS
-        Domain(dims=(DimensionSpec(value='I', ...), ranges=(UnitRange(1, 3),))
+        >>> I = common.DimensionSpec("I")
+        >>> print(domain_intersection(common.domain({I: (0, 5)}), common.domain({I: (1, 3)})))
+        Domain(I=(1:3))
     """
     if not domains:
         return common.Domain()
@@ -140,14 +138,14 @@ def domain_intersection(*domains: common.Domain) -> common.Domain:
 
 def restrict_to_intersection(
     *domains: common.Domain,
-    ignore_dims: Optional[common.Dimension | tuple[common.Dimension, ...]] = None,
+    ignore_dims: Optional[common.DimensionSpec | tuple[common.DimensionSpec, ...]] = None,
 ) -> tuple[common.Domain, ...]:
     """
     Return the with each other intersected domains, ignoring 'ignore_dims' dimensions for the intersection.
 
     Example:
-        >>> I = common.Dimension("I")
-        >>> J = common.Dimension("J")
+        >>> I = common.DimensionSpec("I")
+        >>> J = common.DimensionSpec("J")
         >>> res = restrict_to_intersection(
         ...     common.domain({I: (0, 5), J: (1, 2)}),
         ...     common.domain({I: (1, 3), J: (0, 3)}),
@@ -210,7 +208,7 @@ def _slice_range(input_range: common.UnitRange, slice_obj: slice) -> common.Unit
 
 
 def _find_index_of_dim(
-    dim: common.Dimension,
+    dim: common.DimensionSpec,
     domain_slice: common.Domain | Sequence[common.IndexRange | common.Index | Any],
 ) -> Optional[int]:
     for i, (d, _) in enumerate(domain_slice):
@@ -233,17 +231,23 @@ def canonicalize_any_index_sequence(index: common.AnyIndexSpec) -> common.AnyInd
             that is not an `Index`, a step other than 1) or is mixed with relative indices.
     """
     elements = index if isinstance(index, tuple) else (index,)
-    if not any(_is_slice_with_dimension_bound(e) for e in elements):
+    if not any(_is_slice_with_dimension_bound(e) or _has_dimension_class(e) for e in elements):
         return index
     result: list[common.IndexRange | common.Index] = []
     for e in elements:
         if _is_slice_with_dimension_bound(e):
             result.append(_index_slice_to_range(e))
         elif isinstance(e, (common.IndexRange, common.Index)):
-            result.append(e)
+            result.append(type(e)(common.as_dimension_spec(e.dim), e.value))
         else:
             raise IndexError(f"Cannot mix relative index '{e}' with absolute indices in '{index}'.")
     return tuple(result)
+
+
+def _has_dimension_class(idx: object) -> bool:
+    return isinstance(idx, (common.IndexRange, common.Index)) and not isinstance(
+        idx.dim, common.DimensionSpec
+    )
 
 
 def _is_slice_with_dimension_bound(idx: object) -> TypeGuard[slice]:
@@ -268,7 +272,7 @@ def _index_slice_to_range(idx: slice) -> common.IndexRange:
     bound = start if start is not None else stop
     assert bound is not None  # `is_index_slice` requires at least one bound
     return common.IndexRange(
-        bound.dim,
+        common.as_dimension_spec(bound.dim),
         common.unit_range(
             (None if start is None else start.value, None if stop is None else stop.value)
         ),

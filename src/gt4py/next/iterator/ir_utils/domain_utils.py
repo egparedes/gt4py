@@ -160,7 +160,7 @@ class SymbolicDomain:
         return cls(_GRID_TYPE_MAPPING[node.fun.id], ranges)
 
     def as_expr(self) -> itir.FunCall:
-        converted_ranges: dict[common.DimensionSpec, tuple[itir.Expr, itir.Expr]] = {
+        converted_ranges: dict[common.DimensionLike, tuple[itir.Expr, itir.Expr]] = {
             key: (value.start, value.stop) for key, value in self.ranges.items()
         }
         return im.domain(self.grid_type, converted_ranges)

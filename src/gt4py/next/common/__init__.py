@@ -15,8 +15,9 @@ enforces. The exceptions are the annotation-only imports under `TYPE_CHECKING`
 and the lazy imports used by the `Dimension` operators (see `dimensions`).
 
 1. `ranges`: unbounded and bounded unit ranges (`Infinity`, `UnitRange`).
-2. `dimensions`: `DimensionSpec` and its kinds, ordering and promotion of dimensions,
-   dual pairs of dimensions on a Cartesian axis, index ranges and indices.
+2. `dimensions`: dimension classes (`Dimension`) and their specs (`DimensionSpec`), kinds and
+   tags, ordering and promotion of dimensions, dual pairs of dimensions on a Cartesian axis,
+   indices (`Index`) and index ranges (`IndexRange`).
 3. `domains`: `Domain` and `GridType`.
 4. `fields`: the `Field` protocols and the primitive value types.
 5. `connectivities`: connectivity types and protocols, `CartesianConnectivity`.
@@ -49,16 +50,24 @@ from gt4py.next.common.dimensions import (
     AnyIndexElement as AnyIndexElement,
     AnyIndexSequence as AnyIndexSequence,
     AnyIndexSpec as AnyIndexSpec,
+    CartesianAxisEdge as CartesianAxisEdge,
+    CartesianAxisPoint as CartesianAxisPoint,
+    CartesianDimension as CartesianDimension,
+    CartesianDimensionMeta as CartesianDimensionMeta,
     CartesianRole as CartesianRole,
     Dimension as Dimension,
     DimensionKind as DimensionKind,
+    DimensionLike as DimensionLike,
+    DimensionMeta as DimensionMeta,
     DimensionSpec as DimensionSpec,
     Dims as Dims,
     DimsT as DimsT,
     DimT as DimT,
     DimT_co as DimT_co,
     DomainDimT as DomainDimT,
+    DualOf as DualOf,
     FiniteIndexRange as FiniteIndexRange,
+    HasDual as HasDual,
     Index as Index,
     IndexRange as IndexRange,
     IndexSlice as IndexSlice,
@@ -68,6 +77,8 @@ from gt4py.next.common.dimensions import (
     ShapeTs as ShapeTs,
     Tag as Tag,
     as_any_index_sequence as as_any_index_sequence,
+    as_dimension_class as as_dimension_class,
+    as_dimension_spec as as_dimension_spec,
     as_non_staggered as as_non_staggered,
     cartesian_shift as cartesian_shift,
     check_dims as check_dims,
@@ -76,6 +87,7 @@ from gt4py.next.common.dimensions import (
     index_range as index_range,
     is_absolute_index_sequence as is_absolute_index_sequence,
     is_any_index_element as is_any_index_element,
+    is_dimension_like as is_dimension_like,
     is_finite_index_range as is_finite_index_range,
     is_index_slice as is_index_slice,
     is_int_index as is_int_index,

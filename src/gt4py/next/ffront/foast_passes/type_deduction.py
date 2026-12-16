@@ -14,7 +14,7 @@ import gt4py.next.ffront.field_operator_ast as foast
 from gt4py import eve
 from gt4py.eve import NodeTranslator, NodeVisitor, traits
 from gt4py.next import common, errors
-from gt4py.next.common import Dimension, DimensionKind, promote_dims
+from gt4py.next.common import DimensionKind, DimensionSpec, promote_dims
 from gt4py.next.ffront import (
     dialect_ast_enums,
     experimental,
@@ -267,7 +267,8 @@ class FieldOperatorTypeDeduction(traits.VisitorWithSymbolTableTrait, NodeTransla
     >>> from gt4py.next import Field
     >>> from gt4py.next.ffront.source_utils import SourceDefinition, get_closure_vars_from_function
     >>> from gt4py.next.ffront.func_to_foast import FieldOperatorParser
-    >>> IDim = Dimension("IDim")
+    >>> from gt4py.next.common import CartesianDimension
+    >>> class IDim(CartesianDimension): ...
     >>> def example(a: "Field[[IDim], float]", b: "Field[[IDim], float]"):
     ...     return a + b
 
@@ -282,7 +283,7 @@ class FieldOperatorTypeDeduction(traits.VisitorWithSymbolTableTrait, NodeTransla
 
     >>> typed_fieldop = FieldOperatorTypeDeduction.apply(untyped_fieldop)
     >>> assert typed_fieldop.body.stmts[0].value.type == ts.FieldType(
-    ...     dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64), dims=[IDim]
+    ...     dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64), dims=[IDim.spec]
     ... )
     """
 
@@ -804,6 +805,18 @@ class FieldOperatorTypeDeduction(traits.VisitorWithSymbolTableTrait, NodeTransla
             and type_info.is_arithmetic(right.type)
         ):
             # e.g. `IDim+1` or `IDim+0.5`
+            if not left.type.dim.is_cartesian_axis:
+                raise errors.DSLError(
+                    left.location,
+                    f"'{left.type.dim.value}' is not a Cartesian axis, so it has no index "
+                    f"arithmetic and '{node.op}' cannot shift along it.",
+                    hints=[
+                        (
+                            "Declare a Cartesian axis as 'class IDim(gtx.CartesianDimension): ...';"
+                            " shift along a mesh location with a connectivity instead."
+                        )
+                    ],
+                )
             if not isinstance(right, foast.Constant):
                 raise errors.DSLError(
                     right.location,
@@ -1152,7 +1165,7 @@ class FieldOperatorTypeDeduction(traits.VisitorWithSymbolTableTrait, NodeTransla
     def _deduce_where_return_type(
         self,
         func_name: str,
-        cond_dims: Sequence[Dimension],
+        cond_dims: Sequence[DimensionSpec],
         true_branch: ts.FieldType | ts.TupleType | ts.NamedCollectionType,
         false_branch: ts.FieldType | ts.TupleType | ts.NamedCollectionType,
         location: eve.SourceLocation,

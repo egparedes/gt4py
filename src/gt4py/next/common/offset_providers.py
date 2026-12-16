@@ -36,19 +36,24 @@ def is_offset_provider_type(obj: Any) -> TypeGuard[OffsetProviderType]:
 
 
 def _is_dimension_tag(tag: str) -> bool:
-    """Tell whether `tag` has the shape of the tag of a declared dimension: `module:qualname`."""
-    module, sep, qualname = tag.partition(":")
-    return bool(sep and module and qualname and ":" not in qualname)
+    """
+    Tell whether `tag` has the shape of a dimension tag: `module:qualname`.
+
+    That is exactly one colon and a non-empty qualname; the module part is empty for a spec
+    without module.
+    """
+    _, sep, qualname = tag.partition(":")
+    return bool(sep and qualname and ":" not in qualname)
 
 
-def _dimension_tag_key(key: str | dimensions.DimensionSpec) -> str:
+def _dimension_tag_key(key: str | dimensions.DimensionLike) -> str:
     """
     Normalize a key of a string-keyed configuration mapping that may name a dimension.
 
     A dimension becomes its tag; a string is kept as is.
     """
-    if isinstance(key, dimensions.DimensionSpec):
-        return key.tag
+    if dimensions.is_dimension_like(key):
+        return dimensions.as_dimension_spec(key).tag
     if not isinstance(key, str):
         raise TypeError(f"Expected a string or a dimension as key, got '{key!r}'.")
     return key
@@ -58,14 +63,15 @@ _V = TypeVar("_V")
 
 
 def normalize_symbolic_domain_sizes(
-    sizes: Optional[Mapping[str | dimensions.DimensionSpec, _V]],
+    sizes: Optional[Mapping[str | dimensions.DimensionLike, _V]],
 ) -> Optional[dict[str, _V]]:
     """
     Key `symbolic_domain_sizes` by dimension tag; a dimension is accepted in place of its tag.
 
-    Every string key must name a declared dimension, so a string that is not a tag
-    (`module:qualname`, e.g. a bare name like `"Cell"`, or one with an empty part or a second
-    colon) could never match and is rejected rather than silently ignored.
+    Every string key must be a dimension tag (`module:qualname`, the module part empty for a
+    spec without module), so a string that is not one (e.g. a bare name like `"Cell"`, or one
+    with an empty qualname or a second colon) could never match and is rejected rather than
+    silently ignored.
 
     Args:
         sizes: The sizes, keyed by dimension or tag, or `None`.

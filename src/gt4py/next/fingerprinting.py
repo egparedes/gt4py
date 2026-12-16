@@ -55,7 +55,7 @@ from unittest import mock
 import xxhash
 
 from gt4py.eve import concepts, datamodels, utils as eve_utils
-from gt4py.next import utils as next_utils
+from gt4py.next import common, utils as next_utils
 
 
 _T = TypeVar("_T")
@@ -326,8 +326,21 @@ def object_deconstruct_fallback(obj: Any) -> Deconstruction:
     )
 
 
+def _dimension_deconstruction(obj: common.DimensionMeta) -> Deconstruction:
+    # NOTE: by its spec, without resolving the name: the spec is what a dimension is to GT4Py.
+    # The kind, Cartesian role and dual decide a field's layout order, the scan axis and the
+    # index arithmetic, so a dimension redeclared with another kind (a re-run notebook cell)
+    # must not reuse cached stages or artifacts, and function-local dimensions with the same
+    # qualified name but different specs must not collide.
+    if obj._gt_dimension_spec_ is None:
+        # not a dimension (e.g. `CartesianDimension` in an annotation): a class like any other
+        return EmptyDeconstruction.from_reference(obj)
+    return Deconstruction.from_pieces(obj.spec, state=b"dimension")
+
+
 #: Strict deconstructors map used by `strict_fingerprinter`
 STRICT_DECONSTRUCTORS: Final[dict[type, Deconstructor]] = _COMMON_DECONSTRUCTORS | {
+    common.DimensionMeta: _dimension_deconstruction,
     type: EmptyDeconstruction.from_reference,
     types.FunctionType: EmptyDeconstruction.from_reference,
     types.BuiltinFunctionType: EmptyDeconstruction.from_reference,
@@ -387,6 +400,7 @@ _lenient_reference = functools.partial(Deconstruction.from_reference, strict=Fal
 
 #: Tolerant deconstructors map used by `lenient_fingerprinter`
 LENIENT_DECONSTRUCTORS: Final[dict[type, Deconstructor]] = {
+    common.DimensionMeta: _dimension_deconstruction,
     types.FunctionType: _lenient_function_deconstruction,
     types.BuiltinFunctionType: _lenient_reference,
     types.ModuleType: _lenient_reference,

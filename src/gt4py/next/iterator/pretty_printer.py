@@ -24,8 +24,8 @@ dual after `⇄`. `pretty_parser` builds the exact dimensions from it, without i
 The short name is the qualname. Different dimensions sharing one are told apart by the
 shortest module suffix that distinguishes them (`dims.IDim`, `other.dims.IDim`). Dimensions
 that share their whole tag (they differ only in the suffixes) have no distinguishing
-short name and are printed in full in place. A dimension without a module has its qualname as
-tag: it needs no header entry and is printed in full in place.
+short name and are printed in full in place. A dimension without module has the tag
+`:qualname` and is printed like any other (`dim I = :Iₕ;`).
 
 `pformat` serializes: it prints the header, so its output parses back. `str(node)` displays:
 it prints the same short names without the header, to read well inside messages, and does not
@@ -317,7 +317,7 @@ class PrettyPrinter(NodeTranslator):
     def visit_AxisLiteral(self, node: ir.AxisLiteral, *, prec: int) -> list[str]:
         # NOTE: a short name stands for the full spelling given in the header (see `apply`).
         dim = node.dim
-        if dim.module and (short_name := self.short_names.get(dim)) is not None:
+        if (short_name := self.short_names.get(dim)) is not None:
             return [short_name + AXIS_KIND_SUFFIX[dim.kind]]
         return [format_full_axis_literal(dim)]
 
@@ -499,14 +499,11 @@ class PrettyPrinter(NodeTranslator):
         """Print `node` with short dimension names, preceded by their header if requested."""
         printer = cls(indent=indent, width=width)
         dims = eve.walk_values(node).if_isinstance(ir.AxisLiteral).getattr("dim")
-        # NOTE: a dimension without a module takes part, so that no other dimension is given
-        # its qualname as short name, but needs no header entry: its tag is its qualname.
         printer.short_names = short_dimension_names(dims)
         header = (
             [
                 f"{DIMENSION_HEADER_KEYWORD} {name} = {format_full_axis_literal(dim)};"
                 for dim, name in sorted(printer.short_names.items(), key=lambda item: item[1])
-                if dim.module
             ]
             if dimension_header
             else []

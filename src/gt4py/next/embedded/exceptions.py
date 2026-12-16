@@ -14,14 +14,14 @@ class IndexOutOfBounds(gt4py_exceptions.GT4PyError):
     domain: common.Domain
     indices: common.AnyIndexSpec
     index: common.AnyIndexElement
-    dim: common.Dimension
+    dim: common.DimensionSpec
 
     def __init__(
         self,
         domain: common.Domain,
         indices: common.AnyIndexSpec,
         index: common.AnyIndexElement,
-        dim: common.Dimension,
+        dim: common.DimensionSpec,
     ):
         super().__init__(
             f"Out of bounds: slicing {domain} with index `{indices}`, `{index}` is out of bounds in dimension `{dim}`."

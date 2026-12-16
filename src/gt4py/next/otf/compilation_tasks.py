@@ -177,11 +177,14 @@ def _to_compile_time_connectivity(value: common.GatherConnectivity) -> _CompileT
 def compile_time_offset_provider(offset_provider: common.OffsetProvider) -> common.OffsetProvider:
     """
     Return `offset_provider` with every gather connectivity replaced by its
-    `_CompileTimeConnectivity`; other entries and their order are kept.
+    `_CompileTimeConnectivity` and every dimension class by its spec; other entries and their
+    order are kept.
     """
     return {
         name: typing.cast(common.OffsetProviderElem, _to_compile_time_connectivity(value))
         if isinstance(value, common.GatherConnectivity)
+        else typing.cast(common.OffsetProviderElem, value.spec)
+        if isinstance(value, common.DimensionMeta)
         else value
         for name, value in offset_provider.items()
     }

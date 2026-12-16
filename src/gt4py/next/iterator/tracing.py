@@ -143,8 +143,8 @@ for builtin_name in builtins.BUILTINS:
 def make_node(o):
     if isinstance(o, Node):
         return o
-    if isinstance(o, common.Dimension):
-        return AxisLiteral(dim=o)
+    if common.is_dimension_like(o):
+        return AxisLiteral(dim=common.as_dimension_spec(o))
     if isinstance(o, common.Infinity):
         if o is common.Infinity.POSITIVE:
             return itir.InfinityLiteral.POSITIVE

@@ -40,7 +40,7 @@ def past_to_gtir(inp: ConcretePASTProgramDef) -> stages.CompilableProgramDef:
     Example:
         >>> from gt4py import next as gtx
         >>> from gt4py.next.otf import arguments, workflow
-        >>> IDim = gtx.Dimension("I")
+        >>> class IDim(gtx.CartesianDimension): ...
 
         >>> @gtx.field_operator
         ... def copy(a: gtx.Field[[IDim], gtx.float32]) -> gtx.Field[[IDim], gtx.float32]:
@@ -71,7 +71,7 @@ def past_to_gtir(inp: ConcretePASTProgramDef) -> stages.CompilableProgramDef:
     """
     all_closure_vars = transform_utils._get_closure_vars_recursively(inp.data.closure_vars)
     offsets_and_dimensions = transform_utils._filter_closure_vars_by_type(
-        all_closure_vars, fbuiltins.FieldOffset, common.DimensionSpec
+        all_closure_vars, fbuiltins.FieldOffset, common.DimensionSpec, common.DimensionMeta
     )
     grid_type = transform_utils._deduce_grid_type(
         inp.data.grid_type, offsets_and_dimensions.values()
@@ -214,10 +214,10 @@ class ProgramLowering(
     --------
     >>> from gt4py.next.ffront.func_to_past import ProgramParser
     >>> from gt4py.next.iterator import ir
-    >>> from gt4py.next import Dimension, Field
+    >>> from gt4py.next import CartesianDimension, Field
     >>>
     >>> float64 = float
-    >>> IDim = Dimension("IDim")
+    >>> class IDim(CartesianDimension): ...
     >>>
     >>> def fieldop(inp: Field[[IDim], "float64"]) -> Field[[IDim], "float64"]: ...
     >>> def program(inp: Field[[IDim], "float64"], out: Field[[IDim], "float64"]):

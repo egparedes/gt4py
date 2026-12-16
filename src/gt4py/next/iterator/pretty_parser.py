@@ -31,9 +31,9 @@ _CARTESIAN_ROLE_FROM_SUFFIX = {v: k for k, v in pretty_printer.CARTESIAN_ROLE_SU
 _IDENTIFIER = r"[^\W\d]\w*"
 # The qualified name of a class, possibly declared in a function.
 _QUALNAME = rf"{_IDENTIFIER}(?:\.(?:{_IDENTIFIER}|<locals>))*"
-# A dimension tag `module:qualname`, or a short dimension name or an offset tag, which
-# is the same without the module part.
-_TAG = rf"{_QUALNAME}(?::{_QUALNAME})?"
+# A dimension tag `module:qualname` (the module part is empty for a dimension without module),
+# or a short dimension name or an offset name, which have no colon.
+_TAG = rf"(?:(?:{_QUALNAME})?:)?{_QUALNAME}"
 
 # `dim_decl` is a header entry giving a short dimension name its full spelling (see
 # `pretty_printer`). `TAG` is the name in an axis or offset literal. It cannot be mistaken for a
@@ -159,7 +159,7 @@ def _split_axis_literal(text: str) -> tuple[str, common.DimensionSpec]:
 
 
 def _is_full_tag(name: str) -> bool:
-    # Only a full tag has a module part; a short name is a (dotted) qualname.
+    # Only a full tag has a colon; a short name is a (dotted) qualname.
     return ":" in name
 
 
@@ -230,8 +230,11 @@ class ToIrTransformer(lark_visitors.Transformer):
         if _is_full_tag(name):
             return ir.AxisLiteral(dim=spelled)
         if (dim := self.dimensions.get(name)) is None:
-            # NOTE: without a module part, the name is the tag of a dimension without module
-            return ir.AxisLiteral(dim=spelled)
+            raise ValueError(
+                f"Dimension '{name}' is not declared. A short dimension name needs a header entry"
+                f" '{pretty_printer.DIMENSION_HEADER_KEYWORD} {name} = <module>:<qualname>"
+                "<suffixes>;'; otherwise spell the full tag 'module:qualname' in place."
+            )
         if dim.kind != spelled.kind or (
             spelled.is_cartesian_axis
             and pretty_printer.format_full_axis_literal(spelled).removeprefix(spelled.tag)
@@ -424,11 +427,10 @@ def pparse(pretty_str: str) -> ir.Node:
     A dimension is either spelled in full in place (`module:qualname` with its kind and
     Cartesian axis suffixes, e.g. `my.dims:IDimₕᵃ`), which keeps hand-written IR easy, or by a
     short name with its kind suffix (`IDimₕ`) declared in the header (`dim IDim = my.dims:IDimₕᵃ;`).
-    A name without module part that the header does not declare is the tag of a dimension
-    without module.
+    A dimension without module has the tag `:qualname`, with an empty module part.
 
     Raises:
-        ValueError: If a dimension is malformed or does not match its declaration.
+        ValueError: If a dimension is malformed, undeclared or does not match its declaration.
     """
     parser = lark.Lark(GRAMMAR, parser="earley")
     tree = parser.parse(pretty_str)

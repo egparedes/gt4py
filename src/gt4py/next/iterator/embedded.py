@@ -383,7 +383,7 @@ def lift(stencil):
     return impl
 
 
-TaggedRange: TypeAlias = tuple[Tag | common.DimensionSpec, range]
+TaggedRange: TypeAlias = tuple[Tag | common.DimensionLike, range]
 
 
 @builtins.cartesian_domain.register(EMBEDDED)
@@ -402,13 +402,16 @@ Domain: TypeAlias = (
 
 
 @builtins.named_range.register(EMBEDDED)
-def named_range(tag: Tag | common.DimensionSpec, start: int, end: int) -> TaggedRange:
+def named_range(tag: Tag | common.DimensionLike, start: int, end: int) -> TaggedRange:
     # TODO revisit this pattern after the discussion of 0d-field vs scalar
     if isinstance(start, ConstantField):
         start = start.value
     if isinstance(end, ConstantField):
         end = end.value
-    return (tag, range(start, end))
+    return (
+        common.as_dimension_spec(tag) if common.is_dimension_like(tag) else tag,
+        range(start, end),
+    )
 
 
 CompositeOfScalarOrField: TypeAlias = Scalar | common.Field | tuple["CompositeOfScalarOrField", ...]
@@ -666,15 +669,15 @@ def _get_axes(
     In case all arguments are zero-dimensional return an empty sequence.
 
     >>> from gt4py import next as gtx
-    >>> IDim = gtx.Dimension("I")
+    >>> class IDim(gtx.Dimension): ...
     >>> i_field: LocatedField = _wrap_field(
     ...     gtx.empty({IDim: range(3, 10)}, allocator=gtx.itir_python)
     ... )
 
-    >>> _get_axes((i_field, i_field))
-    (DimensionSpec(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>),)
+    >>> _get_axes((i_field, i_field)) == (IDim.spec,)
+    True
 
-    >>> JDim = gtx.Dimension("J")
+    >>> class JDim(gtx.Dimension): ...
     >>> j_field: LocatedField = _wrap_field(
     ...     gtx.empty({JDim: range(3, 10)}, allocator=gtx.itir_python)
     ... )
@@ -689,8 +692,8 @@ def _get_axes(
       ...
     ValueError: Fields are defined on different axes.
 
-    >>> _get_axes((i_field, zero_dim_field), ignore_zero_dims=True)
-    (DimensionSpec(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>),)
+    >>> _get_axes((i_field, zero_dim_field), ignore_zero_dims=True) == (IDim.spec,)
+    True
     """
     if isinstance(field_or_tuple, tuple):
         els_axes = []
@@ -1174,8 +1177,8 @@ class IndexField(common.Field):
         raise NotImplementedError()
 
 
-def index_field(axis: common.DimensionSpec) -> common.Field:
-    return IndexField(axis)
+def index_field(axis: common.DimensionLike) -> common.Field:
+    return IndexField(common.as_dimension_spec(axis))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1585,8 +1588,8 @@ class _Scan:
 
 
 @builtins.scan.register(EMBEDDED)
-def scan(scan_pass: Callable, is_forward: bool, init: Any, axis: common.DimensionSpec) -> _Scan:
-    return _Scan(scan_pass, is_forward, init, axis)
+def scan(scan_pass: Callable, is_forward: bool, init: Any, axis: common.DimensionLike) -> _Scan:
+    return _Scan(scan_pass, is_forward, init, common.as_dimension_spec(axis))
 
 
 def _dimension_to_tag(
@@ -1614,7 +1617,7 @@ def set_at(
 
 
 @runtime.get_domain_range.register(EMBEDDED)
-def get_domain_range(field: common.Field, dim: common.DimensionSpec) -> tuple[int, int]:
+def get_domain_range(field: common.Field, dim: common.DimensionLike) -> tuple[int, int]:
     return (field.domain[dim].value.start, field.domain[dim].value.stop)
 
 
@@ -1747,8 +1750,8 @@ def as_fieldop(fun: Callable, domain: runtime.CartesianDomain | runtime.Unstruct
 
 
 @builtins.index.register(EMBEDDED)
-def index(axis: common.DimensionSpec) -> common.Field:
-    return IndexField(axis)
+def index(axis: common.DimensionLike) -> common.Field:
+    return IndexField(common.as_dimension_spec(axis))
 
 
 @builtins.concat_where.register(EMBEDDED)

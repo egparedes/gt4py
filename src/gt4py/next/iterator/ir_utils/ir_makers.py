@@ -15,7 +15,7 @@ from gt4py.next.iterator import builtins, ir as itir
 from gt4py.next.type_system import type_info, type_specifications as ts, type_translation
 
 
-ExprLike: TypeAlias = Union[str, core_defs.Scalar, common.DimensionSpec, itir.Expr]
+ExprLike: TypeAlias = Union[str, core_defs.Scalar, common.DimensionLike, itir.Expr]
 
 
 def sym(sym_or_name: Union[str, itir.Sym], type_: str | ts.TypeSpec | None = None) -> itir.Sym:
@@ -90,7 +90,7 @@ def ensure_expr(expr_like: ExprLike) -> itir.Expr:
         return ref(expr_like)
     elif core_defs.is_scalar_type(expr_like):
         return literal_from_value(expr_like)
-    elif isinstance(expr_like, common.DimensionSpec):
+    elif common.is_dimension_like(expr_like):
         return axis_literal(expr_like)
     assert isinstance(expr_like, itir.Expr), expr_like
     return expr_like
@@ -464,7 +464,7 @@ def promote_to_lifted_stencil(op: str | itir.SymRef | Callable) -> Callable[...,
 
 def domain(
     grid_type: Union[common.GridType, str],
-    ranges_or_domain: dict[common.DimensionSpec, tuple[itir.Expr, itir.Expr]] | common.Domain,
+    ranges_or_domain: dict[common.DimensionLike, tuple[itir.Expr, itir.Expr]] | common.Domain,
 ) -> itir.FunCall:
     """
     >>> IDim = common.DimensionSpec(value="IDim", kind=common.DimensionKind.HORIZONTAL)
@@ -482,7 +482,7 @@ def domain(
         ranges = {d: (r.start, r.stop) for d, r in zip(domain.dims, domain.ranges)}
     else:
         assert isinstance(ranges_or_domain, dict)
-        ranges = ranges_or_domain
+        ranges = {common.as_dimension_spec(d): r for d, r in ranges_or_domain.items()}
 
     if isinstance(grid_type, common.GridType):
         grid_type = f"{grid_type!s}_domain"
@@ -503,13 +503,14 @@ def domain(
 def get_field_domain(
     grid_type: Union[common.GridType, str],
     field: str | itir.Expr,
-    dims: Iterable[common.DimensionSpec] | None = None,
+    dims: Iterable[common.DimensionLike] | None = None,
 ) -> itir.Expr:
+    specs = None if dims is None else [common.as_dimension_spec(dim) for dim in dims]
     if isinstance(field, itir.Expr) and isinstance(field.type, ts.FieldType):
-        assert dims is None or all(d1 == d2 for d1, d2 in zip(field.type.dims, dims, strict=True))
-        dims = field.type.dims
+        assert specs is None or all(d1 == d2 for d1, d2 in zip(field.type.dims, specs, strict=True))
+        specs = list(field.type.dims)
     else:
-        if dims is None:
+        if specs is None:
             raise ValueError("Field expression must be typed if 'dims' is not given.")
 
     return domain(
@@ -519,13 +520,13 @@ def get_field_domain(
                 tuple_get(0, call("get_domain_range")(field, dim)),
                 tuple_get(1, call("get_domain_range")(field, dim)),
             )
-            for dim in dims
+            for dim in specs
         },
     )
 
 
 def named_range(
-    dim: itir.AxisLiteral | common.DimensionSpec, start: itir.Expr, stop: itir.Expr
+    dim: itir.AxisLiteral | common.DimensionLike, start: itir.Expr, stop: itir.Expr
 ) -> itir.FunCall:
     return call("named_range")(dim, start, stop)
 
@@ -595,11 +596,11 @@ def op_as_fieldop(
     return _impl
 
 
-def axis_literal(dim: common.DimensionSpec) -> itir.AxisLiteral:
-    return itir.AxisLiteral(dim=dim)
+def axis_literal(dim: common.DimensionLike) -> itir.AxisLiteral:
+    return itir.AxisLiteral(dim=common.as_dimension_spec(dim))
 
 
-def broadcast(expr: ExprLike, dims: Iterable[common.DimensionSpec]) -> itir.FunCall:
+def broadcast(expr: ExprLike, dims: Iterable[common.DimensionLike]) -> itir.FunCall:
     """
     Create a broadcast FunCall of `expr` to `dims`.
 
@@ -613,7 +614,7 @@ def broadcast(expr: ExprLike, dims: Iterable[common.DimensionSpec]) -> itir.FunC
 
 
 def cartesian_offset(
-    domain: common.DimensionSpec, codomain: Optional[common.DimensionSpec] = None
+    domain: common.DimensionLike, codomain: Optional[common.DimensionLike] = None
 ) -> itir.CartesianOffset:
     if codomain is None:
         codomain = domain
@@ -642,7 +643,7 @@ def cast_as_fieldop(type_: str, domain: Optional[itir.FunCall] = None):
     return _impl
 
 
-def index(dim: common.DimensionSpec) -> itir.FunCall:
+def index(dim: common.DimensionLike) -> itir.FunCall:
     """
     Create a call to the `index` builtin, shorthand for `call("index")(axis)`,
     after converting the given dimension to `itir.AxisLiteral`.
@@ -653,7 +654,7 @@ def index(dim: common.DimensionSpec) -> itir.FunCall:
     Returns:
         A function that constructs a Field of indices in the given dimension.
     """
-    return call("index")(itir.AxisLiteral(dim=dim))
+    return call("index")(axis_literal(dim))
 
 
 def map_list(op):
@@ -676,7 +677,7 @@ def reduce(op, expr):
     return call(call("reduce")(op, expr))
 
 
-def scan(expr, forward, init, axis: itir.AxisLiteral | common.DimensionSpec):
+def scan(expr, forward, init, axis: itir.AxisLiteral | common.DimensionLike):
     """Create a `scan` call."""
     return call("scan")(expr, forward, init, axis)
 

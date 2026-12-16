@@ -12,12 +12,16 @@ from __future__ import annotations
 import dataclasses
 import enum
 import functools
+import sys
 import types
+import typing
 from collections.abc import Iterable, Sequence
 from typing import (
     TYPE_CHECKING,
     Any,
+    ClassVar,
     Final,
+    ForwardRef,
     Generic,
     NamedTuple,
     Optional,
@@ -147,23 +151,75 @@ class DimensionSpec:
     @property
     def tag(self) -> Tag:
         """
-        The identity string of the dimension: `module:value`, or `value` for a spec without module.
+        The identity string of the dimension: `module:value`, with exactly one colon.
 
-        It names the dimension in the IR and, mangled by `gt4py.next.otf.codegen_utils.codegen_name`,
-        in generated code.
+        The module part is empty for a spec without module. The tag names the dimension in the
+        IR and, mangled by `gt4py.next.otf.codegen_utils.codegen_name`, in generated code.
 
         Examples:
             >>> DimensionSpec("IDim", module="pkg.grid").tag
             'pkg.grid:IDim'
             >>> DimensionSpec("IDim").tag
-            'IDim'
+            ':IDim'
         """
-        return f"{self.module}:{self.value}" if self.module else self.value
+        return f"{self.module}:{self.value}"
+
+    # NOTE: `__getitem__` takes integers, which would make a spec iterable through the sequence
+    # protocol (indices 0, 1, 2, ...): `list(I)` would never end.
+    __iter__: ClassVar[None] = None
 
     def __call__(self, val: int) -> Index:
         return Index(self, val)
 
+    def __getitem__(
+        self, key: IntIndex | slice[IntIndex | None, IntIndex | None, None], /
+    ) -> IndexRange:
+        """
+        Select a range on this dimension, in absolute coordinates.
+
+        `I[3]` is the range of the single index `3` and `I[3:5]` the range `[3, 5)`. A missing
+        bound is open: indexing a field with it extends to the field's own bound. A negative
+        bound is an absolute coordinate, not counted from the end.
+
+        Raises:
+            TypeError: If the key is not an integer or a slice of integers or `None` without a
+                step.
+
+        Examples:
+            >>> I = DimensionSpec("I", is_cartesian_axis=True)
+            >>> print(I[3], I[0:10])
+            I=(3:4) I=(0:10)
+            >>> I[5:].value
+            UnitRange(5, Infinity.POSITIVE)
+            >>> I[0:2] == IndexRange(I, ranges.UnitRange(0, 2))
+            True
+        """
+        if isinstance(key, slice):
+            start, stop = key.start, key.stop
+            if key.step is None and all(
+                b is None or _is_strict_int_index(b) for b in (start, stop)
+            ):
+                # `UnitRange` turns the bounds into `int`s
+                return IndexRange(
+                    self,
+                    ranges.UnitRange(
+                        ranges.Infinity.NEGATIVE if start is None else start,
+                        ranges.Infinity.POSITIVE if stop is None else stop,
+                    ),
+                )
+        elif _is_strict_int_index(key):
+            # an `int`, so that `key + 1` cannot overflow a NumPy integer
+            key = int(key)
+            return IndexRange(self, ranges.UnitRange(key, key + 1))
+        raise TypeError(
+            f"'{self.value}[...]' takes an integer ('{self.value}[3]') or a slice"
+            f" of integers without a step ('{self.value}[0:10]', '{self.value}[5:]'),"
+            f" got {key!r}."
+        )
+
     def __add__(self, offset: int | float) -> connectivities.Connectivity:
+        if not self.is_cartesian_axis:
+            raise _no_index_arithmetic_error(self)
         return connectivities.connectivity_for_cartesian_shift(self, offset)
 
     def __sub__(self, offset: int | float) -> connectivities.Connectivity:
@@ -240,7 +296,562 @@ _OPTIONAL_SPEC_FIELDS: Final = {
 }
 
 
-Dimension: TypeAlias = DimensionSpec
+# The names a dimension declaration may have in its class body, besides those Python sets.
+_DECLARATION_NAMES: Final = frozenset(
+    {
+        "kind",
+        "__module__",
+        "__qualname__",
+        "__doc__",
+        "__firstlineno__",
+        "__static_attributes__",
+        "__classdictcell__",
+        "__orig_bases__",
+        "__type_params__",
+    }
+)
+
+
+def _declaration_base_error(cls: DimensionMeta) -> TypeError:
+    return TypeError(
+        f"'{cls.__qualname__}' is a base class for declaring dimensions, not a dimension."
+    )
+
+
+class DimensionMeta(type):
+    """
+    Metaclass of all dimension classes: their spec and the operators of a dimension.
+
+    A dimension class is a handle for its `DimensionSpec`, which it builds once at its
+    declaration and which is what GT4Py stores and processes. Dimension classes compare and hash
+    by their spec, so that a dimension declared again (e.g. in a re-run notebook cell) equals the
+    first declaration; a class never equals a spec. With an integer, the ordering operators and
+    `==` build a `Domain`, and `!=` raises `NotImplementedError`. A dimension class is frozen
+    once declared.
+    """
+
+    kind: DimensionKind
+
+    # The spec of a dimension, `None` for the classes dimensions are declared from.
+    _gt_dimension_spec_: Optional[DimensionSpec]
+
+    # NOTE: `__getitem__` takes integers, which would make a dimension iterable through the
+    # sequence protocol (indices 0, 1, 2, ...): `list(I)` would never end.
+    __iter__: ClassVar[None] = None
+
+    def __new__(
+        mcs, name: str, bases: tuple[type, ...], namespace: dict[str, Any], /, **kwargs: Any
+    ) -> DimensionMeta:
+        # NOTE: a dimension is what its spec holds, and a class built from a spec has nothing else.
+        if namespace.get("__module__") != __name__:
+            if "tag" in namespace:
+                raise TypeError(
+                    f"'{namespace.get('__qualname__', name)}' sets 'tag' in its class body, which"
+                    " has no effect: a dimension's tag is its qualified Python name. Rename the"
+                    " class instead."
+                )
+            if extra := namespace.keys() - _DECLARATION_NAMES:
+                hint = (
+                    " ('__classcell__' comes from a use of '__class__' or 'super()')"
+                    if "__classcell__" in extra
+                    else ""
+                )
+                raise TypeError(
+                    f"Dimension '{name}' declares {', '.join(sorted(map(repr, extra)))}{hint}:"
+                    " the body of a dimension class must be empty, apart from a docstring and"
+                    " 'kind'."
+                )
+        return super().__new__(mcs, name, bases, namespace, **kwargs)
+
+    def __init__(
+        cls, name: str, bases: tuple[type, ...], namespace: dict[str, Any], /, **kwargs: Any
+    ) -> None:
+        super().__init__(name, bases, namespace, **kwargs)
+        type.__setattr__(cls, "_gt_frozen_", True)  # in the own `__dict__` of the class only
+
+    if not TYPE_CHECKING:
+        # Hidden from type checkers: a visible `__setattr__` on the metaclass makes them accept
+        # assignments to any class attribute.
+        def __setattr__(cls, name: str, value: Any) -> None:
+            if cls.__dict__.get("_gt_frozen_"):
+                raise AttributeError(
+                    f"Dimension '{cls.__qualname__}' cannot be changed after its declaration,"
+                    f" cannot set '{name}'."
+                )
+            super().__setattr__(name, value)
+
+        def __delattr__(cls, name: str) -> None:
+            if cls.__dict__.get("_gt_frozen_"):
+                raise AttributeError(
+                    f"Dimension '{cls.__qualname__}' cannot be changed after its declaration,"
+                    f" cannot delete '{name}'."
+                )
+            super().__delattr__(name)
+
+        # Index arithmetic belongs to the dimensions on a Cartesian axis (see
+        # `CartesianDimensionMeta`): hidden from the type checkers, which then reject it on any
+        # other dimension. The spec raises for a dimension that is not on a Cartesian axis.
+        def __add__(cls, offset: int | float) -> connectivities.Connectivity:
+            return cls.spec + offset
+
+        def __sub__(cls, offset: int | float) -> connectivities.Connectivity:
+            return cls.spec - offset
+
+    @property
+    def spec(cls) -> DimensionSpec:
+        """
+        The spec of the dimension: what GT4Py stores and processes for it.
+
+        Raises:
+            TypeError: If this is one of the classes dimensions are declared from.
+        """
+        if (spec := cls._gt_dimension_spec_) is None:
+            raise _declaration_base_error(cls)
+        return spec
+
+    @property
+    def tag(cls) -> Tag:
+        """The identity string of the dimension, see `DimensionSpec.tag`."""
+        return cls.spec.tag
+
+    def __repr__(cls) -> str:
+        if cls._gt_dimension_spec_ is None:
+            return type.__repr__(cls)
+        return f"{cls.tag}[{cls.kind}]"
+
+    def __str__(cls) -> str:
+        # the unqualified name, for readable diagnostics; `repr` has the full tag
+        if cls._gt_dimension_spec_ is None:
+            return type.__repr__(cls)
+        return f"{cls.__qualname__}[{cls.kind}]"
+
+    # NOTE: the self-types below are not supertypes of the metaclass. mypy applies them at the
+    # call sites, but rejects the definitions, hence the suppressions.
+    def __getitem__[D: Dimension](  # type: ignore[misc]
+        cls: type[D], key: IntIndex | slice[IntIndex | None, IntIndex | None, None], /
+    ) -> IndexRange:
+        """
+        Select a range on this dimension, in absolute coordinates, see `DimensionSpec.__getitem__`.
+
+        On the generic classes dimensions are declared from, it is the subscription of the
+        generic class, e.g. `CartesianAxisPoint["KHalf"]`.
+        """
+        if (spec := cls._gt_dimension_spec_) is None:
+            if cls.__type_params__:
+                # A generic class: not `cls.__class_getitem__`, which caches the subscription by
+                # equality, and so would give the dual of an earlier, equal declaration.
+                return types.GenericAlias(cls, key)  # type: ignore[return-value]
+            raise _declaration_base_error(cls)
+        return spec[key]
+
+    # TODO(egparedes): the comparison operators that build a `Domain` from an integer (`>`, `>=`,
+    #   `<`, `<=` and `==` below) might disappear in the future in favour of the direct
+    #   index-range notation, e.g. `I[1:]` and `I[:5]`.
+    def __gt__(cls, value: core_defs.IntegralScalar) -> domains.Domain:
+        return cls.spec > value
+
+    def __ge__(cls, value: core_defs.IntegralScalar) -> domains.Domain:
+        return cls.spec >= value
+
+    def __lt__(cls, value: core_defs.IntegralScalar) -> domains.Domain:
+        return cls.spec < value
+
+    def __le__(cls, value: core_defs.IntegralScalar) -> domains.Domain:
+        return cls.spec <= value
+
+    @overload  # type: ignore[override]  # incompatible with `type.__eq__`, which returns `bool`.
+    def __eq__(cls, value: DimensionMeta) -> bool: ...
+    @overload
+    def __eq__(cls, value: core_defs.IntegralScalar) -> domains.Domain: ...
+    def __eq__(cls, value: DimensionMeta | core_defs.IntegralScalar) -> bool | domains.Domain:
+        if isinstance(value, DimensionMeta):
+            if cls._gt_dimension_spec_ is None or value._gt_dimension_spec_ is None:
+                return cls is value
+            return cls._gt_dimension_spec_ == value._gt_dimension_spec_
+        if isinstance(value, core_defs.INTEGRAL_TYPES):
+            return cls.spec == value
+        return NotImplemented
+
+    @overload  # type: ignore[override]  # incompatible with `type.__ne__`, which returns `bool`.
+    def __ne__(cls, value: DimensionMeta) -> bool: ...
+    @overload
+    def __ne__(cls, value: core_defs.IntegralScalar) -> domains.Domain: ...
+    def __ne__(cls, value: DimensionMeta | core_defs.IntegralScalar) -> bool | domains.Domain:
+        if isinstance(value, DimensionMeta):
+            return not cls == value
+        if isinstance(value, core_defs.INTEGRAL_TYPES):
+            return cls.spec != value
+        return NotImplemented
+
+    def __hash__(cls) -> int:
+        if (spec := cls._gt_dimension_spec_) is None:
+            return type.__hash__(cls)
+        return hash(spec)
+
+
+class CartesianDimensionMeta(DimensionMeta):
+    """
+    Metaclass of the dimensions on a Cartesian axis: index arithmetic.
+
+    Adds `I + 1` and `I - 0.5` to what every dimension has.
+    """
+
+    if TYPE_CHECKING:
+        # Defined for all dimensions in `DimensionMeta`, see there.
+        def __add__(cls, offset: int | float) -> connectivities.Connectivity: ...
+
+        def __sub__(cls, offset: int | float) -> connectivities.Connectivity: ...
+
+
+class Dimension(metaclass=DimensionMeta):
+    """
+    The base of all dimensions. A concrete dimension is a *subclass*, which is never instantiated.
+
+    A dimension class is a handle for its spec (see `DimensionSpec`), which GT4Py stores and
+    processes in its place. `tag`, its qualified Python name with its module, is how a dimension
+    is spelled in the IR. Calling a dimension makes an `Index` on it and subscripting it an
+    `IndexRange`. Annotate a dimension as `type[Dimension]`.
+
+    Examples:
+        >>> class Cell(Dimension): ...
+        >>> class K(CartesianDimension, kind=DimensionKind.VERTICAL): ...
+        >>> str(Cell), K.kind
+        ('Cell[horizontal]', <DimensionKind.VERTICAL: 'vertical'>)
+
+        `repr` spells the full tag, `module:qualname`, then the kind. In a doctest the module is
+        the one the docstring belongs to:
+
+        >>> Cell
+        gt4py.next.common.dimensions:Cell[horizontal]
+        >>> Cell.spec
+        DimensionSpec(value='Cell', kind=<DimensionKind.HORIZONTAL: 'horizontal'>, module='gt4py.next.common.dimensions')
+
+        A dimension is its spec: declaring it again, e.g. in a re-run notebook cell, gives a class
+        equal to the first one. A class never equals a spec.
+
+        >>> old_Cell = Cell
+        >>> class Cell(Dimension): ...
+        >>> old_Cell == Cell, old_Cell is Cell, Cell == Cell.spec
+        (True, False, False)
+    """
+
+    _gt_declaration_base_: ClassVar[bool] = True
+    _gt_dimension_spec_: ClassVar[Optional[DimensionSpec]] = None
+
+    kind: ClassVar[DimensionKind] = DimensionKind.HORIZONTAL
+
+    if TYPE_CHECKING:
+
+        def __new__[D: Dimension](cls: type[D], value: int) -> Index: ...  # type: ignore[misc]  # `I(3)` builds an `Index`, not an instance.
+
+    else:
+
+        def __new__(cls, *args: Any, **kwargs: Any) -> Index:
+            if (spec := cls._gt_dimension_spec_) is None:
+                raise _declaration_base_error(cls)
+            return Index(spec, *args, **kwargs)
+
+    def __init_subclass__(
+        cls,
+        /,
+        kind: Optional[DimensionKind] = None,
+        _spec: Optional[DimensionSpec] = None,
+        **kwargs: Any,
+    ) -> None:
+        super().__init_subclass__(**kwargs)
+        if cls.__dict__.get("_gt_declaration_base_", False):
+            return
+        if cls.__module__ == "__mp_main__":
+            # The name of a script's `__main__` in a `multiprocessing` spawn worker: the tag and
+            # fingerprint must be the same as in the parent process.
+            type.__setattr__(cls, "__module__", "__main__")
+        if not (len(cls.__bases__) == 1 and cls.__bases__[0] in _DECLARATION_BASES):
+            # A dimension is what its spec holds: other bases would add to it.
+            raise TypeError(
+                f"'{cls.__qualname__}' must subclass exactly one of 'Dimension',"
+                " 'CartesianDimension', 'CartesianAxisPoint' and 'CartesianAxisEdge': a dimension"
+                " cannot derive from another dimension or from other classes."
+            )
+        is_cartesian_axis = issubclass(cls, CartesianDimension)
+        if isinstance(cls, CartesianDimensionMeta) != is_cartesian_axis:
+            raise TypeError(
+                f"'{cls.__qualname__}' has the metaclass of the dimensions on a Cartesian axis but"
+                " does not derive from 'CartesianDimension': declare it with 'CartesianDimension'."
+            )
+        if _spec is None:
+            if kind is not None and "kind" in cls.__dict__:
+                raise TypeError(
+                    f"'{cls.__qualname__}' gives its kind twice, as a class keyword and in its body."
+                )
+            dim_kind = DimensionKind(cls.kind if kind is None else kind)
+            if dim_kind is DimensionKind.LOCAL and is_cartesian_axis:
+                raise TypeError(
+                    f"'{cls.__qualname__}' is a Cartesian axis and cannot have kind 'local'."
+                )
+            type.__setattr__(cls, "kind", dim_kind)
+            role, dual_name, dual = _declared_dual(cls)
+            _spec = DimensionSpec(
+                value=cls.__qualname__,
+                kind=dim_kind,
+                module=cls.__module__,
+                is_cartesian_axis=is_cartesian_axis,
+                cartesian_role=role,
+                dual=dual_name,
+            )
+            if dual is not None:
+                # `type.__setattr__`: the dual is frozen
+                type.__setattr__(cls, "_gt_dual_", dual)
+                type.__setattr__(dual, "_gt_dual_", cls)
+        else:
+            # a class made for a spec, see `as_dimension_class`
+            assert _spec.is_cartesian_axis == is_cartesian_axis
+            type.__setattr__(cls, "kind", _spec.kind)
+        type.__setattr__(cls, "_gt_dimension_spec_", _spec)
+
+
+class CartesianDimension(Dimension, metaclass=CartesianDimensionMeta):
+    """
+    A dimension on a Cartesian axis: index arithmetic.
+
+    Mesh locations (vertices, edges, cells) and index spaces without geometry subclass
+    `Dimension` directly. A `CartesianDimension` has integer shifts only. An axis with half-cell
+    shifts is a dual pair of a `CartesianAxisPoint` and a `CartesianAxisEdge`.
+
+    Examples:
+        >>> class I(CartesianDimension): ...
+        >>> (I + 1).codomain == I.spec
+        True
+
+        A mesh location is not an axis, and an axis without a dual has no half shifts:
+
+        >>> class Cell(Dimension): ...
+        >>> Cell + 1  # doctest: +ELLIPSIS
+        Traceback (most recent call last):
+            ...
+        TypeError: 'Cell' is not a Cartesian axis: ...
+        >>> I + 0.5  # doctest: +ELLIPSIS
+        Traceback (most recent call last):
+            ...
+        TypeError: 'I' is a Cartesian axis without a declared dual and cannot be staggered: ...
+    """
+
+    _gt_declaration_base_: ClassVar[bool] = True
+
+
+#: A readability alias for the dual in a declaration: `CartesianAxisPoint[DualOf["KHalf"]]` is
+#: `CartesianAxisPoint["KHalf"]`.
+type DualOf[X] = X
+
+
+class _Dual:
+    """Class-level descriptor: `<Dim>.dual` is the class of the other dimension of the dual pair."""
+
+    def __get__[X: CartesianAxisPoint[Any] | CartesianAxisEdge[Any]](
+        self, obj: object, owner: type[HasDual[X]]
+    ) -> type[X]:
+        spec = owner.spec  # raises for the classes dimensions are declared from
+        if (dual := owner.__dict__.get("_gt_dual_")) is None:
+            raise TypeError(
+                f"The dual '{spec.dual}' of dimension '{owner.__qualname__}' has not been declared."
+            )
+        return dual
+
+
+class HasDual[X: CartesianAxisPoint[Any] | CartesianAxisEdge[Any]](CartesianDimension):
+    """
+    Either dimension of a dual pair on a Cartesian axis: "a dimension whose dual is `X`".
+
+    Use it in generic code that works in both directions, e.g.
+    `def dual[X: CartesianAxisPoint[Any] | CartesianAxisEdge[Any]](f: Field[HasDual[X]]) -> Field[X]`.
+    """
+
+    _gt_declaration_base_: ClassVar[bool] = True
+
+    #: The other dimension of the dual pair.
+    dual = _Dual()
+
+
+class CartesianAxisPoint[X: CartesianAxisEdge[Any]](HasDual[X]):
+    """
+    The points (cells, or full levels) of a Cartesian axis whose dual is the edge dimension `X`.
+
+    A dual pair is declared by naming each other, in the same module and with the same kind. The
+    dimension declared first names the second as a string (see `DualOf`). The edge with index `i`
+    sits half a cell below the point with index `i` (see ADR 0026).
+
+    Examples:
+        >>> class KHalf(CartesianAxisEdge["K"], kind=DimensionKind.VERTICAL): ...
+        >>> class K(CartesianAxisPoint[KHalf], kind=DimensionKind.VERTICAL): ...
+        >>> K.dual is KHalf, KHalf.dual is K
+        (True, True)
+        >>> (K + 0.5).codomain == KHalf.spec, flip_staggered(K.spec) == KHalf.spec
+        (True, True)
+    """
+
+    _gt_declaration_base_: ClassVar[bool] = True
+
+
+class CartesianAxisEdge[X: CartesianAxisPoint[Any]](HasDual[X]):
+    """
+    The edges (faces, or half levels) of a Cartesian axis whose dual is the point dimension `X`.
+
+    See `CartesianAxisPoint`.
+    """
+
+    _gt_declaration_base_: ClassVar[bool] = True
+
+
+_DECLARATION_BASES: Final = (Dimension, CartesianDimension, CartesianAxisPoint, CartesianAxisEdge)
+
+
+def _declared_dual(
+    cls: type[Dimension],
+) -> tuple[Optional[CartesianRole], Optional[str], Optional[type[Dimension]]]:
+    """
+    Return the role, the dual's qualified name and the dual's class (if declared) of `cls`.
+
+    The dual is the argument of the `CartesianAxisPoint[...]` or `CartesianAxisEdge[...]` base of
+    `cls`: a class, or the name of a class in the same scope as `cls`, declared later.
+    """
+    if issubclass(cls, CartesianAxisPoint):
+        role, declared_as, dual_base = CartesianRole.POINT, CartesianAxisPoint, CartesianAxisEdge
+    elif issubclass(cls, CartesianAxisEdge):
+        role, declared_as, dual_base = CartesianRole.EDGE, CartesianAxisEdge, CartesianAxisPoint
+    else:
+        return None, None, None
+
+    arg: Any = None
+    for base in cls.__dict__.get("__orig_bases__", ()):
+        if typing.get_origin(base) is declared_as:
+            (arg,) = typing.get_args(base)
+            if typing.get_origin(arg) is DualOf:
+                (arg,) = typing.get_args(arg)
+    if isinstance(arg, str):
+        arg = ForwardRef(arg)
+
+    if isinstance(arg, ForwardRef):
+        scope = cls.__qualname__.rpartition(".")[0]
+        name = arg.__forward_arg__
+        dual_name = f"{scope}.{name}" if scope else name
+        # A dual declared earlier and named by a string is checked as if named by its class.
+        # Otherwise the dual is declared later, names this class and checks the pair then.
+        if (arg := _find_declared(cls.__module__, dual_name)) is None:
+            return role, dual_name, None
+    if not isinstance(arg, DimensionMeta) or arg._gt_dimension_spec_ is None:
+        raise TypeError(
+            f"'{cls.__qualname__}' must name its dual, a dimension declared as"
+            f" '{dual_base.__name__}': '{declared_as.__name__}[<dual>]', got {arg!r}."
+        )
+    dual_spec = arg._gt_dimension_spec_
+    if not issubclass(arg, dual_base):
+        raise TypeError(
+            f"'{cls.__qualname__}' is a '{declared_as.__name__}': its dual must be a"
+            f" '{dual_base.__name__}', got '{arg.__qualname__}'."
+        )
+    if dual_spec.module != cls.__module__:
+        raise TypeError(
+            f"'{cls.__qualname__}' and its dual '{arg.__qualname__}' must be declared in the same"
+            f" module, got '{cls.__module__}' and '{dual_spec.module}'."
+        )
+    if dual_spec.kind != cls.kind:
+        raise TypeError(
+            f"'{cls.__qualname__}' and its dual '{arg.__qualname__}' must have the same kind,"
+            f" got '{cls.kind}' and '{dual_spec.kind}'."
+        )
+    if dual_spec.dual != cls.__qualname__:
+        raise TypeError(
+            f"'{arg.__qualname__}' is declared as the dual of '{dual_spec.dual}', not of"
+            f" '{cls.__qualname__}'."
+        )
+    return role, arg.__qualname__, arg
+
+
+#: A dimension as users give it to GT4Py: a dimension class, or a spec.
+DimensionLike: TypeAlias = DimensionSpec | type[Dimension]
+
+
+def is_dimension_like(obj: object) -> TypeGuard[DimensionLike]:
+    """Return whether `obj` is a dimension class or a spec (or a class dimensions are declared from)."""
+    return isinstance(obj, (DimensionSpec, DimensionMeta))
+
+
+def as_dimension_spec(dim: DimensionLike) -> DimensionSpec:
+    """
+    Return the spec of `dim`, a dimension class or a spec.
+
+    This is the conversion of a dimension given by users to what GT4Py stores and processes.
+
+    Raises:
+        TypeError: If `dim` is neither a dimension class nor a spec.
+
+    Examples:
+        >>> class Cell(Dimension): ...
+        >>> as_dimension_spec(Cell) == Cell.spec, as_dimension_spec(Cell.spec) == Cell.spec
+        (True, True)
+    """
+    if isinstance(dim, DimensionSpec):
+        return dim
+    if isinstance(dim, DimensionMeta):
+        return dim.spec
+    raise TypeError(f"Expected a dimension, got '{dim!r}'.")
+
+
+def _find_declared(module: str, qualname: str) -> Optional[DimensionMeta]:
+    """Return the dimension class `qualname` in the loaded `module`, if any, without importing."""
+    obj: Any = sys.modules.get(module)
+    for name in qualname.split("."):
+        # `vars`, not `getattr`, which may import (a module `__getattr__`)
+        obj = vars(obj).get(name) if hasattr(obj, "__dict__") else None
+    return obj if isinstance(obj, DimensionMeta) else None
+
+
+def as_dimension_class(spec: DimensionSpec) -> type[Dimension]:
+    """
+    Return a dimension class with the spec `spec`.
+
+    That is the class declaring it, if its module is loaded and the class can be found in it by
+    its qualified name; the module is not imported. Otherwise, e.g. for a function-local class or
+    a spec built without a class, a new class with this spec, which is equal to the declared one.
+    A new class of a dual pair gets the class of its dual, declared or new, as `dual`.
+
+    Examples:
+        >>> class Cell(Dimension): ...
+        >>> as_dimension_class(DimensionSpec("Cell", module="my.mesh"))
+        my.mesh:Cell[horizontal]
+    """
+    if (declared := _find_declared(spec.module, spec.value)) is not None and (
+        declared._gt_dimension_spec_ == spec
+    ):
+        return cast(type[Dimension], declared)
+    cls = _new_dimension_class(spec)
+    if spec.cartesian_role is not None:
+        dual_spec = flip_staggered(spec)
+        dual = _find_declared(dual_spec.module, dual_spec.value)
+        if dual is None or dual._gt_dimension_spec_ != dual_spec:
+            dual = _new_dimension_class(dual_spec)
+            type.__setattr__(dual, "_gt_dual_", cls)
+        type.__setattr__(cls, "_gt_dual_", dual)
+    return cls
+
+
+def _new_dimension_class(spec: DimensionSpec) -> type[Dimension]:
+    if spec.cartesian_role is CartesianRole.POINT:
+        base: type[Dimension] = CartesianAxisPoint
+    elif spec.cartesian_role is CartesianRole.EDGE:
+        base = CartesianAxisEdge
+    elif spec.is_cartesian_axis:
+        base = CartesianDimension
+    else:
+        base = Dimension
+    return cast(
+        type[Dimension],
+        types.new_class(
+            spec.value.rpartition(".")[2],
+            (base,),
+            {"_spec": spec},
+            lambda ns: ns.update(__module__=spec.module, __qualname__=spec.value),
+        ),
+    )
 
 
 if TYPE_CHECKING:
@@ -270,10 +881,17 @@ def is_staggered(dim: DimensionSpec) -> bool:
     return dim.cartesian_role is CartesianRole.EDGE
 
 
+def _no_index_arithmetic_error(dim: DimensionSpec) -> TypeError:
+    return TypeError(
+        f"'{dim.value}' is not a Cartesian axis: only a dimension declared as"
+        " 'CartesianDimension', 'CartesianAxisPoint' or 'CartesianAxisEdge' has index arithmetic."
+    )
+
+
 def _not_staggerable_error(dim: DimensionSpec) -> TypeError:
     return TypeError(
-        f"'{dim.value}' is not a declared Cartesian axis and cannot be staggered:"
-        " only a dimension declared as 'CartesianDimension' has a staggered partner."
+        f"'{dim.value}' is not a Cartesian axis and cannot be staggered: only a dimension"
+        " declared as 'CartesianAxisPoint' or 'CartesianAxisEdge' has a dual."
     )
 
 
@@ -436,22 +1054,27 @@ def _promote_dims(dims_list: tuple[tuple[DimensionSpec, ...], ...]) -> tuple[Dim
 
 
 class IndexRange(NamedTuple, Generic[ranges._Rng]):
+    """A range on one dimension, in absolute coordinates: `I[0:10]`."""
+
     dim: DimensionSpec
     value: ranges._Rng
 
-    def __str__(self) -> str:
-        return f"{self.dim}={self.value}"
+    def __repr__(self) -> str:
+        # the same short form as a point (`I=3`)
+        return f"{self.dim.value}={self.value}"
 
 
 IntIndex: TypeAlias = int | core_defs.IntegralScalar
 
 
 class Index(NamedTuple):
+    """A point on one dimension, in absolute coordinates: `I(3)`."""
+
     dim: DimensionSpec
     value: IntIndex
 
-    def __str__(self) -> str:
-        return f"{self.dim}={self.value}"
+    def __repr__(self) -> str:
+        return f"{self.dim.value}={self.value}"
 
 
 FiniteIndexRange: TypeAlias = IndexRange[ranges.FiniteUnitRange]
@@ -471,6 +1094,11 @@ def is_int_index(p: Any) -> TypeGuard[IntIndex]:
     # should be replaced by isinstance(p, IntIndex), but mypy complains with
     # `Argument 2 to "isinstance" has incompatible type "<typing special form>"; expected "_ClassInfo"  [arg-type]`
     return isinstance(p, (int, core_defs.INTEGRAL_TYPES))
+
+
+def _is_strict_int_index(value: Any) -> TypeGuard[IntIndex]:
+    # `bool` is an `int`, but `I[True]` is a mistake; a plain `int` first, as the common case
+    return type(value) is int or (is_int_index(value) and not isinstance(value, bool))
 
 
 def is_finite_index_range(v: IndexRange) -> TypeGuard[FiniteIndexRange]:
@@ -511,7 +1139,7 @@ def as_any_index_sequence(index: AnyIndexSpec) -> AnyIndexSequence:
     return cast(AnyIndexSequence, (index,) if is_any_index_element(index) else index)
 
 
-def index_range(v: tuple[DimensionSpec, ranges.RangeLike]) -> IndexRange:
-    if isinstance(v, IndexRange):
+def index_range(v: tuple[DimensionLike, ranges.RangeLike]) -> IndexRange:
+    if isinstance(v, IndexRange) and isinstance(v.dim, DimensionSpec):
         return v
-    return IndexRange(v[0], ranges.unit_range(v[1]))
+    return IndexRange(as_dimension_spec(v[0]), ranges.unit_range(v[1]))
