@@ -120,6 +120,10 @@ class DimensionSpec:
     is_cartesian_axis: bool = False
     cartesian_role: Optional[CartesianRole] = None
     dual: Optional[str] = None
+    # The hash of the fields, computed once: specs are dictionary keys and compared on the hot
+    # paths of embedded execution. It is not pickled (see `__reduce__`) since string hashes
+    # differ between processes, and not fingerprinted (see `gt4py.next.fingerprinting`).
+    _hash: int = dataclasses.field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if (self.cartesian_role is None) != (self.dual is None):
@@ -136,6 +140,10 @@ class DimensionSpec:
             raise ValueError(
                 f"Dimension '{self.value}' is a Cartesian axis and cannot have kind 'local'."
             )
+        object.__setattr__(self, "_hash", hash(self._fields()))
+
+    def __reduce__(self) -> tuple[type[DimensionSpec], tuple[Any, ...]]:
+        return (DimensionSpec, self._fields())
 
     def __repr__(self) -> str:
         optional = "".join(
@@ -261,7 +269,15 @@ class DimensionSpec:
     def __eq__(self, value: core_defs.IntegralScalar) -> domains.Domain: ...
     def __eq__(self, value: DimensionSpec | core_defs.IntegralScalar) -> bool | domains.Domain:
         if isinstance(value, DimensionSpec):
-            return self._fields() == value._fields()
+            return self is value or (
+                self._hash == value._hash
+                and self.value == value.value
+                and self.kind == value.kind
+                and self.module == value.module
+                and self.is_cartesian_axis == value.is_cartesian_axis
+                and self.cartesian_role == value.cartesian_role
+                and self.dual == value.dual
+            )
         if isinstance(value, core_defs.INTEGRAL_TYPES):
             return domains.Domain(dims=(self,), ranges=(ranges.UnitRange(value, value + 1),))
         # This will fallback to default identity comparison if reflection also returns `NotImplemented`,
@@ -274,7 +290,7 @@ class DimensionSpec:
     def __ne__(self, value: core_defs.IntegralScalar) -> domains.Domain: ...
     def __ne__(self, value: DimensionSpec | core_defs.IntegralScalar) -> bool | domains.Domain:
         if isinstance(value, DimensionSpec):
-            return self._fields() != value._fields()
+            return not self == value
         if isinstance(value, core_defs.INTEGRAL_TYPES):
             raise NotImplementedError(
                 "'Dimension.__ne__' with an integer value produces two disjoint domains, "
@@ -284,7 +300,7 @@ class DimensionSpec:
         return NotImplemented
 
     def __hash__(self) -> int:
-        return hash(self._fields())
+        return self._hash
 
 
 # The fields of `DimensionSpec` that its `repr` shows only when they differ from their default.

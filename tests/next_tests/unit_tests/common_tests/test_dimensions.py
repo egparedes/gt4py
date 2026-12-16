@@ -7,8 +7,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 import copy
+import dataclasses
+import os
 import pickle
 import re
+import subprocess
 import sys
 import types
 from typing import Optional, Pattern
@@ -825,6 +828,37 @@ def test_a_dimension_pickles_by_reference():
     # default pickling of a class; GT4Py stores and ships specs, which pickle by value
     assert pickle.loads(pickle.dumps(IDim)) is IDim
     assert pickle.loads(pickle.dumps(IDim.spec)) == IDim.spec
+
+
+_SPEC_IN_ANOTHER_PROCESS = """
+import pickle, sys
+from gt4py.next import common, fingerprinting
+spec = pickle.loads(sys.stdin.buffer.read())
+fresh = common.DimensionSpec("IDim", module="m", is_cartesian_axis=True)
+assert spec == fresh and hash(spec) == hash(fresh) and {fresh: 1}[spec] == 1
+print(fingerprinting.strict_fingerprinter(spec))
+"""
+
+
+@pytest.mark.parametrize("hash_seed", ["1", "2"])
+def test_a_spec_hashes_its_fields_in_every_process(hash_seed):
+    # the hash is cached in the spec, but not pickled: string hashes differ between processes
+    spec = DimensionSpec("IDim", module="m", is_cartesian_axis=True)
+    result = subprocess.run(
+        [sys.executable, "-c", _SPEC_IN_ANOTHER_PROCESS],
+        input=pickle.dumps(spec),
+        capture_output=True,
+        env={**os.environ, "PYTHONHASHSEED": hash_seed},
+        check=True,
+    )
+    assert result.stdout.decode().strip() == fingerprinting.strict_fingerprinter(spec)
+
+
+def test_a_spec_is_equal_to_itself_and_its_copies():
+    spec = DimensionSpec("IDim", module="m", is_cartesian_axis=True)
+    assert spec == spec and copy.deepcopy(spec) == spec and copy.copy(spec) == spec
+    assert hash(copy.deepcopy(spec)) == hash(spec)
+    assert spec != dataclasses.replace(spec, module="n")
 
 
 def test_a_made_class_is_a_new_class_statement_equivalent():

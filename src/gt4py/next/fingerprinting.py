@@ -338,9 +338,19 @@ def _dimension_deconstruction(obj: common.DimensionMeta) -> Deconstruction:
     return Deconstruction.from_pieces(obj.spec, state=b"dimension")
 
 
+def _dimension_spec_deconstruction(obj: common.DimensionSpec) -> Deconstruction:
+    # The compared fields only: the cached hash of a spec differs between processes.
+    fields = _data_fields(type(obj))
+    assert fields is not None
+    return _fields_deconstruction(
+        type(obj), ((f.name, getattr(obj, f.name)) for f in fields if f.compare)
+    )
+
+
 #: Strict deconstructors map used by `strict_fingerprinter`
 STRICT_DECONSTRUCTORS: Final[dict[type, Deconstructor]] = _COMMON_DECONSTRUCTORS | {
     common.DimensionMeta: _dimension_deconstruction,
+    common.DimensionSpec: _dimension_spec_deconstruction,
     type: EmptyDeconstruction.from_reference,
     types.FunctionType: EmptyDeconstruction.from_reference,
     types.BuiltinFunctionType: EmptyDeconstruction.from_reference,
@@ -401,6 +411,7 @@ _lenient_reference = functools.partial(Deconstruction.from_reference, strict=Fal
 #: Tolerant deconstructors map used by `lenient_fingerprinter`
 LENIENT_DECONSTRUCTORS: Final[dict[type, Deconstructor]] = {
     common.DimensionMeta: _dimension_deconstruction,
+    common.DimensionSpec: _dimension_spec_deconstruction,
     types.FunctionType: _lenient_function_deconstruction,
     types.BuiltinFunctionType: _lenient_reference,
     types.ModuleType: _lenient_reference,
