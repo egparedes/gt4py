@@ -43,3 +43,12 @@ class TestCartesianConnectivity:
         assert conn.domain_dim == dim
         assert conn.codomain == exp_codomain
         assert conn.offset == exp_offset
+
+
+def test_the_codomain_spec_of_a_connectivity_defaults_to_the_spec_of_its_codomain():
+    # a connectivity that implements only `codomain`, as the protocol had it before the spec
+    class OnlyCodomain:
+        codomain = I
+
+    assert "codomain_spec" not in common.Connectivity.__abstractmethods__
+    assert common.Connectivity.codomain_spec.fget(OnlyCodomain()) == I.spec

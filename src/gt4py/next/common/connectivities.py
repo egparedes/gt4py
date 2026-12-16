@@ -25,22 +25,53 @@ if TYPE_CHECKING:
     import gt4py.next.ffront.fbuiltins as fbuiltins
 
 
-@dataclasses.dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True, init=False)
 class ConnectivityType:  # TODO(havogt): would better live in type_specifications but would have to solve a circular import
+    """
+    The type of a connectivity: what the toolchain needs to know about it to compile a program.
+
+    It is built from dimensions or their specs, and holds the specs.
+    """
+
     domain: tuple[dimensions.DimensionSpec, ...]
     codomain: dimensions.DimensionSpec
     skip_value: Optional[core_defs.IntegralScalar]
     dtype: core_defs.DType
+
+    def __init__(
+        self,
+        domain: Sequence[dimensions.DimensionLike],
+        codomain: dimensions.DimensionLike,
+        skip_value: Optional[core_defs.IntegralScalar],
+        dtype: core_defs.DType,
+    ) -> None:
+        object.__setattr__(
+            self, "domain", tuple(dimensions.as_dimension_spec(dim) for dim in domain)
+        )
+        object.__setattr__(self, "codomain", dimensions.as_dimension_spec(codomain))
+        object.__setattr__(self, "skip_value", skip_value)
+        object.__setattr__(self, "dtype", dtype)
 
     @property
     def has_skip_values(self) -> bool:
         return self.skip_value is not None
 
 
-@dataclasses.dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True, init=False)
 class NeighborConnectivityType(ConnectivityType):
     # TODO(havogt): refactor towards encoding this information in the local dimensions of the ConnectivityType.domain
     max_neighbors: int
+
+    def __init__(
+        self,
+        domain: Sequence[dimensions.DimensionLike],
+        codomain: dimensions.DimensionLike,
+        skip_value: Optional[core_defs.IntegralScalar],
+        dtype: core_defs.DType,
+        max_neighbors: int,
+    ) -> None:
+        super().__init__(domain, codomain, skip_value, dtype)
+        object.__setattr__(self, "max_neighbors", max_neighbors)
 
     @property
     def source_dim(self) -> dimensions.DimensionSpec:
@@ -71,9 +102,9 @@ class Connectivity(
         """
 
     @property
-    @abc.abstractmethod
     def codomain_spec(self) -> dimensions.DimensionSpec:
         """The spec of the dimension of `codomain`."""
+        return dimensions.as_dimension_spec(self.codomain)
 
     def __gt_type__(self) -> ConnectivityType:
         if is_neighbor_table(self):
@@ -259,7 +290,7 @@ class CartesianConnectivity(Connectivity[dimensions.Dims[dimensions.DomainDimT],
     """
 
     domain_dim_spec: dimensions.DimensionSpec
-    # private: a field would not implement the abstract `codomain_spec` of `Connectivity`
+    # private: the `codomain_spec` property of `Connectivity` has no setter
     _codomain_spec: dimensions.DimensionSpec
     offset: int = 0
 

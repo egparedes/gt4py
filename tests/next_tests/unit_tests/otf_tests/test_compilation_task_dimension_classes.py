@@ -26,10 +26,12 @@ import numpy as np
 import pytest
 
 import gt4py.next as gtx
+from gt4py._core import definitions as core_defs
 from gt4py.next import common, fingerprinting
 from gt4py.next.ffront.fbuiltins import neighbor_sum
 from gt4py.next.iterator import ir as itir
 from gt4py.next.otf import arguments, compilation_tasks, runners
+from gt4py.next.type_system import type_specifications as ts
 
 
 def _notebook_dim(name: str, base: type, **kwargs) -> type[gtx.Dimension]:
@@ -178,6 +180,46 @@ def _unstructured_task():
     )
 
 
+def _neighbor_connectivity_type():
+    # built by hand from classes, as for compiling ahead of time
+    connectivity_type = common.NeighborConnectivityType(
+        domain=(NbVertex, NbV2EDim),
+        codomain=NbEdge,
+        skip_value=None,
+        dtype=core_defs.Int32DType(),
+        max_neighbors=2,
+    )
+    assert connectivity_type.codomain == NbEdge.spec
+    assert connectivity_type.domain == (NbVertex.spec, NbV2EDim.spec)
+    return connectivity_type
+
+
+def _connectivity_type():
+    connectivity_type = common.ConnectivityType(
+        domain=[NbVertex], codomain=NbEdge, skip_value=None, dtype=core_defs.Int32DType()
+    )
+    assert (connectivity_type.domain, connectivity_type.codomain) == ((NbVertex.spec,), NbEdge.spec)
+    return connectivity_type
+
+
+def _unstructured_task_with_an_offset_provider_type():
+    # The offset provider type is lowered like an offset provider; compiling a program with it
+    # fails later, in the code generation of the backends, which need the tables.
+    def field_type(dim: type[gtx.Dimension]) -> ts.FieldType:
+        return ts.FieldType(dims=[dim.spec], dtype=ts.ScalarType(ts.ScalarKind.FLOAT64))
+
+    return compilation_tasks.make_compilation_task(
+        gtx.gtfn_cpu,
+        unstructured_program.definition_stage,
+        arguments.CompileTimeArgs(
+            args=(field_type(NbEdge), field_type(NbVertex)),
+            kwargs={},
+            offset_provider={NbV2EDim.tag: _neighbor_connectivity_type()},
+            argument_descriptor_contexts={},
+        ),
+    )
+
+
 def test_the_walker_finds_a_dimension_class(interactive_main):
     assert _dimension_classes_in({"nested": [(NbIDim.spec, NbKDim)]}) == [NbKDim]
     assert _dimension_classes_fingerprinted({"nested": [(NbIDim.spec, NbKDim)]}) == [NbKDim]
@@ -189,8 +231,9 @@ def test_the_walker_finds_a_dimension_class(interactive_main):
         (_cartesian_task, {NbIDim, NbKDim, NbKHalfDim}),
         (_cartesian_task_with_a_dimension_in_the_offset_provider, {NbIDim, NbKDim, NbKHalfDim}),
         (_unstructured_task, {NbVertex}),
+        (_unstructured_task_with_an_offset_provider_type, {NbVertex}),
     ],
-    ids=["cartesian", "cartesian_offset_provider", "unstructured"],
+    ids=["cartesian", "cartesian_offset_provider", "unstructured", "unstructured_offset_type"],
 )
 def test_a_compilation_task_holds_no_dimension_class(interactive_main, make_task, dims):
     task = make_task()
@@ -233,8 +276,19 @@ def _cartesian_connectivity():
         _connectivity,
         _cartesian_connectivity,
         lambda: NbV2E,
+        _connectivity_type,
+        _neighbor_connectivity_type,
     ],
-    ids=["domain", "index", "index_range", "connectivity", "cartesian_connectivity", "offset"],
+    ids=[
+        "domain",
+        "index",
+        "index_range",
+        "connectivity",
+        "cartesian_connectivity",
+        "offset",
+        "connectivity_type",
+        "neighbor_connectivity_type",
+    ],
 )
 def test_an_object_over_dimensions_pickles_and_fingerprints_only_specs(interactive_main, make_obj):
     obj = make_obj()

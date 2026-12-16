@@ -50,6 +50,9 @@ class JDim(common.CartesianDimension): ...
 class Vertex(common.Dimension): ...
 
 
+class DeclaredDim(common.CartesianDimension): ...
+
+
 # The IR and its type specifications hold dimension specs, not dimension classes.
 IDim, JDim, Vertex = (IDim.spec, JDim.spec, Vertex.spec)
 
@@ -59,7 +62,8 @@ FLOAT = ts.ScalarType(kind=ts.ScalarKind.FLOAT64)
 #: What no dimension field accepts: a dimension class (converted at the boundaries, not here), a
 #: base class dimensions are declared from, and what is no dimension.
 NOT_DIMENSIONS = [
-    pytest.param(common.as_dimension_class(IDim), id="dimension_class"),
+    pytest.param(DeclaredDim, id="dimension_class"),
+    pytest.param(common.as_dimension_class(IDim), id="synthesized_dimension_class"),
     pytest.param(common.Dimension, id="declaration_base"),
     pytest.param(common.CartesianDimension, id="cartesian_declaration_base"),
     pytest.param("IDim", id="name"),
