@@ -308,6 +308,29 @@
       main:22:18: error: Unsupported operand types for - ("type[C]" and "int")  [operator]
       main:23:12: error: Unsupported operand types for + ("type[C]" and "float")  [operator]
 
+  - case: half_shifts_need_a_dual_pair
+    main: |
+      from gt4py import next as gtx
+
+      class I(gtx.CartesianDimension): ...
+      class KHalf(gtx.CartesianAxisEdge["K"], kind=gtx.DimensionKind.VERTICAL): ...
+      class K(gtx.CartesianAxisPoint[KHalf], kind=gtx.DimensionKind.VERTICAL): ...
+
+      # all line numbers of the output below have two digits, which keeps them in order
+      def check(x: float) -> None:
+          ok_int = I + 1
+          ok_int_back = I - 2
+          ok_half = K + 0.5
+          ok_half_edge = KHalf - 0.5
+          ok_int_on_pair = K + 1
+          bad_half = I + 0.5
+          bad_half_back = I - 0.5
+          bad_float = I + x
+    out: |
+      main:14:20: error: Unsupported operand types for + ("type[I]" and "float")  [operator]
+      main:15:25: error: Unsupported operand types for - ("type[I]" and "float")  [operator]
+      main:16:21: error: Unsupported operand types for + ("type[I]" and "float")  [operator]
+
   - case: index_and_index_range
     main: |
       import numpy as np

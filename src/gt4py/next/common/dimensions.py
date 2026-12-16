@@ -513,9 +513,24 @@ class CartesianDimensionMeta(DimensionMeta):
     """
 
     if TYPE_CHECKING:
-        # Defined for all dimensions in `DimensionMeta`, see there.
+        # Defined for all dimensions in `DimensionMeta`, see there. An integer shift on any
+        # Cartesian axis, a half shift only on a dimension of a dual pair. The self-types are
+        # not supertypes of the metaclass: mypy applies them at the call sites, but rejects
+        # the definitions, hence the suppressions.
+        @overload
+        def __add__(cls, offset: int) -> connectivities.Connectivity: ...
+        @overload
+        def __add__(  # type: ignore[misc]
+            cls: type[HasDual[Any]], offset: float
+        ) -> connectivities.Connectivity: ...
         def __add__(cls, offset: int | float) -> connectivities.Connectivity: ...
 
+        @overload
+        def __sub__(cls, offset: int) -> connectivities.Connectivity: ...
+        @overload
+        def __sub__(  # type: ignore[misc]
+            cls: type[HasDual[Any]], offset: float
+        ) -> connectivities.Connectivity: ...
         def __sub__(cls, offset: int | float) -> connectivities.Connectivity: ...
 
 
