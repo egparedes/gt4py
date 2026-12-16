@@ -901,3 +901,30 @@ def test_translation_source_code_invariant_under_guid_change():
     first_source_fingerprint = fingerprinting.strict_fingerprinter(first_source)
     second_source_fingerprint = fingerprinting.strict_fingerprinter(second_source)
     assert first_source_fingerprint == second_source_fingerprint
+
+
+@pytest.mark.parametrize(
+    "blocking_dims", [lambda dim: dim, lambda dim: [dim]], ids=["one_dimension", "sequence"]
+)
+def test_translator_holds_the_dimensions_of_the_optimization_args_as_specs(blocking_dims):
+    # The translator is shipped with a compilation task, see `compilation_tasks`.
+    k_dim = gtx_common.as_dimension_class(KDim)
+    auto_optimize_args = {
+        "blocking_dims": blocking_dims(k_dim),
+        "blocking_size": 10,
+        "vertical_split_shared_output_dimension": k_dim,
+    }
+    translator = dace_wf_translation.DaCeTranslator(
+        device_type=core_defs.DeviceType.CPU,
+        auto_optimize=True,
+        auto_optimize_args=auto_optimize_args,
+        async_sdfg_call=False,
+        use_metrics=False,
+    )
+
+    assert translator.auto_optimize_args == {
+        "blocking_dims": blocking_dims(KDim),
+        "blocking_size": 10,
+        "vertical_split_shared_output_dimension": KDim,
+    }
+    assert auto_optimize_args["vertical_split_shared_output_dimension"] is k_dim  # not changed

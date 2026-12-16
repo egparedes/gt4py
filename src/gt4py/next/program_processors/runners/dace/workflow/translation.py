@@ -402,6 +402,28 @@ _LAYOUT_DERIVED_OPTIMIZATION_ARGS: Final[frozenset[str]] = frozenset({"unit_stri
 _SCAN_FUSION_SCOPES: Final[frozenset[str]] = frozenset({"immediate", "field_operator"})
 
 
+def _with_dimension_specs(auto_optimize_args: dict[str, Any]) -> dict[str, Any]:
+    """
+    Return a copy of `auto_optimize_args` with the dimensions given to `gt_auto_optimize()` as specs.
+
+    The translation step is shipped with a compilation task, and a dimension class declared in
+    a notebook cannot be unpickled where it is compiled.
+    """
+    result = dict(auto_optimize_args)
+    if (blocking_dims := result.get("blocking_dims")) is not None:
+        result["blocking_dims"] = (
+            common.as_dimension_spec(blocking_dims)
+            if common.is_dimension_like(blocking_dims)
+            else [
+                common.as_dimension_spec(dim) if common.is_dimension_like(dim) else dim
+                for dim in blocking_dims
+            ]
+        )
+    if common.is_dimension_like(dim := result.get("vertical_split_shared_output_dimension")):
+        result["vertical_split_shared_output_dimension"] = common.as_dimension_spec(dim)
+    return result
+
+
 def _preprocess_program(
     ir: itir.Program,
     offset_provider: common.OffsetProvider,
@@ -468,6 +490,10 @@ class DaCeTranslator(
     layout_mapper: next_allocators.FieldLayoutMapper | None = None
 
     def __post_init__(self) -> None:
+        if self.auto_optimize_args:
+            object.__setattr__(
+                self, "auto_optimize_args", _with_dimension_specs(self.auto_optimize_args)
+            )
         if self.auto_optimize_args and (
             derived_args := self.auto_optimize_args.keys() & _DERIVED_OPTIMIZATION_ARGS
         ):
