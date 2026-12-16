@@ -22,12 +22,13 @@ from gt4py.next.iterator import ir
 from gt4py.next.iterator.ir_utils import common_pattern_matcher as cpm, ir_makers as im
 from gt4py.next.iterator.transforms import pass_manager
 from gt4py.next.iterator.transforms import scan_fusion
+from gt4py.next.program_processors.runners.dace import sdfg_args
 from gt4py.next.program_processors.runners.dace.workflow import backend, factory, translation
 from gt4py.next.program_processors.runners.dace.workflow.translation import DaCeTranslator
 from gt4py.next.type_system import type_specifications as ts
 
 
-IDim = common.Dimension("IDim")
+IDim = common.DimensionSpec("IDim")
 K = common.DimensionSpec(
     "K",
     kind=common.DimensionKind.VERTICAL,
@@ -36,6 +37,15 @@ K = common.DimensionSpec(
     dual="KHalf",
 )
 FTYPE = ts.FieldType(dims=[IDim, K], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64))
+
+
+def _field_symbols(name: str, dim: common.DimensionSpec, size: int, stride: int) -> dict:
+    """The values of the range and stride symbols of field `name` along `dim`, from 0 to `size`."""
+    return {
+        sdfg_args.range_start_symbol(name, dim).name: 0,
+        sdfg_args.range_stop_symbol(name, dim).name: size,
+        sdfg_args.field_stride_symbol(name, dim).name: stride,
+    }
 
 
 def make_program(levels=17, forward=True, shift_axis=K):
@@ -137,14 +147,8 @@ def test_compiled_scan_fusion(tmp_path, forward, levels):
             expected_y[i, k], expected_z[i, k] = a, b
     args = dict(x=x, y=y, z=z)
     for name in ("x", "y", "z"):
-        for dim, size, stride in (("IDim", 4, levels + 2), ("K", levels + 2, 1)):
-            args.update(
-                {
-                    f"__{name}_{dim}_range_0": 0,
-                    f"__{name}_{dim}_range_1": size,
-                    f"__{name}_{dim}_stride": stride,
-                }
-            )
+        for dim, size, stride in ((IDim, 4, levels + 2), (K, levels + 2, 1)):
+            args.update(_field_symbols(name, dim, size, stride))
     graph(**{key: value for key, value in args.items() if key in graph.arglist()})
     np.testing.assert_allclose(y, expected_y, rtol=1e-12, atol=1e-12)
     np.testing.assert_allclose(z, expected_z, rtol=1e-12, atol=1e-12)
@@ -256,13 +260,7 @@ def test_compiled_staggered_scan_fusion(tmp_path, input_dim, forward, mixed, lev
     args = dict(x=x, u=u, y=y)
     for name, dim in (("x", input_dim), ("u", scan_dim), ("y", scan_dim)):
         for axis, size, stride in ((IDim, 4, levels + 2), (dim, levels + 2, 1)):
-            args.update(
-                {
-                    f"__{name}_{axis.value}_range_0": 0,
-                    f"__{name}_{axis.value}_range_1": size,
-                    f"__{name}_{axis.value}_stride": stride,
-                }
-            )
+            args.update(_field_symbols(name, axis, size, stride))
     graph(**{key: value for key, value in args.items() if key in graph.arglist()})
     np.testing.assert_allclose(
         y, expected, rtol=16 * np.finfo(dtype).eps, atol=16 * np.finfo(dtype).eps
@@ -273,7 +271,7 @@ def test_compiled_staggered_scan_fusion(tmp_path, input_dim, forward, mixed, lev
 
 
 def test_unrelated_vertical_axes_are_not_fused():
-    other = common.Dimension("OtherK", kind=common.DimensionKind.VERTICAL)
+    other = common.DimensionSpec("OtherK", kind=common.DimensionKind.VERTICAL)
     program = pass_manager.apply_fieldview_transforms(
         make_staggered_program(other, K), offset_provider={}
     )
@@ -506,14 +504,8 @@ def test_scoped_compiled_values(tmp_path):
             expected_y[i, k], expected_z[i, k] = a, b
     args = dict(x=x, y=y, z=z)
     for name in ("x", "y", "z"):
-        for dim, size, stride in (("IDim", 4, 19), ("K", 19, 1)):
-            args.update(
-                {
-                    f"__{name}_{dim}_range_0": 0,
-                    f"__{name}_{dim}_range_1": size,
-                    f"__{name}_{dim}_stride": stride,
-                }
-            )
+        for dim, size, stride in ((IDim, 4, 19), (K, 19, 1)):
+            args.update(_field_symbols(name, dim, size, stride))
     graph(**{key: value for key, value in args.items() if key in graph.arglist()})
     np.testing.assert_allclose(y, expected_y, rtol=1e-12, atol=1e-12)
     np.testing.assert_allclose(z, expected_z, rtol=1e-12, atol=1e-12)
@@ -597,6 +589,7 @@ def test_invalid_scan_fusion_scope_is_rejected():
 @pytest.mark.parametrize("scope", ["nested_let", "lambda"])
 def test_compiled_shadowed_scan_inputs(tmp_path, scope):
     from next_tests.unit_tests.iterator_tests.transforms_tests.test_scan_fusion import (
+        KDim,
         make_shadowed_program,
     )
 
@@ -607,6 +600,6 @@ def test_compiled_shadowed_scan_inputs(tmp_path, scope):
     out = np.full_like(x, -1.0)
     args = dict(x=x, w=w, out=out)
     for name in ("x", "w", "out"):
-        args.update({f"__{name}_K_range_0": 0, f"__{name}_K_range_1": 5, f"__{name}_K_stride": 1})
+        args.update(_field_symbols(name, KDim, 5, 1))
     graph(**{key: value for key, value in args.items() if key in graph.arglist()})
     np.testing.assert_array_equal(out, np.cumsum(2 * x))

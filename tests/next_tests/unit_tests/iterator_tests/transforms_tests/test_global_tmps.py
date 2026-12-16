@@ -25,6 +25,9 @@ from gt4py.next.iterator.ir_utils import (
 )
 from next_tests.integration_tests.cases_utils import IDim, KDim
 
+# The IR and its type specifications hold dimension specs, not dimension classes.
+IDim, KDim = (IDim.spec, KDim.spec)
+
 
 index_type = ts.ScalarType(kind=getattr(ts.ScalarKind, builtins.INTEGER_INDEX_BUILTIN.upper()))
 float_type = ts.ScalarType(kind=ts.ScalarKind.FLOAT64)

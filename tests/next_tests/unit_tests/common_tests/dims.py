@@ -8,30 +8,33 @@
 
 """Dimensions and parametrization data shared by the tests of the `common` package."""
 
-from gt4py.next import common
-from gt4py.next.common import DimensionKind
+from gt4py.next.common import (
+    CartesianAxisEdge,
+    CartesianAxisPoint,
+    Dimension,
+    DimensionKind,
+)
 
 
-IDim = common.DimensionSpec(
-    "IDim",
-    is_cartesian_axis=True,
-    cartesian_role=common.CartesianRole.POINT,
-    dual="IHalfDim",
-)
-JDim = common.DimensionSpec(
-    "JDim",
-    is_cartesian_axis=True,
-    cartesian_role=common.CartesianRole.POINT,
-    dual="JHalfDim",
-)
-KDim = common.DimensionSpec(
-    "KDim",
-    kind=DimensionKind.VERTICAL,
-    is_cartesian_axis=True,
-    cartesian_role=common.CartesianRole.POINT,
-    dual="KHalfDim",
-)
-IHalfDim = common.flip_staggered(IDim)
+class IHalfDim(CartesianAxisEdge["IDim"]): ...
+
+
+class IDim(CartesianAxisPoint[IHalfDim]): ...
+
+
+class JHalfDim(CartesianAxisEdge["JDim"]): ...
+
+
+class JDim(CartesianAxisPoint[JHalfDim]): ...
+
+
+class KHalfDim(CartesianAxisEdge["KDim"], kind=DimensionKind.VERTICAL): ...
+
+
+class KDim(CartesianAxisPoint[KHalfDim], kind=DimensionKind.VERTICAL): ...
+
+
+class ECDim(Dimension): ...
 
 
 #: `(dim, offset, expected codomain, expected index offset)` of Cartesian shifts.

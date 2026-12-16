@@ -33,11 +33,14 @@ from next_tests.integration_tests.cases_utils import (
     skip_value_mesh,
 )
 
+# The IR and its type specifications hold dimension specs, not dimension classes.
+Edge, KDim, Vertex = (Edge.spec, KDim.spec, Vertex.spec)
+
 
 def _make_cartesian_program() -> itir.Program:
     """Point-wise operation on a 1D cartesian field."""
     float_type = ts.ScalarType(kind=ts.ScalarKind.FLOAT32)
-    param_types = [ts.FieldType(dims=[gtx.Dimension("I")], dtype=float_type), float_type]
+    param_types = [ts.FieldType(dims=[common.DimensionSpec("I")], dtype=float_type), float_type]
 
     domain = itir.FunCall(
         fun=itir.SymRef(id="cartesian_domain"),

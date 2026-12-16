@@ -24,6 +24,9 @@ from next_tests.integration_tests.cases_utils import (
     Vertex,
 )
 
+# The IR and its type specifications hold dimension specs, not dimension classes.
+KDim, Vertex = (KDim.spec, Vertex.spec)
+
 
 def test_symbolic_domain():
     domain = domain_utils.SymbolicDomain.from_expr(

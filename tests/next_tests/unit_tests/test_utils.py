@@ -13,9 +13,21 @@ import inspect
 import pytest
 
 from gt4py.eve import concepts, datamodels
-from gt4py.next import fingerprinting, utils
+from gt4py.next import common, fingerprinting, utils
 
 from eve_tests import definitions
+
+
+class I(common.CartesianDimension): ...
+
+
+class J(common.CartesianDimension): ...
+
+
+class IEdge(common.CartesianAxisEdge["IPoint"]): ...
+
+
+class IPoint(common.CartesianAxisPoint[IEdge]): ...
 
 
 @dataclasses.dataclass
@@ -423,11 +435,9 @@ class TestStrictFingerprinter:
         assert isinstance(fingerprinting.strict_fingerprinter(nested_dicts), str)
 
     def test_dicts_with_unorderable_keys_are_order_independent(self):
-        from gt4py.next import common
-
-        # `Dimension`s (and other dataclasses without `__lt__`) occur as dict keys
-        # e.g. in user closure variables.
-        i, j = common.Dimension("I"), common.Dimension("J")
+        # dimension classes (which have no ordering) occur as dict keys, e.g. in user closure
+        # variables.
+        i, j = I, J
         assert fingerprinting.strict_fingerprinter(
             {i: 1, j: 2}
         ) == fingerprinting.strict_fingerprinter({j: 2, i: 1})
@@ -615,6 +625,48 @@ class TestLenientFingerprinter:
         # that keys persistent, cross-process caches) keeps raising.
         with pytest.raises(TypeError, match="not importable"):
             fingerprinting.strict_fingerprinter(lambda: None)
+
+
+@pytest.mark.parametrize(
+    "fingerprinter",
+    [fingerprinting.strict_fingerprinter, fingerprinting.lenient_fingerprinter],
+    ids=["strict", "lenient"],
+)
+class TestDimensionFingerprints:
+    """The fingerprint of a dimension is the one of its spec: tag, kind, axis flag and dual."""
+
+    def test_same_tag_with_another_kind_or_axis_flag_differs(self, fingerprinter):
+        # what a re-run notebook cell declares after changing the kind or the base class
+        vertical = common.as_dimension_class(
+            dataclasses.replace(I.spec, kind=common.DimensionKind.VERTICAL)
+        )
+        not_an_axis = common.as_dimension_class(
+            dataclasses.replace(I.spec, is_cartesian_axis=False)
+        )
+        fingerprints = {fingerprinter(dim) for dim in (I, vertical, not_an_axis)}
+        assert len(fingerprints) == 3
+
+    def test_different_tags_differ(self, fingerprinter):
+        assert fingerprinter(I) != fingerprinter(J)
+
+    def test_a_redeclared_dimension_has_the_same_fingerprint(self, fingerprinter):
+        # a function-local class is not importable: it is fingerprinted by its spec
+        def make() -> type[common.Dimension]:
+            class Local(common.Dimension, kind=common.DimensionKind.LOCAL): ...
+
+            return Local
+
+        first, second = make(), make()
+        assert first is not second
+        assert fingerprinter(first) == fingerprinter(second)
+        assert fingerprinter(common.as_dimension_class(first.spec)) == fingerprinter(first)
+
+    def test_a_dimension_of_a_dual_pair_differs_from_its_dual(self, fingerprinter):
+        assert fingerprinter(IPoint) != fingerprinter(IPoint.dual)
+        assert fingerprinter(IPoint) != fingerprinter(I)
+
+    def test_declaration_bases_are_not_dimensions(self, fingerprinter):
+        assert fingerprinter(common.Dimension) != fingerprinter(common.CartesianDimension)
 
 
 def test_tree_map_default():

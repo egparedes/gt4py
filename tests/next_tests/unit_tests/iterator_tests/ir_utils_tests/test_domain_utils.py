@@ -15,6 +15,15 @@ from gt4py.next.iterator.ir_utils import domain_utils, ir_makers as im
 from gt4py.next import common, constructors
 from next_tests.toy_connectivity import E2VDim, Edge, V2EDim, V2VDim, Vertex
 
+# The IR and its type specifications hold dimension specs, not dimension classes.
+E2VDim, Edge, V2EDim, V2VDim, Vertex = (
+    E2VDim.spec,
+    Edge.spec,
+    V2EDim.spec,
+    V2VDim.spec,
+    Vertex.spec,
+)
+
 I = common.DimensionSpec(
     "I",
     is_cartesian_axis=True,
@@ -22,8 +31,8 @@ I = common.DimensionSpec(
     dual="IHalf",
 )
 IHalf = common.flip_staggered(I)
-J = common.Dimension("J")
-K = common.Dimension("J", kind=common.DimensionKind.VERTICAL)
+J = common.DimensionSpec("J")
+K = common.DimensionSpec("J", kind=common.DimensionKind.VERTICAL)
 
 a_range = domain_utils.SymbolicRange(0, 10)
 another_range = domain_utils.SymbolicRange(5, 15)
@@ -321,7 +330,7 @@ def test_unstructured_translate_with_symbolic_domain_sizes(as_type):
     translated = domain.translate(
         [itir.OffsetLiteral(value="V2E"), im.literal_from_value(0)],
         offset_provider,
-        symbolic_domain_sizes={"Edge": im.ref("num_edges")},
+        symbolic_domain_sizes={Edge.tag: im.ref("num_edges")},
     )
 
     expected = im.domain(common.GridType.UNSTRUCTURED, {Edge: (0, im.ref("num_edges"))})

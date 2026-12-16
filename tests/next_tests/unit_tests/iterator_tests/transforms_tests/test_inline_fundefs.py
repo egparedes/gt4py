@@ -13,7 +13,13 @@ from gt4py.next.iterator.transforms import inline_fundefs
 from gt4py.next.type_system import type_specifications as ts
 
 
-TDim = common.Dimension(value="TDim")
+class TDim(common.CartesianDimension): ...
+
+
+# The IR and its type specifications hold dimension specs, not dimension classes.
+TDim = TDim.spec
+
+
 int_type = ts.ScalarType(kind=ts.ScalarKind.INT32)
 domain = im.domain(common.GridType.CARTESIAN, {TDim: (0, 1)})
 

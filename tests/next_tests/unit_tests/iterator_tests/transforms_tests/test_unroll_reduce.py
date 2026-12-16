@@ -25,16 +25,19 @@ def dummy_connectivity_type(max_neighbors: int, has_skip_values: bool):
     )
 
 
-def _list_type(dim: str) -> ts.ListType:
+def _list_type(tag: str) -> ts.ListType:
+    # the tag of a local dimension without module, `:qualname`, is its offset
     return ts.ListType(
         element_type=ts.DataType(),
-        offset_type=common.DimensionSpec(value=dim, kind=common.DimensionKind.LOCAL),
+        offset_type=common.DimensionSpec(
+            value=tag.removeprefix(":"), kind=common.DimensionKind.LOCAL
+        ),
     )
 
 
-def typed_neighbors(dim: str, arg: str | ir.Expr) -> ir.FunCall:
-    neighbors = im.neighbors(dim, arg)
-    neighbors.type = _list_type(dim)
+def typed_neighbors(tag: str, arg: str | ir.Expr) -> ir.FunCall:
+    neighbors = im.neighbors(tag, arg)
+    neighbors.type = _list_type(tag)
     return neighbors
 
 
@@ -45,32 +48,32 @@ def has_skip_values(request):
 
 @pytest.fixture
 def basic_reduction():
-    return im.reduce("foo", 0.0)(typed_neighbors("Dim", "x"))
+    return im.reduce("foo", 0.0)(typed_neighbors(":Dim", "x"))
 
 
 @pytest.fixture
 def reduction_with_shift_on_second_arg():
     const_list = im.call("make_const_list")(42)
-    const_list.type = _list_type("Dim")
-    return im.reduce("foo", 0.0)(const_list, typed_neighbors("Dim", "y"))
+    const_list.type = _list_type(":Dim")
+    return im.reduce("foo", 0.0)(const_list, typed_neighbors(":Dim", "y"))
 
 
 @pytest.fixture
 def reduction_with_incompatible_shifts():
-    return im.reduce("foo", 0.0)(typed_neighbors("Dim", "x"), typed_neighbors("Dim2", "y"))
+    return im.reduce("foo", 0.0)(typed_neighbors(":Dim", "x"), typed_neighbors(":Dim2", "y"))
 
 
 @pytest.fixture
 def reduction_with_irrelevant_full_shift():
     return im.reduce("foo", 0.0)(
-        typed_neighbors("Dim", im.shift("IrrelevantDim", 0)("x")), typed_neighbors("Dim", "y")
+        typed_neighbors(":Dim", im.shift("IrrelevantDim", 0)("x")), typed_neighbors(":Dim", "y")
     )
 
 
 @pytest.fixture
 def reduction_if():
-    if_expr = im.if_(True, typed_neighbors("Dim", "x"), "y")
-    if_expr.type = _list_type("Dim")
+    if_expr = im.if_(True, typed_neighbors(":Dim", "x"), "y")
+    if_expr.type = _list_type(":Dim")
     return im.reduce("foo", 0.0)(if_expr)
 
 
@@ -86,7 +89,7 @@ def reduction_if():
 def test_get_partial_offsets(reduction, request):
     partial_offsets = _get_partial_offset_tags(request.getfixturevalue(reduction).args)
 
-    assert set(partial_offsets) == {"Dim"}
+    assert set(partial_offsets) == {":Dim"}
 
 
 def _expected(red, max_neighbors, has_skip_values, shifted_arg=0):
@@ -114,7 +117,7 @@ def test_basic_explicit(basic_reduction, uids: utils.IDGeneratorPool):
     def step(i: int, acc_init: ir.Expr) -> ir.Expr:
         return im.let("_acc_0", acc_init)(
             im.if_(
-                im.can_deref(im.shift("Dim", i)("x")),
+                im.can_deref(im.shift(":Dim", i)("x")),
                 im.call("foo")("_acc_0", im.list_get(i, neighbors)),
                 "_acc_0",
             )
@@ -122,7 +125,7 @@ def test_basic_explicit(basic_reduction, uids: utils.IDGeneratorPool):
 
     expected = step(1, step(0, im.literal_from_value(0.0)))
 
-    offset_provider_type = {"Dim": dummy_connectivity_type(max_neighbors=2, has_skip_values=True)}
+    offset_provider_type = {":Dim": dummy_connectivity_type(max_neighbors=2, has_skip_values=True)}
     actual = UnrollReduce.apply(
         basic_reduction, offset_provider_type=offset_provider_type, uids=uids
     )
@@ -133,7 +136,7 @@ def test_basic(basic_reduction, has_skip_values, uids: utils.IDGeneratorPool):
     expected = _expected(basic_reduction, 3, has_skip_values)
 
     offset_provider_type = {
-        "Dim": dummy_connectivity_type(max_neighbors=3, has_skip_values=has_skip_values)
+        ":Dim": dummy_connectivity_type(max_neighbors=3, has_skip_values=has_skip_values)
     }
     actual = UnrollReduce.apply(
         basic_reduction, offset_provider_type=offset_provider_type, uids=uids
@@ -147,7 +150,7 @@ def test_reduction_with_shift_on_second_arg(
     expected = _expected(reduction_with_shift_on_second_arg, 1, has_skip_values, 1)
 
     offset_provider_type = {
-        "Dim": dummy_connectivity_type(max_neighbors=1, has_skip_values=has_skip_values)
+        ":Dim": dummy_connectivity_type(max_neighbors=1, has_skip_values=has_skip_values)
     }
     actual = UnrollReduce.apply(
         reduction_with_shift_on_second_arg, offset_provider_type=offset_provider_type, uids=uids
@@ -158,7 +161,7 @@ def test_reduction_with_shift_on_second_arg(
 def test_reduction_with_if(reduction_if, uids: utils.IDGeneratorPool):
     expected = _expected(reduction_if, 2, False)
 
-    offset_provider_type = {"Dim": dummy_connectivity_type(max_neighbors=2, has_skip_values=False)}
+    offset_provider_type = {":Dim": dummy_connectivity_type(max_neighbors=2, has_skip_values=False)}
     actual = UnrollReduce.apply(reduction_if, offset_provider_type=offset_provider_type, uids=uids)
     assert actual == expected
 
@@ -169,7 +172,7 @@ def test_reduction_with_irrelevant_full_shift(
     expected = _expected(reduction_with_irrelevant_full_shift, 3, False)
 
     offset_provider_type = {
-        "Dim": dummy_connectivity_type(max_neighbors=3, has_skip_values=False),
+        ":Dim": dummy_connectivity_type(max_neighbors=3, has_skip_values=False),
         "IrrelevantDim": dummy_connectivity_type(
             max_neighbors=1, has_skip_values=True
         ),  # different max_neighbors and skip value to trigger error
@@ -184,16 +187,16 @@ def test_reduction_with_irrelevant_full_shift(
     "offset_provider_type",
     [
         {
-            "Dim": dummy_connectivity_type(max_neighbors=3, has_skip_values=False),
-            "Dim2": dummy_connectivity_type(max_neighbors=2, has_skip_values=False),
+            ":Dim": dummy_connectivity_type(max_neighbors=3, has_skip_values=False),
+            ":Dim2": dummy_connectivity_type(max_neighbors=2, has_skip_values=False),
         },
         {
-            "Dim": dummy_connectivity_type(max_neighbors=3, has_skip_values=False),
-            "Dim2": dummy_connectivity_type(max_neighbors=3, has_skip_values=True),
+            ":Dim": dummy_connectivity_type(max_neighbors=3, has_skip_values=False),
+            ":Dim2": dummy_connectivity_type(max_neighbors=3, has_skip_values=True),
         },
         {
-            "Dim": dummy_connectivity_type(max_neighbors=3, has_skip_values=False),
-            "Dim2": dummy_connectivity_type(max_neighbors=2, has_skip_values=True),
+            ":Dim": dummy_connectivity_type(max_neighbors=3, has_skip_values=False),
+            ":Dim2": dummy_connectivity_type(max_neighbors=2, has_skip_values=True),
         },
     ],
 )

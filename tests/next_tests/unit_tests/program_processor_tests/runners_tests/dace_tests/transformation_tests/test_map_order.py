@@ -25,9 +25,9 @@ from gt4py.next.program_processors.runners.dace.transformations import auto_opti
 from . import util
 
 
-IDim = gtx_common.Dimension("IDim")
-JDim = gtx_common.Dimension("JDim")
-KDim = gtx_common.Dimension("KDim", kind=gtx_common.DimensionKind.VERTICAL)
+IDim = gtx_common.DimensionSpec("IDim")
+JDim = gtx_common.DimensionSpec("JDim")
+KDim = gtx_common.DimensionSpec("KDim", kind=gtx_common.DimensionKind.VERTICAL)
 
 
 def _perform_reorder_test(
@@ -124,7 +124,9 @@ def test_map_order_unit_strides_kind_first_dimension(dims):
 
 def test_map_order_unit_strides_kind_matches_canonical_order():
     """The order is given by the dimension names, also if one is the prefix of another."""
-    dims = gtx_common.order_dimensions([gtx_common.Dimension("XY"), gtx_common.Dimension("X")])
+    dims = gtx_common.order_dimensions(
+        [gtx_common.DimensionSpec("XY"), gtx_common.DimensionSpec("X")]
+    )
     sdfg = _make_test_sdfg([gtx_dace_lowering.get_map_variable(dim) for dim in dims])
     map_entry: dace.nodes.MapEntry = util.count_nodes(sdfg, dace.nodes.MapEntry, True)[0]
 

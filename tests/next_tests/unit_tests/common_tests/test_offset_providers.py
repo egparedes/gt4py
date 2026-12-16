@@ -25,11 +25,17 @@ class TestDimensionKeyedConfiguration:
         )
         assert sizes == {ECDim.tag: "n_cells", IDim.tag: "n_i", "pkg.mesh:KDim": "n_k"}
 
+    def test_symbolic_domain_sizes_accept_the_tag_of_a_dimension_without_module(self):
+        cell = common.DimensionSpec("Cell")
+        assert cell.tag == ":Cell"
+        assert common.normalize_symbolic_domain_sizes({":Cell": "n"}) == {":Cell": "n"}
+        assert common.normalize_symbolic_domain_sizes({cell: "n"}) == {":Cell": "n"}
+
     def test_symbolic_domain_sizes_may_be_absent(self):
         assert common.normalize_symbolic_domain_sizes(None) is None
 
     def test_symbolic_domain_sizes_accept_staggered_dimensions(self):
-        staggered = common.flip_staggered(KDim)
+        staggered = KDim.dual
         sizes = common.normalize_symbolic_domain_sizes({staggered: "n"})
         assert sizes == {staggered.tag: "n"}
 
@@ -38,7 +44,6 @@ class TestDimensionKeyedConfiguration:
         [
             "Cell",  # a bare name
             "pkg.mod.Cell",
-            ":Cell",  # an empty module
             "pkg:",  # an empty qualified name
             "a:b:c",  # a second colon
         ],

@@ -28,6 +28,16 @@ from gt4py.next.type_system import type_specifications as ts
 from next_tests.integration_tests.cases_utils import IDim, JDim, KDim
 from next_tests.toy_connectivity import E2VDim, Edge, Vertex
 
+# The IR and its type specifications hold dimension specs, not dimension classes.
+IDim, JDim, KDim, E2VDim, Edge, Vertex = (
+    IDim.spec,
+    JDim.spec,
+    KDim.spec,
+    E2VDim.spec,
+    Edge.spec,
+    Vertex.spec,
+)
+
 
 float_type = ts.ScalarType(kind=ts.ScalarKind.FLOAT64)
 float_i_field = ts.FieldType(dims=[IDim], dtype=float_type)
@@ -1178,7 +1188,7 @@ def test_scan():
 def test_symbolic_domain_sizes(unstructured_offset_provider):
     stencil = im.lambda_("arg0")(im.deref(im.shift("E2V", 1)("arg0")))
     domain = im.domain(common.GridType.UNSTRUCTURED, {Edge: (0, 1)})
-    symbolic_domain_sizes = {"Vertex": "num_vertices"}
+    symbolic_domain_sizes = {Vertex.tag: "num_vertices"}
     expected_domains = {"in_field1": {Vertex: (0, im.ref("num_vertices"))}}
     testee, expected = setup_test_as_fieldop(
         stencil,

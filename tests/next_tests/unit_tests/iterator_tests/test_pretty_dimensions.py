@@ -63,10 +63,13 @@ def test_colliding_short_names_get_the_shortest_distinguishing_module_suffix():
     assert pretty_printer.short_dimension_names(reversed(dims)) == names
 
 
-def test_a_dimension_without_module_is_printed_in_full_and_keeps_its_name():
-    # the dimension with module may not take the qualname of the one without as short name
+def test_a_dimension_without_module_is_printed_like_any_other():
+    # its tag has an empty module part: it keeps the qualname as short name
     testee = _tuple_of_axes(_dim("", "Vertex"), _dim("pkg", "Vertex"))
-    assert pformat(testee) == "dim pkg.Vertex = pkg:Vertexₕ;\n{Vertexₕ, pkg.Vertexₕ}"
+    assert pformat(testee) == (
+        "dim Vertex = :Vertexₕ;\ndim pkg.Vertex = pkg:Vertexₕ;\n{Vertexₕ, pkg.Vertexₕ}"
+    )
+    assert pparse(pformat(testee)) == testee
 
 
 def test_dimensions_sharing_their_tag_are_printed_in_full():
@@ -100,8 +103,13 @@ def test_short_name_contradicting_its_declaration_is_rejected():
         pparse("dim IDim = my.model.dims:IDimₕᵃ;\nIDimᵥ")
 
 
-def test_short_name_without_module_part_not_in_the_header_is_a_dimension_without_module():
-    assert pparse("IDimₕ") == ir.AxisLiteral(dim=common.DimensionSpec("IDim"))
+def test_a_short_name_not_in_the_header_is_rejected():
+    with pytest.raises(ValueError, match="Dimension 'IDim' is not declared"):
+        pparse("IDimₕ")
+
+
+def test_a_dimension_without_module_is_spelled_with_an_empty_module_part():
+    assert pparse(":IDimₕ") == ir.AxisLiteral(dim=common.DimensionSpec("IDim"))
 
 
 @pytest.mark.parametrize(

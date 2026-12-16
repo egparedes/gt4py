@@ -13,7 +13,11 @@ from gt4py.next.iterator.transforms import inline_lambdas
 from gt4py.next.iterator.transforms.collapse_tuple import CollapseTuple
 from gt4py.next.iterator.type_system import type_specifications as it_ts
 from gt4py.next.type_system import type_specifications as ts
+
 from next_tests.integration_tests.cases_utils import KDim
+
+# The IR and its type specifications hold dimension specs, not dimension classes.
+KDim = KDim.spec
 
 
 int_type = ts.ScalarType(kind=ts.ScalarKind.INT32)

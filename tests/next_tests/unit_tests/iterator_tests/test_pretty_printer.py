@@ -239,7 +239,7 @@ def test_cartesian_offset():
         domain=ir.AxisLiteral(dim=common.DimensionSpec("I")),
         codomain=ir.AxisLiteral(dim=common.DimensionSpec("J")),
     )
-    expected = "Iₕ→Jₕ"
+    expected = "dim I = :Iₕ;\ndim J = :Jₕ;\nIₕ→Jₕ"
     actual = pformat(testee)
     assert actual == expected
 
@@ -263,21 +263,21 @@ def test_make_tuple():
 
 def test_axis_literal_horizontal():
     testee = ir.AxisLiteral(dim=common.DimensionSpec("I", ir.DimensionKind.HORIZONTAL))
-    expected = "Iₕ"
+    expected = "dim I = :Iₕ;\nIₕ"
     actual = pformat(testee)
     assert actual == expected
 
 
 def test_axis_literal_vertical():
     testee = ir.AxisLiteral(dim=common.DimensionSpec("I", ir.DimensionKind.VERTICAL))
-    expected = "Iᵥ"
+    expected = "dim I = :Iᵥ;\nIᵥ"
     actual = pformat(testee)
     assert actual == expected
 
 
 def test_axis_literal_local():
     testee = ir.AxisLiteral(dim=common.DimensionSpec("V2E", ir.DimensionKind.LOCAL))
-    expected = "V2Eₗ"
+    expected = "dim V2E = :V2Eₗ;\nV2Eₗ"
     actual = pformat(testee)
     assert actual == expected
 
@@ -291,7 +291,7 @@ def test_named_range_horizontal():
             ir.SymRef(id="y"),
         ],
     )
-    expected = "IDimₕ: [x, y["
+    expected = "dim IDim = :IDimₕ;\nIDimₕ: [x, y["
     actual = pformat(testee)
     assert actual == expected
 

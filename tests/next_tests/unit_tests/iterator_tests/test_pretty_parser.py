@@ -88,7 +88,7 @@ def test_only_a_literal_can_be_annotated():
 
 
 def test_typed_literal_does_not_shadow_named_range():
-    assert pparse("c⟨ IDimₕ: [0:i64, 4:i64[ ⟩") == ir.FunCall(
+    assert pparse("c⟨ :IDimₕ: [0:i64, 4:i64[ ⟩") == ir.FunCall(
         fun=ir.SymRef(id="cartesian_domain"),
         args=[
             ir.FunCall(
@@ -187,7 +187,7 @@ def test_infinity_literal():
 
 
 def test_named_range_unbounded():
-    testee = "KDimᵥ: [-∞, ∞["
+    testee = ":KDimᵥ: [-∞, ∞["
     expected = ir.FunCall(
         fun=ir.SymRef(id="named_range"),
         args=[
@@ -216,7 +216,7 @@ def test_subtraction_of_infinity_is_not_a_negative_literal(testee, rhs):
 
 
 def test_cartesian_offset():
-    testee = "Iₕ→Jₕ"
+    testee = ":Iₕ→:Jₕ"
     expected = ir.CartesianOffset(
         domain=ir.AxisLiteral(dim=common.DimensionSpec("I")),
         codomain=ir.AxisLiteral(dim=common.DimensionSpec("J")),
@@ -245,7 +245,7 @@ def test_make_tuple():
 
 
 def test_named_range_horizontal():
-    testee = "IDimₕ: [x, y["
+    testee = ":IDimₕ: [x, y["
     expected = ir.FunCall(
         fun=ir.SymRef(id="named_range"),
         args=[
@@ -259,7 +259,7 @@ def test_named_range_horizontal():
 
 
 def test_axis_literal_local():
-    testee = "V2Eₗ"
+    testee = ":V2Eₗ"
     expected = ir.AxisLiteral(dim=common.DimensionSpec("V2E", ir.DimensionKind.LOCAL))
     actual = pparse(testee)
     assert actual == expected
@@ -268,8 +268,8 @@ def test_axis_literal_local():
 @pytest.mark.parametrize(
     "testee, expected",
     [
-        ("Δxₕ", ir.AxisLiteral(dim=common.DimensionSpec("Δx", ir.DimensionKind.HORIZONTAL))),
-        ("_Ñ1ₗ", ir.AxisLiteral(dim=common.DimensionSpec("_Ñ1", ir.DimensionKind.LOCAL))),
+        (":Δxₕ", ir.AxisLiteral(dim=common.DimensionSpec("Δx", ir.DimensionKind.HORIZONTAL))),
+        (":_Ñ1ₗ", ir.AxisLiteral(dim=common.DimensionSpec("_Ñ1", ir.DimensionKind.LOCAL))),
         ("Ωzₒ", ir.OffsetLiteral(value="Ωz")),
     ],
 )
@@ -279,7 +279,7 @@ def test_non_ascii_names(testee, expected):
 
 
 def test_named_range_vertical():
-    testee = "IDimᵥ: [x, y["
+    testee = ":IDimᵥ: [x, y["
     expected = ir.FunCall(
         fun=ir.SymRef(id="named_range"),
         args=[

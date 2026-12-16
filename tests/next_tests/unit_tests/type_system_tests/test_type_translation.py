@@ -93,12 +93,12 @@ def _make_type_string_for_container(cls: type) -> str:
         ),
         (
             gtx.Field[[IDim], float],
-            ts.FieldType(dims=[IDim], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64)),
+            ts.FieldType(dims=[IDim.spec], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64)),
         ),
         (
             gtx.Field[[IDim, JDim], float],
             ts.FieldType(
-                dims=[IDim, JDim],
+                dims=[IDim.spec, JDim.spec],
                 dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64),
             ),
         ),
@@ -128,8 +128,12 @@ def _make_type_string_for_container(cls: type) -> str:
             cnc.NamedTupleNamedCollection,
             NamedTupleNamedCollectionTypeSpec := ts.NamedCollectionType(
                 types=[
-                    ts.FieldType(dims=[cnc.TDim], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)),
-                    ts.FieldType(dims=[cnc.TDim], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)),
+                    ts.FieldType(
+                        dims=[cnc.TDim.spec], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)
+                    ),
+                    ts.FieldType(
+                        dims=[cnc.TDim.spec], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)
+                    ),
                 ],
                 keys=["x", "y"],
                 original_python_type=_make_type_string_for_container(cnc.NamedTupleNamedCollection),
@@ -139,8 +143,12 @@ def _make_type_string_for_container(cls: type) -> str:
             cnc.DataclassNamedCollection,
             DataclassNamedCollectionTypeSpec := ts.NamedCollectionType(
                 types=[
-                    ts.FieldType(dims=[cnc.TDim], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)),
-                    ts.FieldType(dims=[cnc.TDim], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)),
+                    ts.FieldType(
+                        dims=[cnc.TDim.spec], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)
+                    ),
+                    ts.FieldType(
+                        dims=[cnc.TDim.spec], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)
+                    ),
                 ],
                 keys=["x", "y"],
                 original_python_type=_make_type_string_for_container(cnc.DataclassNamedCollection),
@@ -252,7 +260,7 @@ def test_invalid_symbol_types():
 @pytest.mark.parametrize(
     "value, expected_dims",
     [
-        (common.Dims[IDim, JDim], [IDim, JDim]),
+        (common.Dims[IDim, JDim], [IDim.spec, JDim.spec]),
         (common.Dims[IDim, np.float64], ValueError),
         (common.Dims["IDim"], ValueError),
     ],
@@ -262,7 +270,9 @@ def test_generic_variadic_dims(value, expected_dims):
         with pytest.raises(ValueError, match="Invalid field dimension definition"):
             type_translation.from_type_hint(gtx.Field[value, np.int32])
     else:
-        assert type_translation.from_type_hint(gtx.Field[value, np.int32]).dims == expected_dims
+        assert type_translation.from_type_hint(gtx.Field[value, np.int32]).dims == list(
+            expected_dims
+        )
 
 
 @pytest.mark.parametrize(
@@ -290,8 +300,12 @@ _FIELD = constructors.empty({cnc.TDim: 1}, gtx.float32)
             cnc.NamedTupleNamedCollection(x=_FIELD, y=_FIELD),
             NamedTupleNamedCollectionTypeSpec := ts.NamedCollectionType(
                 types=[
-                    ts.FieldType(dims=[cnc.TDim], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)),
-                    ts.FieldType(dims=[cnc.TDim], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)),
+                    ts.FieldType(
+                        dims=[cnc.TDim.spec], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)
+                    ),
+                    ts.FieldType(
+                        dims=[cnc.TDim.spec], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)
+                    ),
                 ],
                 keys=["x", "y"],
                 original_python_type=_make_type_string_for_container(cnc.NamedTupleNamedCollection),
@@ -301,8 +315,12 @@ _FIELD = constructors.empty({cnc.TDim: 1}, gtx.float32)
             cnc.DataclassNamedCollection(x=_FIELD, y=_FIELD),
             DataclassNamedCollectionTypeSpec := ts.NamedCollectionType(
                 types=[
-                    ts.FieldType(dims=[cnc.TDim], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)),
-                    ts.FieldType(dims=[cnc.TDim], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)),
+                    ts.FieldType(
+                        dims=[cnc.TDim.spec], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)
+                    ),
+                    ts.FieldType(
+                        dims=[cnc.TDim.spec], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT32)
+                    ),
                 ],
                 keys=["x", "y"],
                 original_python_type=_make_type_string_for_container(cnc.DataclassNamedCollection),
@@ -395,6 +413,12 @@ def test_from_value(value, expected):
     assert type_translation.from_value(value) == expected
 
 
+@pytest.mark.parametrize("value", [IDim(3), IDim[0:3]])
+def test_from_value_rejects_index_and_index_range(value):
+    with pytest.raises(ValueError, match=f"Type '{type(value).__name__}' .* is not supported"):
+        type_translation.from_value(value)
+
+
 def test_from_value_namespace_proxy():
     import next_tests.artifacts.dummy_package as dummy_package
 
@@ -473,7 +497,7 @@ def test_unsafe_cast_to(value, type_, expected):
 
 def test_type_alias_annotations():
     expected = ts.FieldType(
-        dims=[IDim], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64, shape=None)
+        dims=[IDim.spec], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64, shape=None)
     )
 
     assert type_translation.from_type_hint(IFloatFieldAlias) == expected

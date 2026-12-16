@@ -16,6 +16,9 @@ from gt4py.next.iterator.transforms import (
 from gt4py.next.type_system import type_specifications as ts
 from next_tests.integration_tests.cases_utils import IDim
 
+# The IR and its type specifications hold dimension specs, not dimension classes.
+IDim = IDim.spec
+
 int_type = ts.ScalarType(kind=ts.ScalarKind.INT32)
 field_type = ts.FieldType(dims=[IDim], dtype=int_type)
 

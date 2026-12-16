@@ -16,6 +16,9 @@ from gt4py.next.iterator.transforms.expand_tuple_maps import ExpandTupleMaps
 from gt4py.next.type_system import type_specifications as ts
 from next_tests.integration_tests.cases_utils import IDim
 
+# The IR and its type specifications hold dimension specs, not dimension classes.
+IDim = IDim.spec
+
 
 T = ts.ScalarType(kind=ts.ScalarKind.FLOAT64)
 i_field = ts.FieldType(dims=[IDim], dtype=T)

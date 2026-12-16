@@ -28,6 +28,9 @@ from next_tests.fixtures.past_common import (
     make_tuple_op,
 )
 
+# The IR and its type specifications hold dimension specs, not dimension classes.
+IDim = IDim.spec
+
 
 def test_tuple_constructed_in_out(make_tuple_op):
     def tuple_program(

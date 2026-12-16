@@ -27,6 +27,7 @@ from gt4py.next.type_system import type_specifications as ts
 
 from next_tests.integration_tests.cases import (
     C2E,
+    C2EDim,
     E2V,
     V2E,
     E2VDim,
@@ -42,6 +43,19 @@ from next_tests.integration_tests.cases import (
     unstructured_case,
 )
 from next_tests.integration_tests.cases_utils import simple_mesh
+
+# The IR and its type specifications hold dimension specs, not dimension classes.
+C2EDim, Cell, E2VDim, Edge, IDim, JDim, KDim, V2EDim, Vertex = (
+    C2EDim.spec,
+    Cell.spec,
+    E2VDim.spec,
+    Edge.spec,
+    IDim.spec,
+    JDim.spec,
+    KDim.spec,
+    V2EDim.spec,
+    Vertex.spec,
+)
 
 bool_type = ts.ScalarType(kind=ts.ScalarKind.BOOL)
 int_type = ts.ScalarType(kind=ts.ScalarKind.INT32)
@@ -125,7 +139,7 @@ def expression_test_cases():
         ),
         # neighbors
         (
-            im.neighbors("E2V", im.ref("a", it_on_e_of_e_type)),
+            im.neighbors(E2VDim.tag, im.ref("a", it_on_e_of_e_type)),
             ts.ListType(element_type=it_on_e_of_e_type.element_type, offset_type=E2VDim),
         ),
         # cast
@@ -177,7 +191,7 @@ def expression_test_cases():
             ts.TupleType(types=[int_type, float64_type]),
         ),
         # shift
-        (im.shift("V2E", 1)(im.ref("it", it_on_v_of_e_type)), it_on_e_of_e_type),
+        (im.shift(V2EDim.tag, 1)(im.ref("it", it_on_v_of_e_type)), it_on_e_of_e_type),
         # cartesian shift via `CartesianOffset`
         (im.shift(Ioff, 1)(im.ref("it", it_ijk_type)), it_ijk_type),
         # as_fieldop
@@ -201,7 +215,7 @@ def expression_test_cases():
         ),
         (
             im.as_fieldop(
-                im.lambda_("it")(im.deref(im.shift(Koff, 1)(im.shift("V2E", 0)("it")))),
+                im.lambda_("it")(im.deref(im.shift(Koff, 1)(im.shift(V2EDim.tag, 0)("it")))),
                 vertex_k_domain,
             )(im.ref("inp", float_edge_k_field)),
             float_vertex_k_field,
@@ -210,7 +224,7 @@ def expression_test_cases():
             im.as_fieldop(
                 im.lambda_("it1", "it2")(
                     im.plus(
-                        im.deref(im.shift("E2V", 1)(im.shift("C2E", 1)("it1"))),
+                        im.deref(im.shift(E2VDim.tag, 1)(im.shift(C2EDim.tag, 1)("it1"))),
                         im.deref(im.shift(Koff, 1)("it2")),
                     ),
                 ),
@@ -223,7 +237,7 @@ def expression_test_cases():
         ),
         (
             im.as_fieldop(
-                im.lambda_("it")(im.deref(im.shift("V2E", 0)("it"))),
+                im.lambda_("it")(im.deref(im.shift(V2EDim.tag, 0)("it"))),
                 vertex_k_domain,
             )(im.ref("inp", float_edge_k_field)),
             float_vertex_k_field,
@@ -381,7 +395,7 @@ def test_late_offset_axis():
     mesh = simple_mesh(None)
 
     func = im.lambda_("dim")(im.shift(im.ref("dim"), 1)(im.ref("it", it_on_v_of_e_type)))
-    testee = im.call(func)(im.ensure_offset("V2E"))
+    testee = im.call(func)(im.ensure_offset(V2EDim.tag))
 
     result = itir_type_inference.infer(
         testee, offset_provider_type=mesh.offset_provider_type, allow_undeclared_symbols=True
@@ -444,7 +458,7 @@ def test_unstructured_fencil_definition():
         body=[
             itir.SetAt(
                 expr=im.as_fieldop(
-                    im.lambda_("it")(im.deref(im.shift("V2E", 0)("it"))), unstructured_domain
+                    im.lambda_("it")(im.deref(im.shift(V2EDim.tag, 0)("it"))), unstructured_domain
                 )(im.ref("inp")),
                 domain=unstructured_domain,
                 target=im.ref("out"),
@@ -600,7 +614,7 @@ def test_as_fieldop_without_domain_nb_field_input():
 
     testee = im.as_fieldop(stencil)(im.ref("inp1", float_vertex_v2e_field))
     result = itir_type_inference.infer(
-        testee, offset_provider_type={"V2E": V2E}, allow_undeclared_symbols=True
+        testee, offset_provider_type={V2EDim.tag: V2E}, allow_undeclared_symbols=True
     )
     assert result.type == ts.FieldType(dims=[Vertex], dtype=float64_list_type)
     assert result.fun.args[0].type.pos_only_args[0] == it_ts.IteratorType(
