@@ -64,7 +64,7 @@ def _relative_sub_domain(
 
 
 def _absolute_sub_domain(
-    domain: common.Domain, index: common.AbsoluteIndexSequence
+    domain: common.Domain, index: common.CanonicalAbsoluteIndexSequence
 ) -> common.Domain:
     index_ranges: list[common.IndexRange] = []
     for i, (dim, rng) in enumerate(zip(domain.dim_specs, domain.ranges)):

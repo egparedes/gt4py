@@ -23,6 +23,7 @@ from typing import (
     Final,
     ForwardRef,
     Generic,
+    Literal,
     Optional,
     TypeAlias,
     TypeGuard,
@@ -175,12 +176,12 @@ class DimensionSpec:
     # protocol (indices 0, 1, 2, ...): `list(I)` would never end.
     __iter__: ClassVar[None] = None
 
-    def __call__(self, val: int) -> Index:
+    def __call__(self, val: int) -> Index[Any]:
         return Index(self, val)
 
     def __getitem__(
         self, key: IntIndex | slice[IntIndex | None, IntIndex | None, None], /
-    ) -> IndexRange:
+    ) -> IndexRange[Any]:
         """
         Select a range on this dimension, in absolute coordinates.
 
@@ -444,7 +445,7 @@ class DimensionMeta(type):
     # call sites, but rejects the definitions, hence the suppressions.
     def __getitem__[D: Dimension](  # type: ignore[misc]
         cls: type[D], key: IntIndex | slice[IntIndex | None, IntIndex | None, None], /
-    ) -> IndexRange:
+    ) -> IndexRange[D]:
         """
         Select a range on this dimension, in absolute coordinates, see `DimensionSpec.__getitem__`.
 
@@ -557,11 +558,11 @@ class Dimension(metaclass=DimensionMeta):
 
     if TYPE_CHECKING:
 
-        def __new__[D: Dimension](cls: type[D], value: int) -> Index: ...  # type: ignore[misc]  # `I(3)` builds an `Index`, not an instance.
+        def __new__[D: Dimension](cls: type[D], value: int) -> Index[D]: ...  # type: ignore[misc]  # `I(3)` builds an `Index`, not an instance.
 
     else:
 
-        def __new__(cls, *args: Any, **kwargs: Any) -> Index:
+        def __new__(cls, *args: Any, **kwargs: Any) -> Index[Any]:
             if (spec := cls._gt_dimension_spec_) is None:
                 raise _declaration_base_error(cls)
             return Index(spec, *args, **kwargs)
@@ -728,6 +729,8 @@ def _declared_dual(
     The dual is the argument of the `CartesianAxisPoint[...]` or `CartesianAxisEdge[...]` base of
     `cls`: a class, or the name of a class in the same scope as `cls`, declared later.
     """
+    declared_as: type[HasDual[Any]]
+    dual_base: type[HasDual[Any]]
     if issubclass(cls, CartesianAxisPoint):
         role, declared_as, dual_base = CartesianRole.POINT, CartesianAxisPoint, CartesianAxisEdge
     elif issubclass(cls, CartesianAxisEdge):
@@ -1110,7 +1113,7 @@ def _promote_dims(dims_list: tuple[tuple[DimensionSpec, ...], ...]) -> tuple[Dim
     return tuple(promoted_dims)
 
 
-class _IndexSelection:
+class _IndexSelectionBase(Generic[DimT_co]):
     """
     A point or a range on one dimension, in absolute coordinates: see `Index` and `IndexRange`.
 
@@ -1129,9 +1132,9 @@ class _IndexSelection:
         object.__setattr__(self, "value", value)
 
     @property
-    def dim(self) -> type[Dimension]:
+    def dim(self) -> type[DimT_co]:
         """The dimension, as a class (see `as_dimension_class`)."""
-        return as_dimension_class(self.dim_spec)
+        return cast(type[DimT_co], as_dimension_class(self.dim_spec))
 
     def __iter__(self) -> Iterator[Any]:
         yield self.dim
@@ -1145,7 +1148,7 @@ class _IndexSelection:
 
     def __eq__(self, other: object) -> bool:
         if type(other) is type(self):
-            assert isinstance(other, _IndexSelection)
+            assert isinstance(other, _IndexSelectionBase)
             return self.dim_spec == other.dim_spec and bool(self.value == other.value)
         if isinstance(other, tuple) and len(other) == 2:
             # a pair `(dimension class, value)`; a class never equals a spec
@@ -1168,37 +1171,69 @@ class _IndexSelection:
         return (type(self), (self.dim_spec, self.value))
 
 
-class IndexRange(_IndexSelection, Generic[ranges._Rng]):
-    """A range on one dimension, in absolute coordinates: `I[0:10]` (see `_IndexSelection`)."""
+class Index(_IndexSelectionBase[DimT_co]):
+    """
+    A point on one dimension, in absolute coordinates: `I(3)` (see `_IndexSelectionBase`).
+
+    `value` is an `int`. Creating an index is a hot path, so `I(3)` keeps what it is given,
+    without checking or converting it, and the type of `I(...)` is `int`. A range, `I[3]` or
+    `I[3:5]`, converts NumPy integers to `int`.
+    """
 
     __slots__ = ()
 
-    value: ranges._Rng
+    value: int
 
-    def __init__(self, dim: DimensionLike, value: ranges._Rng) -> None:
+    @overload
+    def __init__(self: Index[DimT], dim: type[DimT], value: int) -> None: ...
+    @overload
+    def __init__(self: Index[Any], dim: DimensionSpec, value: int) -> None: ...
+    def __init__(self, dim: DimensionLike, value: int) -> None:
         super().__init__(dim, value)
+
+
+class IndexRange(_IndexSelectionBase[DimT_co]):
+    """
+    A range on one dimension, in absolute coordinates: `I[0:10]` (see `_IndexSelectionBase`).
+
+    The range counterpart of an `Index`, which is a point on its dimension: both are an
+    `IndexSelection`.
+    """
+
+    __slots__ = ()
+
+    value: ranges.UnitRange
+
+    @overload
+    def __init__(self: IndexRange[DimT], dim: type[DimT], value: ranges.UnitRange) -> None: ...
+    @overload
+    def __init__(self: IndexRange[Any], dim: DimensionSpec, value: ranges.UnitRange) -> None: ...
+    def __init__(self, dim: DimensionLike, value: ranges.UnitRange) -> None:
+        super().__init__(dim, value)
+
+
+#: A point or a range on one dimension, in absolute coordinates. Both hold the dimension in
+#: `dim` and the selection in `value`, but they index differently: a point removes the
+#: dimension from a field, while a range keeps it.
+type IndexSelection[D: Dimension] = Index[D] | IndexRange[D]
 
 
 IntIndex: TypeAlias = int | core_defs.IntegralScalar
-
-
-class Index(_IndexSelection):
-    """A point on one dimension, in absolute coordinates: `I(3)` (see `_IndexSelection`)."""
-
-    __slots__ = ()
-
-    value: IntIndex
-
-    def __init__(self, dim: DimensionLike, value: IntIndex) -> None:
-        super().__init__(dim, value)
-
-
-FiniteIndexRange: TypeAlias = IndexRange[ranges.FiniteUnitRange]
 RelativeIndexElement: TypeAlias = IntIndex | slice | types.EllipsisType
-IndexSlice: TypeAlias = slice  # once slice is generic we should do: slice[Index | None, Index | None, Literal[1] | None], see https://peps.python.org/pep-0696/
-AbsoluteIndexElement: TypeAlias = Index | IndexRange | IndexSlice
+
+#: Slice syntax for a range on a dimension, `field[I(5):I(10)]`; a missing bound is open, and
+#: the only step is 1. Evaluated lazily, because `slice` is not subscriptable at runtime.
+type IndexSlice[D: Dimension] = (
+    slice[Index[D], Index[D], Literal[1] | None]
+    | slice[Index[D], None, Literal[1] | None]
+    | slice[None, Index[D], Literal[1] | None]
+)
+
+AbsoluteIndexElement: TypeAlias = IndexSelection | IndexSlice
 AnyIndexElement: TypeAlias = RelativeIndexElement | AbsoluteIndexElement
-AbsoluteIndexSequence: TypeAlias = Sequence[IndexRange | Index]
+AbsoluteIndexSequence: TypeAlias = Sequence[IndexSelection | IndexSlice]
+#: An absolute index after `embedded.common.canonicalize_any_index_sequence`: no slices.
+CanonicalAbsoluteIndexSequence: TypeAlias = Sequence[IndexSelection]
 RelativeIndexSequence: TypeAlias = tuple[
     slice | IntIndex | types.EllipsisType, ...
 ]  # is a tuple but called Sequence for symmetry
@@ -1217,11 +1252,7 @@ def _is_strict_int_index(value: Any) -> TypeGuard[IntIndex]:
     return type(value) is int or (is_int_index(value) and not isinstance(value, bool))
 
 
-def is_finite_index_range(v: IndexRange) -> TypeGuard[FiniteIndexRange]:
-    return ranges.UnitRange.is_finite(v.value)
-
-
-def is_index_slice(obj: object) -> TypeGuard[IndexSlice]:
+def is_index_slice(obj: object) -> TypeGuard[IndexSlice[Any]]:
     """
     Check whether `obj` is an `IndexSlice`.
 
@@ -1240,7 +1271,9 @@ def is_any_index_element(v: AnyIndexSpec) -> TypeGuard[AnyIndexElement]:
     return is_int_index(v) or isinstance(v, (IndexRange, Index, slice)) or v is Ellipsis
 
 
-def is_absolute_index_sequence(v: AnyIndexSequence) -> TypeGuard[AbsoluteIndexSequence]:
+def is_absolute_index_sequence(
+    v: AnyIndexSequence,
+) -> TypeGuard[CanonicalAbsoluteIndexSequence]:
     return isinstance(v, Sequence) and all(isinstance(e, (IndexRange, Index)) for e in v)
 
 
@@ -1255,7 +1288,7 @@ def as_any_index_sequence(index: AnyIndexSpec) -> AnyIndexSequence:
     return cast(AnyIndexSequence, (index,) if is_any_index_element(index) else index)
 
 
-def index_range(v: tuple[DimensionLike, ranges.RangeLike] | IndexRange) -> IndexRange:
+def index_range(v: tuple[DimensionLike, ranges.RangeLike] | IndexRange[Any]) -> IndexRange[Any]:
     if isinstance(v, IndexRange):
         return v
     dim, rng = v

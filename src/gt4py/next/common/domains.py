@@ -23,7 +23,7 @@ from gt4py.next.common import dimensions, ranges as ranges_
 
 
 @dataclasses.dataclass(frozen=True, init=False)
-class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng]):
+class Domain(Sequence[dimensions.IndexRange], Generic[ranges_._Rng]):
     """
     Describes the `Domain` of a `Field` as a `Sequence` of `IndexRange` s.
 
@@ -36,7 +36,7 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
 
     def __init__(
         self,
-        *args: dimensions.IndexRange[ranges_._Rng],
+        *args: dimensions.IndexRange,
         dims: Optional[Sequence[dimensions.DimensionLike]] = None,
         ranges: Optional[Sequence[ranges_._Rng]] = None,
     ) -> None:

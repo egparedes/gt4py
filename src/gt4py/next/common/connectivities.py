@@ -89,7 +89,7 @@ class Connectivity(
 ):
     @property
     @abc.abstractmethod
-    def codomain(self) -> type[dimensions.Dimension]:
+    def codomain(self) -> type[dimensions.DimT_co]:
         """
         The `codomain` is the set of all indices in a certain `Dimension`.
 
@@ -342,8 +342,8 @@ class CartesianConnectivity(Connectivity[dimensions.Dims[dimensions.DomainDimT],
         return dimensions.as_dimension_class(self.domain_dim_spec)
 
     @property
-    def codomain(self) -> type[dimensions.Dimension]:
-        return dimensions.as_dimension_class(self._codomain_spec)
+    def codomain(self) -> type[dimensions.DimT]:
+        return cast(type[dimensions.DimT], dimensions.as_dimension_class(self._codomain_spec))
 
     @property
     def codomain_spec(self) -> dimensions.DimensionSpec:

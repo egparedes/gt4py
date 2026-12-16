@@ -916,7 +916,7 @@ class NDArrayLocatedFieldWrapper(MutableLocatedField):
 
     def _translate_named_indices(
         self, _named_indices: NamedFieldIndices
-    ) -> common.AbsoluteIndexSequence:
+    ) -> common.CanonicalAbsoluteIndexSequence:
         named_indices: Mapping[common.DimensionSpec, FieldIndex | SparsePositionEntry] = {
             d: _named_indices[d.tag] for d in self._ndarrayfield.__gt_domain__.dim_specs
         }
