@@ -337,9 +337,11 @@ class CartesianConnectivity(Connectivity[dimensions.Dims[dimensions.DomainDimT],
         return core_defs.Int32DType()
 
     @property
-    def domain_dim(self) -> type[dimensions.Dimension]:
+    def domain_dim(self) -> type[dimensions.DomainDimT]:
         """The dimension of the domain, as a class (see `dimensions.as_dimension_class`)."""
-        return dimensions.as_dimension_class(self.domain_dim_spec)
+        return cast(
+            type[dimensions.DomainDimT], dimensions.as_dimension_class(self.domain_dim_spec)
+        )
 
     @property
     def codomain(self) -> type[dimensions.DimT]:
