@@ -28,14 +28,16 @@ import gt4py.next as gtx
 ## Dimensions
 
 A dimension is an axis of a grid. Cartesian axes subclass
-`gtx.CartesianDimension`, which supports index arithmetic such as `I + 1` and
-staggering; the optional `kind` argument tells horizontal (the default) and
-vertical axes apart. Local dimensions, which number the neighbors of a mesh
+`gtx.CartesianDimension`, which supports index arithmetic such as `I + 1`; the
+optional `kind` argument tells horizontal (the default) and vertical axes apart.
+Mesh locations and local dimensions, which number the neighbors of a mesh
 location, subclass `gtx.Dimension` directly (see
 [Unstructured meshes](#unstructured-meshes)). A dimension is identified by its
 qualified name (module and class name), its kind, and whether it is a Cartesian axis;
 a class named `I` in another module is a *different* one.
-Dimensions are declared with a `class` statement at module level, with an empty body.
+Dimensions are declared with a `class` statement with an empty body, usually at
+module level. A dimension class is never instantiated: calling it gives an index
+and subscripting it a range (see [Reading the data](#reading-the-data)).
 
 ```{code-cell} ipython3
 class I(gtx.CartesianDimension): ...
@@ -47,6 +49,29 @@ class K(gtx.CartesianDimension, kind=gtx.DimensionKind.VERTICAL): ...
 Create the dimensions of a model once, in a module, and import them wherever
 they are needed.
 ```
+
+The module and the qualified class name together form the `tag` of a dimension,
+`module:qualname`, which is how GT4Py spells it in the IR and in generated code:
+
+```{code-cell} ipython3
+print(I.tag)
+```
+
+Most code never needs the tag. It names the offsets of an unstructured mesh (see
+[The offset provider](#the-offset-provider)), and it is the key of the
+`symbolic_domain_sizes` option of the `gtfn` backends, which also accepts the
+dimension itself.
+
+Declaring a dimension again, for instance by re-running a notebook cell, gives a
+new class that is equal to the old one: fields and programs created with either
+work together. Declaring it again with another kind gives a different dimension
+with the same tag, and compiling a program that uses both raises an error.
+
+A Cartesian axis whose values sit both at the cells and at the faces between
+them is a **dual pair** of a `gtx.CartesianAxisPoint` and a
+`gtx.CartesianAxisEdge`, declared together in the same module and with the same
+kind; half-integer offsets such as `X + 0.5` move between the two (see
+[Staggered dimensions](../dsl/premap.md#staggered-dimensions)).
 
 There are three kinds of dimensions:
 
@@ -71,6 +96,12 @@ domain = gtx.domain({I: 4, J: (2, 5), K: 10})
 
 print(domain)
 print(domain.shape)
+```
+
+`domain.dims` gives the dimensions of a domain, as the classes declared above:
+
+```{code-cell} ipython3
+print(domain.dims == (I, J, K))
 ```
 
 Ranges do not need to start at zero. This is useful, for instance, to give

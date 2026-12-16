@@ -318,7 +318,9 @@ x = gtx.as_field({X: 6}, np.array([0.0, 1.0, 4.0, 9.0, 16.0, 25.0]))
 ```
 
 Both dimensions of a pair are declared in the same module and have the same
-kind. Each one is the `dual` of the other: `X.dual` is `XHalf`.
+kind. Each one is the `dual` of the other: `X.dual` is `XHalf`. A
+`gtx.CartesianDimension` that is not part of a dual pair, such as `I` above, has
+integer offsets only.
 
 The point `i` of `XHalf` is located half a cell _before_ the point `i` of `X`,
 that is, between the cells `i - 1` and `i`. Offsets of half a point move from
