@@ -26,7 +26,7 @@ import numpy as np
 import pytest
 
 import gt4py.next as gtx
-from gt4py.next import common
+from gt4py.next import common, fingerprinting
 from gt4py.next.ffront.fbuiltins import neighbor_sum
 from gt4py.next.iterator import ir as itir
 from gt4py.next.otf import arguments, compilation_tasks, runners
@@ -126,6 +126,24 @@ def _names_loaded_from_main(obj: object) -> list[str]:
     return found
 
 
+def _dimension_classes_fingerprinted(obj: object) -> list[type[gtx.Dimension]]:
+    """The dimension classes that fingerprinting `obj` meets, at any depth."""
+    found: list[type[gtx.Dimension]] = []
+
+    def deconstructor(obj: object) -> fingerprinting.Deconstruction:
+        if isinstance(obj, common.DimensionMeta):
+            found.append(obj)
+        return fingerprinting.strict_fingerprint_deconstructor(obj)
+
+    fingerprinting.catabolize(
+        obj,
+        deconstructor=deconstructor,
+        aggregator=fingerprinting.fingerprint_aggregator,
+        allow_cycles=True,
+    )
+    return found
+
+
 def _ir_dimensions(program: itir.Program) -> set[common.DimensionSpec]:
     return program.walk_values().if_isinstance(itir.AxisLiteral).getattr("dim").to_set()
 
@@ -162,6 +180,7 @@ def _unstructured_task():
 
 def test_the_walker_finds_a_dimension_class(interactive_main):
     assert _dimension_classes_in({"nested": [(NbIDim.spec, NbKDim)]}) == [NbKDim]
+    assert _dimension_classes_fingerprinted({"nested": [(NbIDim.spec, NbKDim)]}) == [NbKDim]
 
 
 @pytest.mark.parametrize(
@@ -181,6 +200,51 @@ def test_a_compilation_task_holds_no_dimension_class(interactive_main, make_task
     assert {dim.spec for dim in dims} <= _ir_dimensions(task.compilable.data)
     assert _dimension_classes_in(shipped) == []
     assert _names_loaded_from_main(shipped) == []
+
+
+def _domain():
+    domain = gtx.domain({NbIDim: (0, 4), NbKDim: (1, 3)})
+    assert domain.dims == (NbIDim, NbKDim)  # the classes are now cached on the domain
+    return domain
+
+
+def _connectivity():
+    connectivity = gtx.as_connectivity(
+        domain={NbVertex: 2, NbV2EDim: 2},
+        codomain=NbEdge,
+        data=np.array([[0, 1], [1, 2]], np.int32),
+    )
+    assert connectivity.codomain is NbEdge
+    return connectivity
+
+
+def _cartesian_connectivity():
+    connectivity = common.CartesianConnectivity.for_relocation(NbKDim, NbKHalfDim)
+    assert (connectivity.domain_dim, connectivity.codomain) == (NbKHalfDim, NbKDim)
+    return connectivity
+
+
+@pytest.mark.parametrize(
+    "make_obj",
+    [
+        _domain,
+        lambda: common.Index(NbKHalfDim, 3),
+        lambda: common.IndexRange(NbKDim, common.UnitRange(0, 3)),
+        _connectivity,
+        _cartesian_connectivity,
+        lambda: NbV2E,
+    ],
+    ids=["domain", "index", "index_range", "connectivity", "cartesian_connectivity", "offset"],
+)
+def test_an_object_over_dimensions_pickles_and_fingerprints_only_specs(interactive_main, make_obj):
+    obj = make_obj()
+
+    assert _dimension_classes_in(obj) == []
+    assert _names_loaded_from_main(obj) == []
+    assert _dimension_classes_fingerprinted(obj) == []
+    assert fingerprinting.strict_fingerprinter(pickle.loads(pickle.dumps(obj))) == (
+        fingerprinting.strict_fingerprinter(obj)
+    )
 
 
 def test_the_compile_time_offset_provider_holds_specs():
