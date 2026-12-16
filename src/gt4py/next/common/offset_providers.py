@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any, TypeAlias, TypeGuard
+from typing import Any, Optional, TypeAlias, TypeGuard, TypeVar
 
 from gt4py.next.common import connectivities, dimensions
 
@@ -33,6 +33,62 @@ def is_offset_provider_type(obj: Any) -> TypeGuard[OffsetProviderType]:
     if not isinstance(obj, Mapping):
         return False
     return all(isinstance(el, OffsetProviderTypeElem) for el in obj.values())
+
+
+def _is_dimension_tag(tag: str) -> bool:
+    """Tell whether `tag` has the shape of the tag of a declared dimension: `module:qualname`."""
+    module, sep, qualname = tag.partition(":")
+    return bool(sep and module and qualname and ":" not in qualname)
+
+
+def _dimension_tag_key(key: str | dimensions.DimensionSpec) -> str:
+    """
+    Normalize a key of a string-keyed configuration mapping that may name a dimension.
+
+    A dimension becomes its tag; a string is kept as is.
+    """
+    if isinstance(key, dimensions.DimensionSpec):
+        return key.tag
+    if not isinstance(key, str):
+        raise TypeError(f"Expected a string or a dimension as key, got '{key!r}'.")
+    return key
+
+
+_V = TypeVar("_V")
+
+
+def normalize_symbolic_domain_sizes(
+    sizes: Optional[Mapping[str | dimensions.DimensionSpec, _V]],
+) -> Optional[dict[str, _V]]:
+    """
+    Key `symbolic_domain_sizes` by dimension tag; a dimension is accepted in place of its tag.
+
+    Every string key must name a declared dimension, so a string that is not a tag
+    (`module:qualname`, e.g. a bare name like `"Cell"`, or one with an empty part or a second
+    colon) could never match and is rejected rather than silently ignored.
+
+    Args:
+        sizes: The sizes, keyed by dimension or tag, or `None`.
+
+    Returns:
+        The sizes keyed by tag, or `None` if `sizes` is `None`.
+
+    Raises:
+        TypeError: If a key is neither a string nor a dimension.
+        ValueError: If a key is a string that is not a dimension tag.
+    """
+    if sizes is None:
+        return None
+    result: dict[str, _V] = {}
+    for key, value in sizes.items():
+        tag = _dimension_tag_key(key)
+        if isinstance(key, str) and not _is_dimension_tag(tag):
+            raise ValueError(
+                f"'symbolic_domain_sizes' key '{tag}' is not a dimension tag ('module:qualname')"
+                " and would never match; use the dimension class as the key."
+            )
+        result[tag] = value
+    return result
 
 
 def offset_provider_to_type(

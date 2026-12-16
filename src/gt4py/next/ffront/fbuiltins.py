@@ -114,7 +114,8 @@ TYPE_BUILTINS = [
     *PYTHON_TYPE_BUILTINS,
 ]  # TODO(tehrengruber): validate matches iterator.builtins.TYPE_BUILTINS?
 
-TYPE_BUILTIN_NAMES = [t.__name__ for t in TYPE_BUILTINS]
+# `common.Dimension` is an alias of `common.DimensionSpec`, spelled `Dimension` in DSL code
+TYPE_BUILTIN_NAMES = ["Dimension" if t is common.Dimension else t.__name__ for t in TYPE_BUILTINS]
 
 # Be aware: Type aliases are not fully supported in the frontend yet, e.g. `IndexType(1)` will not
 # work.

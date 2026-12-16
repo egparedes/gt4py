@@ -28,7 +28,13 @@ from gt4py.next.type_system import type_specifications as ts
 
 
 IDim = common.Dimension("IDim")
-K = common.Dimension("K", kind=common.DimensionKind.VERTICAL)
+K = common.DimensionSpec(
+    "K",
+    kind=common.DimensionKind.VERTICAL,
+    is_cartesian_axis=True,
+    cartesian_role=common.CartesianRole.POINT,
+    dual="KHalf",
+)
 FTYPE = ts.FieldType(dims=[IDim, K], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64))
 
 

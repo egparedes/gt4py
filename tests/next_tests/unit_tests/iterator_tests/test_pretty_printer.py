@@ -8,6 +8,7 @@
 
 import pytest
 
+from gt4py.next import common
 from gt4py.next.iterator import builtins, ir, pretty_printer
 from gt4py.next.iterator.ir_utils import ir_makers as im
 from gt4py.next.iterator.pretty_printer import PrettyPrinter, pformat
@@ -235,7 +236,8 @@ def test_shift():
 
 def test_cartesian_offset():
     testee = ir.CartesianOffset(
-        domain=ir.AxisLiteral(value="I"), codomain=ir.AxisLiteral(value="J")
+        domain=ir.AxisLiteral(dim=common.DimensionSpec("I")),
+        codomain=ir.AxisLiteral(dim=common.DimensionSpec("J")),
     )
     expected = "Iₕ→Jₕ"
     actual = pformat(testee)
@@ -260,21 +262,21 @@ def test_make_tuple():
 
 
 def test_axis_literal_horizontal():
-    testee = ir.AxisLiteral(value="I", kind=ir.DimensionKind.HORIZONTAL)
+    testee = ir.AxisLiteral(dim=common.DimensionSpec("I", ir.DimensionKind.HORIZONTAL))
     expected = "Iₕ"
     actual = pformat(testee)
     assert actual == expected
 
 
 def test_axis_literal_vertical():
-    testee = ir.AxisLiteral(value="I", kind=ir.DimensionKind.VERTICAL)
+    testee = ir.AxisLiteral(dim=common.DimensionSpec("I", ir.DimensionKind.VERTICAL))
     expected = "Iᵥ"
     actual = pformat(testee)
     assert actual == expected
 
 
 def test_axis_literal_local():
-    testee = ir.AxisLiteral(value="V2E", kind=ir.DimensionKind.LOCAL)
+    testee = ir.AxisLiteral(dim=common.DimensionSpec("V2E", ir.DimensionKind.LOCAL))
     expected = "V2Eₗ"
     actual = pformat(testee)
     assert actual == expected
@@ -283,7 +285,11 @@ def test_axis_literal_local():
 def test_named_range_horizontal():
     testee = ir.FunCall(
         fun=ir.SymRef(id="named_range"),
-        args=[ir.AxisLiteral(value="IDim"), ir.SymRef(id="x"), ir.SymRef(id="y")],
+        args=[
+            ir.AxisLiteral(dim=common.DimensionSpec("IDim")),
+            ir.SymRef(id="x"),
+            ir.SymRef(id="y"),
+        ],
     )
     expected = "IDimₕ: [x, y["
     actual = pformat(testee)

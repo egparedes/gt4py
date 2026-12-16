@@ -9,12 +9,28 @@
 """Dimensions and parametrization data shared by the tests of the `common` package."""
 
 from gt4py.next import common
-from gt4py.next.common import Dimension, DimensionKind
+from gt4py.next.common import DimensionKind
 
 
-IDim = Dimension("IDim")
-JDim = Dimension("JDim")
-KDim = Dimension("KDim", kind=DimensionKind.VERTICAL)
+IDim = common.DimensionSpec(
+    "IDim",
+    is_cartesian_axis=True,
+    cartesian_role=common.CartesianRole.POINT,
+    dual="IHalfDim",
+)
+JDim = common.DimensionSpec(
+    "JDim",
+    is_cartesian_axis=True,
+    cartesian_role=common.CartesianRole.POINT,
+    dual="JHalfDim",
+)
+KDim = common.DimensionSpec(
+    "KDim",
+    kind=DimensionKind.VERTICAL,
+    is_cartesian_axis=True,
+    cartesian_role=common.CartesianRole.POINT,
+    dual="KHalfDim",
+)
 IHalfDim = common.flip_staggered(IDim)
 
 

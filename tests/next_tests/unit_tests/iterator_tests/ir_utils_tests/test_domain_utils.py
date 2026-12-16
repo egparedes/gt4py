@@ -15,7 +15,12 @@ from gt4py.next.iterator.ir_utils import domain_utils, ir_makers as im
 from gt4py.next import common, constructors
 from next_tests.toy_connectivity import E2VDim, Edge, V2EDim, V2VDim, Vertex
 
-I = common.Dimension("I")
+I = common.DimensionSpec(
+    "I",
+    is_cartesian_axis=True,
+    cartesian_role=common.CartesianRole.POINT,
+    dual="IHalf",
+)
 IHalf = common.flip_staggered(I)
 J = common.Dimension("J")
 K = common.Dimension("J", kind=common.DimensionKind.VERTICAL)

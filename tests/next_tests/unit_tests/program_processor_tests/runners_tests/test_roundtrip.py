@@ -10,6 +10,7 @@ import os
 
 import pytest
 
+from gt4py.next import common
 from gt4py.next.iterator import ir as itir
 from gt4py.next.iterator.ir_utils import ir_makers as im
 from gt4py.next.program_processors.runners import roundtrip
@@ -18,7 +19,9 @@ from gt4py.next.program_processors.runners import roundtrip
 @pytest.mark.parametrize("debug_order", [(False, True), (True, False)])
 def test_generate_source_ignores_debug_flag(debug_order, monkeypatch):
     monkeypatch.setattr(roundtrip, "_SOURCE_CACHE", {})
-    domain = im.call("cartesian_domain")(im.named_range(itir.AxisLiteral(value="D"), 0, 1))
+    domain = im.call("cartesian_domain")(
+        im.named_range(itir.AxisLiteral(dim=common.DimensionSpec("D")), 0, 1)
+    )
     program = itir.Program(
         id="testee",
         function_definitions=[],

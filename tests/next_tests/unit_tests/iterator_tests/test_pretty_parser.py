@@ -8,6 +8,7 @@
 
 import pytest
 
+from gt4py.next import common
 from gt4py.next.iterator import builtins, ir
 from gt4py.next.iterator.ir_utils import ir_makers as im
 from gt4py.next.iterator.pretty_parser import pparse
@@ -93,7 +94,7 @@ def test_typed_literal_does_not_shadow_named_range():
             ir.FunCall(
                 fun=ir.SymRef(id="named_range"),
                 args=[
-                    ir.AxisLiteral(value="IDim"),
+                    ir.AxisLiteral(dim=common.DimensionSpec("IDim")),
                     im.literal("0", "int64"),
                     im.literal("4", "int64"),
                 ],
@@ -190,7 +191,7 @@ def test_named_range_unbounded():
     expected = ir.FunCall(
         fun=ir.SymRef(id="named_range"),
         args=[
-            ir.AxisLiteral(value="KDim", kind=ir.DimensionKind.VERTICAL),
+            ir.AxisLiteral(dim=common.DimensionSpec("KDim", ir.DimensionKind.VERTICAL)),
             ir.InfinityLiteral.NEGATIVE,
             ir.InfinityLiteral.POSITIVE,
         ],
@@ -217,7 +218,8 @@ def test_subtraction_of_infinity_is_not_a_negative_literal(testee, rhs):
 def test_cartesian_offset():
     testee = "Iₕ→Jₕ"
     expected = ir.CartesianOffset(
-        domain=ir.AxisLiteral(value="I"), codomain=ir.AxisLiteral(value="J")
+        domain=ir.AxisLiteral(dim=common.DimensionSpec("I")),
+        codomain=ir.AxisLiteral(dim=common.DimensionSpec("J")),
     )
     actual = pparse(testee)
     assert actual == expected
@@ -246,7 +248,11 @@ def test_named_range_horizontal():
     testee = "IDimₕ: [x, y["
     expected = ir.FunCall(
         fun=ir.SymRef(id="named_range"),
-        args=[ir.AxisLiteral(value="IDim"), ir.SymRef(id="x"), ir.SymRef(id="y")],
+        args=[
+            ir.AxisLiteral(dim=common.DimensionSpec("IDim")),
+            ir.SymRef(id="x"),
+            ir.SymRef(id="y"),
+        ],
     )
     actual = pparse(testee)
     assert actual == expected
@@ -254,7 +260,7 @@ def test_named_range_horizontal():
 
 def test_axis_literal_local():
     testee = "V2Eₗ"
-    expected = ir.AxisLiteral(value="V2E", kind=ir.DimensionKind.LOCAL)
+    expected = ir.AxisLiteral(dim=common.DimensionSpec("V2E", ir.DimensionKind.LOCAL))
     actual = pparse(testee)
     assert actual == expected
 
@@ -262,8 +268,8 @@ def test_axis_literal_local():
 @pytest.mark.parametrize(
     "testee, expected",
     [
-        ("Δxₕ", ir.AxisLiteral(value="Δx", kind=ir.DimensionKind.HORIZONTAL)),
-        ("_Ñ1ₗ", ir.AxisLiteral(value="_Ñ1", kind=ir.DimensionKind.LOCAL)),
+        ("Δxₕ", ir.AxisLiteral(dim=common.DimensionSpec("Δx", ir.DimensionKind.HORIZONTAL))),
+        ("_Ñ1ₗ", ir.AxisLiteral(dim=common.DimensionSpec("_Ñ1", ir.DimensionKind.LOCAL))),
         ("Ωzₒ", ir.OffsetLiteral(value="Ωz")),
     ],
 )
@@ -277,7 +283,7 @@ def test_named_range_vertical():
     expected = ir.FunCall(
         fun=ir.SymRef(id="named_range"),
         args=[
-            ir.AxisLiteral(value="IDim", kind=ir.DimensionKind.VERTICAL),
+            ir.AxisLiteral(dim=common.DimensionSpec("IDim", ir.DimensionKind.VERTICAL)),
             ir.SymRef(id="x"),
             ir.SymRef(id="y"),
         ],

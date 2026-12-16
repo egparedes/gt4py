@@ -251,4 +251,4 @@ jax.tree_util.register_pytree_node(
 )
 
 # e.g. the `Dimension`s of an offset provider in the arguments of `jax.jit`
-jax.tree_util.register_static(common.Dimension)
+jax.tree_util.register_static(common.DimensionSpec)

@@ -144,7 +144,7 @@ def make_node(o):
     if isinstance(o, Node):
         return o
     if isinstance(o, common.Dimension):
-        return AxisLiteral(value=o.value, kind=o.kind)
+        return AxisLiteral(dim=o)
     if isinstance(o, common.Infinity):
         if o is common.Infinity.POSITIVE:
             return itir.InfinityLiteral.POSITIVE

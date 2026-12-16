@@ -180,11 +180,27 @@ def debug_itir(tree):
 DimsType = TypeVar("DimsType")
 DType = TypeVar("DType")
 
-IDim = gtx.Dimension("IDim")
+IDim = common.DimensionSpec(
+    "IDim",
+    is_cartesian_axis=True,
+    cartesian_role=common.CartesianRole.POINT,
+    dual="IHalfDim",
+)
 IHalfDim = common.flip_staggered(IDim)
-JDim = gtx.Dimension("JDim")
+JDim = common.DimensionSpec(
+    "JDim",
+    is_cartesian_axis=True,
+    cartesian_role=common.CartesianRole.POINT,
+    dual="JHalfDim",
+)
 JHalfDim = common.flip_staggered(JDim)
-KDim = gtx.Dimension("KDim", kind=gtx.DimensionKind.VERTICAL)
+KDim = common.DimensionSpec(
+    "KDim",
+    kind=common.DimensionKind.VERTICAL,
+    is_cartesian_axis=True,
+    cartesian_role=common.CartesianRole.POINT,
+    dual="KHalfDim",
+)
 KHalfDim = common.flip_staggered(KDim)
 
 Ioff = gtx.FieldOffset("Ioff", source=IDim, target=(IDim,))

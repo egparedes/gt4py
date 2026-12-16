@@ -13,7 +13,7 @@ from gt4py.next.type_system import type_specifications as ts
 
 
 class NamedRangeType(ts.TypeSpec):
-    dim: common.Dimension
+    dim: common.DimensionSpec
 
 
 class OffsetLiteralType(ts.TypeSpec):
@@ -21,13 +21,13 @@ class OffsetLiteralType(ts.TypeSpec):
 
 
 class CartesianOffsetType(ts.TypeSpec):
-    domain: common.Dimension
-    codomain: common.Dimension
+    domain: common.DimensionSpec
+    codomain: common.DimensionSpec
 
 
 class IteratorType(ts.DataType, ts.CallableType):
-    position_dims: list[common.Dimension] | Literal["unknown"]
-    defined_dims: list[common.Dimension]
+    position_dims: list[common.DimensionSpec] | Literal["unknown"]
+    defined_dims: list[common.DimensionSpec]
     element_type: ts.DataType
 
 

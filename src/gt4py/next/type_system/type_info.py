@@ -102,7 +102,7 @@ def primitive_constituents(
     Return the primitive types contained in a composite type.
 
     >>> from gt4py.next import common
-    >>> I = common.Dimension(value="I")
+    >>> I = common.DimensionSpec(value="I")
     >>> int_type = ts.ScalarType(kind=ts.ScalarKind.INT64)
     >>> field_type = ts.FieldType(dims=[I], dtype=int_type)
 
@@ -382,7 +382,7 @@ def is_tuple_of_type(type_: ts.TypeSpec, expected_type: type | tuple) -> TypeGua
     return isinstance(type_, ts.TupleType) and is_type_or_tuple_of_type(type_, expected_type)
 
 
-def extract_dims(symbol_type: ts.TypeSpec) -> list[common.Dimension]:
+def extract_dims(symbol_type: ts.TypeSpec) -> list[common.DimensionSpec]:
     """
     Try to extract field dimensions if possible.
 
@@ -391,10 +391,10 @@ def extract_dims(symbol_type: ts.TypeSpec) -> list[common.Dimension]:
     Examples:
         >>> extract_dims(ts.ScalarType(kind=ts.ScalarKind.INT64, shape=[3, 4]))
         []
-        >>> I = common.Dimension(value="I")
-        >>> J = common.Dimension(value="J")
+        >>> I = common.DimensionSpec(value="I")
+        >>> J = common.DimensionSpec(value="J")
         >>> extract_dims(ts.FieldType(dims=[I, J], dtype=ts.ScalarType(kind=ts.ScalarKind.INT64)))
-        [Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), Dimension(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)]
+        [DimensionSpec(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), DimensionSpec(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)]
     """
     if isinstance(symbol_type, ts.ScalarType):
         return []
@@ -408,8 +408,8 @@ def is_local_field(type_: ts.FieldType) -> bool:
     Return if `type_` is a field defined on a local dimension.
 
     Examples:
-        >>> V = common.Dimension(value="V")
-        >>> V2E = common.Dimension(value="V2E", kind=common.DimensionKind.LOCAL)
+        >>> V = common.DimensionSpec(value="V")
+        >>> V2E = common.DimensionSpec(value="V2E", kind=common.DimensionKind.LOCAL)
         >>> is_local_field(
         ...     ts.FieldType(dims=[V, V2E], dtype=ts.ScalarType(kind=ts.ScalarKind.INT64))
         ... )
@@ -442,7 +442,7 @@ def is_compatible_type(type_a: ts.TypeSpec, type_b: ts.TypeSpec) -> bool:
     Beside that this function simply checks for equality of types.
 
     >>> bool_type = ts.ScalarType(kind=ts.ScalarKind.BOOL)
-    >>> IDim = common.Dimension(value="IDim")
+    >>> IDim = common.DimensionSpec(value="IDim")
     >>> type_on_i_of_i_it = it_ts.IteratorType(
     ...     position_dims=[IDim], defined_dims=[IDim], element_type=bool_type
     ... )
@@ -452,7 +452,7 @@ def is_compatible_type(type_a: ts.TypeSpec, type_b: ts.TypeSpec) -> bool:
     >>> is_compatible_type(type_on_i_of_i_it, type_on_undefined_of_i_it)
     True
 
-    >>> JDim = common.Dimension(value="JDim")
+    >>> JDim = common.DimensionSpec(value="JDim")
     >>> type_on_j_of_j_it = it_ts.IteratorType(
     ...     position_dims=[JDim], defined_dims=[JDim], element_type=bool_type
     ... )
@@ -570,7 +570,7 @@ def promote(
     `offset_type` of `None` (a list from `make_const_list`) is compatible with any other.
 
     >>> dtype = ts.ScalarType(kind=ts.ScalarKind.INT64)
-    >>> I, J, K = (common.Dimension(value=dim) for dim in ["I", "J", "K"])
+    >>> I, J, K = (common.DimensionSpec(value=dim) for dim in ["I", "J", "K"])
     >>> promoted: ts.FieldType = promote(
     ...     ts.FieldType(dims=[I, J], dtype=dtype), ts.FieldType(dims=[I, J, K], dtype=dtype), dtype
     ... )
@@ -583,7 +583,7 @@ def promote(
     >>> promoted.dims == [I, J, K] and promoted.dtype == dtype
     True
 
-    >>> V2E = common.Dimension(value="V2E", kind=common.DimensionKind.LOCAL)
+    >>> V2E = common.DimensionSpec(value="V2E", kind=common.DimensionKind.LOCAL)
     >>> list_dtype = ts.ListType(element_type=dtype, offset_type=V2E)
     >>> promote(
     ...     ts.FieldType(dims=[I], dtype=list_dtype),

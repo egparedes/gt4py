@@ -38,9 +38,9 @@ def exec_alloc_descriptor():
         translation=functools.partial(
             gtfn.make_gtfn_translation,
             symbolic_domain_sizes={
-                "Cell": "num_cells",
-                "Edge": "num_edges",
-                "Vertex": "num_vertices",
+                Cell: "num_cells",
+                Edge: "num_edges",
+                Vertex: "num_vertices",
             },
         ),
     )

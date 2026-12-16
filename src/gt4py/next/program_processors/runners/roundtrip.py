@@ -27,7 +27,7 @@ from gt4py.next import (
 )
 from gt4py.next.ffront import foast_to_gtir, foast_to_past, past_to_itir
 from gt4py.next.iterator import ir as itir, transforms as itir_transforms
-from gt4py.next.otf import artifacts, stages, workflow
+from gt4py.next.otf import artifacts, codegen_utils, stages, workflow
 from gt4py.next.type_system import type_info, type_specifications as ts
 
 
@@ -39,6 +39,20 @@ def _create_tmp(axes: str, origin: str, shape: str, dtype: ts.TypeSpec) -> str:
         return (
             f"gtx.as_field([{axes}], np.empty({shape}, dtype=np.dtype('{dtype}')), origin={origin})"
         )
+
+
+def _dimension_spec_source(dim: common.DimensionSpec) -> str:
+    """Python source that builds `dim`, for the generated program."""
+    role = (
+        "None"
+        if dim.cartesian_role is None
+        else f"common.CartesianRole({dim.cartesian_role.value!r})"
+    )
+    return (
+        f"common.DimensionSpec({dim.value!r}, common.DimensionKind({dim.kind.value!r}),"
+        f" module={dim.module!r}, is_cartesian_axis={dim.is_cartesian_axis!r},"
+        f" cartesian_role={role}, dual={dim.dual!r})"
+    )
 
 
 class EmbeddedDSL(codegen.TemplatedGenerator):
@@ -60,11 +74,19 @@ class EmbeddedDSL(codegen.TemplatedGenerator):
                 return f"np.{dtype}(np.nan)"
         return node.value
 
-    OffsetLiteral = as_fmt("{value}")
-    AxisLiteral = as_fmt("{value}")
+    # NOTE: a tag is a qualified Python name, which is not a valid Python *identifier*, so the
+    # emitted program refers to each axis and offset through its mangled name, which the lines
+    # after the header bind.
+    def visit_OffsetLiteral(self, node: itir.OffsetLiteral, **kwargs: Any) -> str:
+        return codegen_utils.codegen_name(node.value)
+
+    def visit_AxisLiteral(self, node: itir.AxisLiteral, **kwargs: Any) -> str:
+        return codegen_utils.codegen_name(node.value)
 
     def visit_CartesianOffset(self, node: itir.CartesianOffset, **kwargs: Any) -> str:
-        return f"gtx.CartesianConnectivity({node.domain.value}, codomain={node.codomain.value})"
+        domain = codegen_utils.codegen_name(node.domain.value)
+        codomain = codegen_utils.codegen_name(node.codomain.value)
+        return f"gtx.CartesianConnectivity({domain}, codomain={codomain})"
 
     FunCall = as_fmt("{fun}({','.join(args)})")
     Lambda = as_mako("(lambda ${','.join(params)}: ${expr})")
@@ -144,8 +166,8 @@ def _generate_source(
     offset_literals: Iterable[str] = (
         ir.pre_walk_values().if_isinstance(itir.OffsetLiteral).getattr("value").to_set()
     )
-    axis_literals_set: Iterable[itir.AxisLiteral] = (
-        ir.pre_walk_values().if_isinstance(itir.AxisLiteral).to_set()
+    dims: Iterable[common.DimensionSpec] = (
+        ir.pre_walk_values().if_isinstance(itir.AxisLiteral).getattr("dim").to_set()
     )
 
     if use_embedded:
@@ -157,15 +179,19 @@ def _generate_source(
         f"""
         import numpy as np
         import gt4py.next as gtx
+        from gt4py.next import common
         {builtins_import}
         from gt4py.next.iterator.runtime import *
         """
     )
 
-    offset_literals_src = "\n".join(f'{o} = offset("{o}")' for o in offset_literals)
+    offset_literals_src = "\n".join(
+        f'{codegen_utils.codegen_name(o)} = offset("{o}")' for o in offset_literals
+    )
     axis_literals_src = "\n".join(
-        f'{o.value} = gtx.Dimension("{o.value}", kind=gtx.DimensionKind("{o.kind}"))'
-        for o in axis_literals_set
+        sorted(
+            f"{codegen_utils.codegen_name(dim.tag)} = {_dimension_spec_source(dim)}" for dim in dims
+        )
     )
     source_code = f"{header}{offset_literals_src}\n{axis_literals_src}\n{program}"
 
@@ -221,7 +247,7 @@ class RoundtripArtifact:
 
         def decorated_fencil(
             *args: Any,
-            offset_provider: dict[str, common.Connectivity | common.Dimension],
+            offset_provider: dict[str, common.Connectivity | common.DimensionSpec],
             out: Any = None,
             **kwargs: Any,
         ) -> None:

@@ -44,7 +44,7 @@ def with_altered_scalar_kind(
     bool
 
     >>> field_t = ts.FieldType(
-    ...     dims=[Dimension(value="I")], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64)
+    ...     dims=[common.DimensionSpec(value="I")], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64)
     ... )
     >>> print(with_altered_scalar_kind(field_t, ts.ScalarKind.FLOAT32))
     Field[[I], float32]

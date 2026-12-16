@@ -127,7 +127,7 @@ def domain_intersection(*domains: common.Domain) -> common.Domain:
         >>> domain_intersection(
         ...     common.domain({I: (0, 5)}), common.domain({I: (1, 3)})
         ... )  # doctest: +ELLIPSIS
-        Domain(dims=(Dimension(value='I', ...), ranges=(UnitRange(1, 3),))
+        Domain(dims=(DimensionSpec(value='I', ...), ranges=(UnitRange(1, 3),))
     """
     if not domains:
         return common.Domain()

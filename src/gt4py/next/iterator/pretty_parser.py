@@ -6,6 +6,7 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+from collections.abc import Mapping
 from typing import Union
 
 from lark import (
@@ -16,6 +17,7 @@ from lark import (
     visitors as lark_visitors,
 )
 
+from gt4py.next import common
 from gt4py.next.iterator import ir, pretty_printer
 from gt4py.next.type_system import type_specifications as ts
 
@@ -23,12 +25,24 @@ from gt4py.next.type_system import type_specifications as ts
 _AXIS_KIND_FROM_SUFFIX = {v: k for k, v in pretty_printer.AXIS_KIND_SUFFIX.items()}
 
 
-# `_UNICODE_NAME`, the name in an axis or offset literal, is that of a dimension or offset: a
-# Python identifier, Unicode included (a letter or `_`, then word characters). The suffixes are
-# word characters too, but each literal is a single terminal, so its regular expression backtracks
-# and leaves the last character to the suffix.
+_CARTESIAN_ROLE_FROM_SUFFIX = {v: k for k, v in pretty_printer.CARTESIAN_ROLE_SUFFIX.items()}
+
+# A Python identifier, Unicode included: a letter or `_`, then word characters.
+_IDENTIFIER = r"[^\W\d]\w*"
+# The qualified name of a class, possibly declared in a function.
+_QUALNAME = rf"{_IDENTIFIER}(?:\.(?:{_IDENTIFIER}|<locals>))*"
+# A dimension tag `module:qualname` (ADR 0030), or a short dimension name or an offset tag, which
+# is the same without the module part.
+_TAG = rf"{_QUALNAME}(?::{_QUALNAME})?"
+
+# `dim_decl` is a header entry giving a short dimension name its full spelling (see
+# `pretty_printer`). `TAG` is the name in an axis or offset literal. It cannot be mistaken for a
+# number: a tag starts with a letter. The suffixes of a literal are word characters too, but each
+# literal is a single terminal, so its regular expression backtracks and leaves the last character
+# to the suffix.
 GRAMMAR = r"""
-    start: fencil_definition
+    start: dim_decl* _root
+    _root: fencil_definition
         | function_definition
         | declaration
         | stencil_closure
@@ -37,14 +51,16 @@ GRAMMAR = r"""
         | program
         | prec0
 
+    dim_decl: "dim" TAG "=" AXIS_LITERAL ";"
+
     SYM: CNAME
     SYM_REF: CNAME
     TYPE_LITERAL: CNAME
     INT_LITERAL: SIGNED_INT
     FLOAT_LITERAL: SIGNED_FLOAT
-    _UNICODE_NAME: /[^\W\d]\w*/
-    OFFSET_LITERAL: _UNICODE_NAME "ₒ"
-    AXIS_LITERAL: _UNICODE_NAME ("ᵥ" | "ₕ" | "ₗ")
+    TAG: /__TAG__/
+    OFFSET_LITERAL: TAG "ₒ"
+    AXIS_LITERAL: TAG ("ᵥ" | "ₕ" | "ₗ") ("ᵃ" (("ᵖ" | "ᵉ") "⇄" /__QUALNAME__/)?)?
     INFINITY_LITERAL: "∞" | "-∞"
     _literal: INT_LITERAL | FLOAT_LITERAL | OFFSET_LITERAL | AXIS_LITERAL | INFINITY_LITERAL
     ID_NAME: CNAME
@@ -56,7 +72,7 @@ GRAMMAR = r"""
         | "if" prec1 "then" prec1 "else" prec1 -> ifthenelse
 
     ?prec2: prec3
-        | prec2 "∨" prec3 -> bool_or  
+        | prec2 "∨" prec3 -> bool_or
 
     ?prec3: prec4
         | prec3 "∧" prec4 -> bool_and
@@ -117,7 +133,34 @@ GRAMMAR = r"""
 
     %import common (CNAME, SIGNED_FLOAT, SIGNED_INT, WS)
     %ignore WS
-"""  # noqa: RUF001 [ambiguous-unicode-character-string]
+""".replace("__TAG__", _TAG).replace("__QUALNAME__", _QUALNAME)  # noqa: RUF001 [ambiguous-unicode-character-string]
+
+
+def _split_axis_literal(text: str) -> tuple[str, common.DimensionSpec]:
+    """Split an axis literal into its name and the dimension it spells in full."""
+    name, _, dual = text.partition(pretty_printer.DUAL_SEPARATOR)
+    role = None
+    if dual:
+        role = _CARTESIAN_ROLE_FROM_SUFFIX[name[-1]]
+        name = name[:-1]
+    is_cartesian_axis = name.endswith(pretty_printer.CARTESIAN_AXIS_SUFFIX)
+    name = name.removesuffix(pretty_printer.CARTESIAN_AXIS_SUFFIX)
+    name, kind = name[:-1], _AXIS_KIND_FROM_SUFFIX[name[-1]]
+    module, _, value = name.rpartition(":")
+    dim = common.DimensionSpec(
+        value,
+        kind,
+        module=module,
+        is_cartesian_axis=is_cartesian_axis,
+        cartesian_role=role,
+        dual=dual or None,
+    )
+    return name, dim
+
+
+def _is_full_tag(name: str) -> bool:
+    # Only a full tag has a module part; a short name is a (dotted) qualname.
+    return ":" in name
 
 
 def _bare_literal(value: str) -> ir.Literal:
@@ -127,6 +170,14 @@ def _bare_literal(value: str) -> ir.Literal:
 
 @lark_visitors.v_args(inline=True)
 class ToIrTransformer(lark_visitors.Transformer):
+    def __init__(self, dimensions: Mapping[str, common.DimensionSpec]) -> None:
+        """
+        Args:
+            dimensions: The short dimension names the header declares.
+        """
+        super().__init__(visit_tokens=True)
+        self.dimensions = dimensions
+
     def SYM(self, value: lark_lexer.Token) -> ir.Sym:
         return ir.Sym(id=value.value)
 
@@ -175,8 +226,25 @@ class ToIrTransformer(lark_visitors.Transformer):
         return ir.InfinityLiteral.POSITIVE
 
     def AXIS_LITERAL(self, value: lark_lexer.Token) -> ir.AxisLiteral:
-        name, suffix = value.value[:-1], value.value[-1]
-        return ir.AxisLiteral(value=name, kind=_AXIS_KIND_FROM_SUFFIX[suffix])
+        name, spelled = _split_axis_literal(value.value)
+        if _is_full_tag(name):
+            return ir.AxisLiteral(dim=spelled)
+        if (dim := self.dimensions.get(name)) is None:
+            # NOTE: without a module part, the name is the tag of a dimension without module
+            return ir.AxisLiteral(dim=spelled)
+        if dim.kind != spelled.kind or (
+            spelled.is_cartesian_axis
+            and pretty_printer.format_full_axis_literal(spelled).removeprefix(spelled.tag)
+            != pretty_printer.format_full_axis_literal(dim).removeprefix(dim.tag)
+        ):
+            raise ValueError(
+                f"'{value.value}' does not match the declaration of '{name}':"
+                f" '{pretty_printer.format_full_axis_literal(dim)}'."
+            )
+        return ir.AxisLiteral(dim=dim)
+
+    def dim_decl(self, *args: object) -> None:
+        return None  # read by `pparse` before the transformation
 
     def lam(self, *args: ir.Node) -> ir.Lambda:
         *params, expr = args
@@ -324,14 +392,47 @@ class ToIrTransformer(lark_visitors.Transformer):
             declarations=declarations,
         )
 
-    def start(self, arg: ir.Node) -> ir.Node:
-        return arg
+    def start(self, *args: ir.Node | None) -> ir.Node:
+        *_header, root = args
+        assert root is not None
+        return root
+
+
+def _dimension_header(tree: lark_tree.Tree) -> dict[str, common.DimensionSpec]:
+    dimensions: dict[str, common.DimensionSpec] = {}
+    for decl in tree.children:
+        if not (isinstance(decl, lark_tree.Tree) and decl.data == "dim_decl"):
+            continue
+        name, literal = (str(token) for token in decl.children)
+        if _is_full_tag(name):
+            raise ValueError(f"Invalid short dimension name '{name}': it has a module part.")
+        spelled_name, dim = _split_axis_literal(literal)
+        if not _is_full_tag(spelled_name):
+            raise ValueError(
+                f"The declaration of '{name}' must spell the full tag, got '{literal}'."
+            )
+        if name in dimensions:
+            raise ValueError(f"Dimension '{name}' is declared twice.")
+        dimensions[name] = dim
+    return dimensions
 
 
 def pparse(pretty_str: str) -> ir.Node:
+    """
+    Parse the text `pretty_printer.pformat` prints back to the IR node.
+
+    A dimension is either spelled in full in place (`module:qualname` with its kind and
+    Cartesian axis suffixes, e.g. `my.dims:IDimₕᵃ`), which keeps hand-written IR easy, or by a
+    short name with its kind suffix (`IDimₕ`) declared in the header (`dim IDim = my.dims:IDimₕᵃ;`).
+    A name without module part that the header does not declare is the tag of a dimension
+    without module.
+
+    Raises:
+        ValueError: If a dimension is malformed or does not match its declaration.
+    """
     parser = lark.Lark(GRAMMAR, parser="earley")
     tree = parser.parse(pretty_str)
     try:
-        return ToIrTransformer(visit_tokens=True).transform(tree)
+        return ToIrTransformer(_dimension_header(tree)).transform(tree)
     except lark_exceptions.VisitError as e:
         raise e.orig_exc from None

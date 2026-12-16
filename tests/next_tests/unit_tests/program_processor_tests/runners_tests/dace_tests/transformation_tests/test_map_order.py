@@ -155,11 +155,24 @@ def test_map_order_unit_strides_kind_2():
 
 
 @pytest.mark.parametrize(
-    "dim", [IDim, KDim, gtx_common.Dimension("X_Y"), gtx_common.Dimension("i_")]
+    "dim",
+    [
+        IDim,
+        KDim,
+        gtx_common.DimensionSpec("X_Y", module="pkg.mod"),
+        gtx_common.DimensionSpec("i_"),
+        gtx_common.DimensionSpec(
+            "IHalfDim",
+            is_cartesian_axis=True,
+            cartesian_role=gtx_common.CartesianRole.EDGE,
+            dual="IDim",
+        ),
+    ],
 )
-def test_get_dimension_from_map_variable(dim):
+def test_get_dimension_tag_from_map_variable(dim):
     map_variable = gtx_dace_lowering.get_map_variable(dim)
-    assert gtx_dace_lowering.get_dimension_from_map_variable(map_variable, dim.kind) == dim
+    tag = gtx_dace_lowering.get_dimension_tag_from_map_variable(map_variable, dim.kind)
+    assert tag == gtx_common.as_non_staggered(dim).tag
 
 
 def test_map_order_unit_strides_kind_blocked_dimension():

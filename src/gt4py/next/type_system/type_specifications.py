@@ -50,7 +50,7 @@ class VoidType(TypeSpec):
 
 
 class DimensionType(TypeSpec):
-    dim: common.Dimension
+    dim: common.DimensionSpec
 
     def __str__(self) -> str:
         return str(self.dim)
@@ -61,7 +61,7 @@ class IndexType(TypeSpec):
     Represents the type of an index into a dimension.
     """
 
-    dim: common.Dimension
+    dim: common.DimensionSpec
 
     def __str__(self) -> str:
         return f"Index[{self.dim}]"
@@ -69,8 +69,8 @@ class IndexType(TypeSpec):
 
 class OffsetType(TypeSpec):
     # TODO(havogt): replace by ConnectivityType
-    source: common.Dimension
-    target: tuple[common.Dimension] | tuple[common.Dimension, common.Dimension]
+    source: common.DimensionSpec
+    target: tuple[common.DimensionSpec] | tuple[common.DimensionSpec, common.DimensionSpec]
     #: The offset-provider key; `None` for the untagged Cartesian `Dim + offset`.
     tag: Optional[common.Tag] = None
 
@@ -114,11 +114,11 @@ class ListType(DataType):
     """
 
     element_type: DataType
-    offset_type: common.Dimension | None
+    offset_type: common.DimensionSpec | None
 
 
 class FieldType(DataType, CallableType):
-    dims: list[common.Dimension]
+    dims: list[common.DimensionSpec]
     dtype: ScalarType | ListType
 
     def __str__(self) -> str:
@@ -127,7 +127,7 @@ class FieldType(DataType, CallableType):
 
     @eve_datamodels.validator("dims")
     def _dims_validator(
-        self, attribute: eve_datamodels.Attribute, dims: list[common.Dimension]
+        self, attribute: eve_datamodels.Attribute, dims: list[common.DimensionSpec]
     ) -> None:
         common.check_dims(dims)
 
@@ -227,4 +227,4 @@ class ConstructorType(CallableType):
 
 
 class DomainType(DataType):
-    dims: list[common.Dimension]
+    dims: list[common.DimensionSpec]

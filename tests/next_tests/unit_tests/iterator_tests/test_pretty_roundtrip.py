@@ -16,6 +16,7 @@ union of the terms those two files use, plus the ones that exposed a gap.
 
 import pytest
 
+from gt4py.next import common
 from gt4py.next.iterator import builtins, ir
 from gt4py.next.iterator.ir_utils import ir_makers as im
 from gt4py.next.iterator.pretty_parser import pparse
@@ -64,7 +65,10 @@ ROUNDTRIP_CASES = [
         id="shift",
     ),
     pytest.param(
-        ir.CartesianOffset(domain=ir.AxisLiteral(value="I"), codomain=ir.AxisLiteral(value="J")),
+        ir.CartesianOffset(
+            domain=ir.AxisLiteral(dim=common.DimensionSpec("I")),
+            codomain=ir.AxisLiteral(dim=common.DimensionSpec("J")),
+        ),
         id="cartesian_offset",
     ),
     pytest.param(
@@ -72,18 +76,23 @@ ROUNDTRIP_CASES = [
     ),
     pytest.param(im.make_tuple("x", "y"), id="make_tuple"),
     pytest.param(
-        ir.AxisLiteral(value="I", kind=ir.DimensionKind.HORIZONTAL), id="axis_literal_horizontal"
+        ir.AxisLiteral(dim=common.DimensionSpec("I", ir.DimensionKind.HORIZONTAL)),
+        id="axis_literal_horizontal",
     ),
     pytest.param(
-        ir.AxisLiteral(value="I", kind=ir.DimensionKind.VERTICAL), id="axis_literal_vertical"
+        ir.AxisLiteral(dim=common.DimensionSpec("I", ir.DimensionKind.VERTICAL)),
+        id="axis_literal_vertical",
     ),
-    pytest.param(ir.AxisLiteral(value="V2E", kind=ir.DimensionKind.LOCAL), id="axis_literal_local"),
+    pytest.param(
+        ir.AxisLiteral(dim=common.DimensionSpec("V2E", ir.DimensionKind.LOCAL)),
+        id="axis_literal_local",
+    ),
     pytest.param(
         im.call("broadcast")(
             "a",
             im.make_tuple(
-                ir.AxisLiteral(value="Vertex"),
-                ir.AxisLiteral(value="V2E", kind=ir.DimensionKind.LOCAL),
+                ir.AxisLiteral(dim=common.DimensionSpec("Vertex")),
+                ir.AxisLiteral(dim=common.DimensionSpec("V2E", ir.DimensionKind.LOCAL)),
             ),
         ),
         id="broadcast_to_local_dimension",
@@ -92,17 +101,20 @@ ROUNDTRIP_CASES = [
         im.call("shift")(
             im.ensure_offset("Δx"),
             im.call("named_range")(
-                ir.AxisLiteral(value="Ωz", kind=ir.DimensionKind.VERTICAL), "x", "y"
+                ir.AxisLiteral(dim=common.DimensionSpec("Ωz", ir.DimensionKind.VERTICAL)), "x", "y"
             ),
-            ir.AxisLiteral(value="_Ñ1", kind=ir.DimensionKind.LOCAL),
+            ir.AxisLiteral(dim=common.DimensionSpec("_Ñ1", ir.DimensionKind.LOCAL)),
         ),
         id="non_ascii_names",
     ),
     pytest.param(
-        im.named_range(ir.AxisLiteral(value="IDim"), "x", "y"), id="named_range_horizontal"
+        im.named_range(ir.AxisLiteral(dim=common.DimensionSpec("IDim")), "x", "y"),
+        id="named_range_horizontal",
     ),
     pytest.param(
-        im.named_range(ir.AxisLiteral(value="IDim", kind=ir.DimensionKind.VERTICAL), "x", "y"),
+        im.named_range(
+            ir.AxisLiteral(dim=common.DimensionSpec("IDim", ir.DimensionKind.VERTICAL)), "x", "y"
+        ),
         id="named_range_vertical",
     ),
     pytest.param(im.call("cartesian_domain")("x"), id="cartesian_domain"),
@@ -181,7 +193,7 @@ ROUNDTRIP_CASES = [
     pytest.param(ir.InfinityLiteral.NEGATIVE, id="infinity_negative"),
     pytest.param(
         im.named_range(
-            ir.AxisLiteral(value="KDim", kind=ir.DimensionKind.VERTICAL),
+            ir.AxisLiteral(dim=common.DimensionSpec("KDim", ir.DimensionKind.VERTICAL)),
             ir.InfinityLiteral.NEGATIVE,
             im.literal("5", "int32"),
         ),

@@ -15,8 +15,8 @@ enforces. The exceptions are the annotation-only imports under `TYPE_CHECKING`
 and the lazy imports used by the `Dimension` operators (see `dimensions`).
 
 1. `ranges`: unbounded and bounded unit ranges (`Infinity`, `UnitRange`).
-2. `dimensions`: `Dimension` and its kinds, ordering and promotion of dimensions,
-   staggered dimensions, index ranges and indices.
+2. `dimensions`: `DimensionSpec` and its kinds, ordering and promotion of dimensions,
+   dual pairs of dimensions on a Cartesian axis, index ranges and indices.
 3. `domains`: `Domain` and `GridType`.
 4. `fields`: the `Field` protocols and the primitive value types.
 5. `connectivities`: connectivity types and protocols, `CartesianConnectivity`.
@@ -44,14 +44,15 @@ from gt4py.next.common.connectivities import (
     is_neighbor_table as is_neighbor_table,
 )
 from gt4py.next.common.dimensions import (
-    _STAGGERED_PREFIX as _STAGGERED_PREFIX,
     AbsoluteIndexElement as AbsoluteIndexElement,
     AbsoluteIndexSequence as AbsoluteIndexSequence,
     AnyIndexElement as AnyIndexElement,
     AnyIndexSequence as AnyIndexSequence,
     AnyIndexSpec as AnyIndexSpec,
+    CartesianRole as CartesianRole,
     Dimension as Dimension,
     DimensionKind as DimensionKind,
+    DimensionSpec as DimensionSpec,
     Dims as Dims,
     DimsT as DimsT,
     DimT as DimT,
@@ -70,6 +71,7 @@ from gt4py.next.common.dimensions import (
     as_non_staggered as as_non_staggered,
     cartesian_shift as cartesian_shift,
     check_dims as check_dims,
+    dimension_order_key as dimension_order_key,
     flip_staggered as flip_staggered,
     index_range as index_range,
     is_absolute_index_sequence as is_absolute_index_sequence,
@@ -110,6 +112,7 @@ from gt4py.next.common.offset_providers import (
     hash_offset_provider_items_by_id as hash_offset_provider_items_by_id,
     is_offset_provider as is_offset_provider,
     is_offset_provider_type as is_offset_provider_type,
+    normalize_symbolic_domain_sizes as normalize_symbolic_domain_sizes,
     offset_provider_to_type as offset_provider_to_type,
 )
 from gt4py.next.common.ranges import (

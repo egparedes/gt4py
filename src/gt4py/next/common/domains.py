@@ -129,12 +129,12 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
             >>> J = Dimension("J")
 
             >>> Domain(IndexRange(I, UnitRange(-1, 3))) & Domain(IndexRange(I, UnitRange(1, 6)))
-            Domain(dims=(Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>),), ranges=(UnitRange(1, 3),))
+            Domain(dims=(DimensionSpec(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>),), ranges=(UnitRange(1, 3),))
 
             >>> Domain(IndexRange(I, UnitRange(-1, 3)), IndexRange(J, UnitRange(2, 4))) & Domain(
             ...     IndexRange(I, UnitRange(1, 6))
             ... )
-            Domain(dims=(Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), Dimension(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(1, 3), UnitRange(2, 4)))
+            Domain(dims=(DimensionSpec(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), DimensionSpec(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(1, 3), UnitRange(2, 4)))
         """
         broadcast_dims = tuple(dimensions.promote_dims(self.dims, other.dims))
         intersected_ranges = tuple(
@@ -186,7 +186,7 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
             >>> I, J = Dimension("I"), Dimension("J")
             >>> domain = Domain(IndexRange(I, UnitRange(0, 10)), IndexRange(J, UnitRange(5, 15)))
             >>> domain.slice_at[2:3, 2:5]
-            Domain(dims=(Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), Dimension(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(2, 3), UnitRange(7, 10)))
+            Domain(dims=(DimensionSpec(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), DimensionSpec(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(2, 3), UnitRange(7, 10)))
         """
 
         def _domain_slicer(*args: slice) -> Domain:
@@ -284,16 +284,16 @@ def domain(domain_like: DomainLike) -> Domain:
         >>> J = Dimension("J")
 
         >>> domain(((I, (2, 4)), (J, (3, 5))))
-        Domain(dims=(Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), Dimension(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(2, 4), UnitRange(3, 5)))
+        Domain(dims=(DimensionSpec(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), DimensionSpec(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(2, 4), UnitRange(3, 5)))
 
         >>> domain({I: (2, 4), J: (3, 5)})
-        Domain(dims=(Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), Dimension(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(2, 4), UnitRange(3, 5)))
+        Domain(dims=(DimensionSpec(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), DimensionSpec(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(2, 4), UnitRange(3, 5)))
 
         >>> domain(((I, 2), (J, 4)))
-        Domain(dims=(Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), Dimension(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(0, 2), UnitRange(0, 4)))
+        Domain(dims=(DimensionSpec(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), DimensionSpec(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(0, 2), UnitRange(0, 4)))
 
         >>> domain({I: 2, J: 4})
-        Domain(dims=(Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), Dimension(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(0, 2), UnitRange(0, 4)))
+        Domain(dims=(DimensionSpec(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>), DimensionSpec(value='J', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)), ranges=(UnitRange(0, 2), UnitRange(0, 4)))
     """
     if isinstance(domain_like, Domain):
         return domain_like

@@ -7,8 +7,9 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 import copy
+import dataclasses
 
-from gt4py._core import filecache
+from gt4py._core import definitions as gtx_definitions, filecache
 import pytest
 
 import gt4py.next as gtx
@@ -44,7 +45,7 @@ def _make_cartesian_program() -> itir.Program:
             itir.FunCall(
                 fun=itir.SymRef(id="named_range"),
                 args=[
-                    itir.AxisLiteral(value="I"),
+                    itir.AxisLiteral(dim=common.DimensionSpec("I")),
                     im.literal("0", builtins.INTEGER_INDEX_BUILTIN),
                     im.literal("10", builtins.INTEGER_INDEX_BUILTIN),
                 ],
@@ -186,3 +187,21 @@ def test_gtfn_file_cache():
         bare_gtfn_translation_step(compilable_program)
         == cached_gtfn_translation_step.cache[cache_key]
     )
+
+
+def test_symbolic_domain_sizes_are_keyed_by_tag():
+    edge = common.DimensionSpec("Edge", module="pkg.mesh")
+    step = gtfn_module.GTFNTranslationStep(
+        device_type=gtx_definitions.DeviceType.CPU,
+        symbolic_domain_sizes={edge: "n_edges", "pkg.mesh:Vertex": "n_vertices"},
+    )
+    assert step.symbolic_domain_sizes == {edge.tag: "n_edges", "pkg.mesh:Vertex": "n_vertices"}
+    # a step made from another one keeps them
+    assert dataclasses.replace(step).symbolic_domain_sizes == step.symbolic_domain_sizes
+
+
+def test_symbolic_domain_sizes_with_a_key_that_never_matches_are_rejected():
+    with pytest.raises(ValueError, match="never match"):
+        gtfn_module.GTFNTranslationStep(
+            device_type=gtx_definitions.DeviceType.CPU, symbolic_domain_sizes={"Cell": "n_cells"}
+        )
