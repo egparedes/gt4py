@@ -557,6 +557,13 @@ class TestDualPairs:
         assert common.is_staggered(IHalfDim.spec) and not common.is_staggered(IDim.spec)
         assert common.as_non_staggered(IHalfDim.spec) == IDim.spec
 
+    def test_the_staggering_helpers_give_classes_for_classes(self):
+        assert common.flip_staggered(IDim) is IHalfDim and common.flip_staggered(IHalfDim) is IDim
+        assert common.is_staggered(IHalfDim) and not common.is_staggered(IDim)
+        assert common.as_non_staggered(IHalfDim) is IDim and common.as_non_staggered(IDim) is IDim
+        with pytest.raises(TypeError, match="not a Cartesian axis"):
+            common.flip_staggered(ECDim)
+
     def test_a_vertical_pair(self):
         edge = _declare(
             "class KHalf(CartesianAxisEdge['K'], kind=DimensionKind.VERTICAL): ...\n"

@@ -906,9 +906,9 @@ def _new_dimension_class(spec: DimensionSpec) -> type[Dimension]:
     )
 
 
-def is_staggered(dim: DimensionSpec) -> bool:
+def is_staggered(dim: DimensionLike) -> bool:
     """Return whether `dim` is the edge dimension of a dual pair, i.e. a staggered dimension."""
-    return dim.cartesian_role is CartesianRole.EDGE
+    return as_dimension_spec(dim).cartesian_role is CartesianRole.EDGE
 
 
 def _no_index_arithmetic_error(dim: DimensionSpec) -> TypeError:
@@ -925,13 +925,23 @@ def _not_staggerable_error(dim: DimensionSpec) -> TypeError:
     )
 
 
-def flip_staggered(dim: DimensionSpec) -> DimensionSpec:
+@overload
+def flip_staggered(dim: DimensionSpec) -> DimensionSpec: ...
+@overload
+def flip_staggered(dim: type[Dimension]) -> type[Dimension]: ...
+def flip_staggered(dim: DimensionLike) -> DimensionSpec | type[Dimension]:
     """
     Return the dual of `dim`: the other dimension of its dual pair.
+
+    The dual of a class is a class (see `as_dimension_class`), and the dual of a spec a spec.
 
     Raises:
         TypeError: If `dim` does not belong to a dual pair.
     """
+    if isinstance(dim, DimensionMeta):
+        dual_spec = flip_staggered(dim.spec)
+        declared = dim.__dict__.get("_gt_dual_")
+        return declared if declared is not None else as_dimension_class(dual_spec)
     if not dim.is_cartesian_axis:
         raise _not_staggerable_error(dim)
     if dim.cartesian_role is None or dim.dual is None:
@@ -951,8 +961,16 @@ def flip_staggered(dim: DimensionSpec) -> DimensionSpec:
     )
 
 
-def as_non_staggered(dim: DimensionSpec) -> DimensionSpec:
-    """Return the point dimension of the dual pair of `dim` (`dim` itself if not an edge dimension)."""
+@overload
+def as_non_staggered(dim: DimensionSpec) -> DimensionSpec: ...
+@overload
+def as_non_staggered(dim: type[Dimension]) -> type[Dimension]: ...
+def as_non_staggered(dim: DimensionLike) -> DimensionSpec | type[Dimension]:
+    """
+    Return the point dimension of the dual pair of `dim` (`dim` itself if not an edge dimension).
+
+    A class gives a class, and a spec a spec, as in `flip_staggered`.
+    """
     if is_staggered(dim):
         return flip_staggered(dim)
     return dim
