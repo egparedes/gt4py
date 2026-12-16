@@ -223,7 +223,7 @@ def _dimension_from_context(context: _DimensionContext) -> common.DimensionSpec:
 def _domain_to_context(domain: common.Domain) -> _DomainContext:
     return tuple(
         (_dimension_to_context(dim), rng.start, rng.stop)
-        for dim, rng in zip(domain.dims, domain.ranges, strict=True)
+        for dim, rng in zip(domain.dim_specs, domain.ranges, strict=True)
     )
 
 
@@ -286,7 +286,7 @@ def _flatten_connectivity(
             )
         else:
             static_values = _StaticValuesByMemory(ndarray)
-    codomain = connectivity.codomain
+    codomain = connectivity.codomain_spec
     skip_value = connectivity.skip_value
     return [ndarray], (
         _domain_to_context(connectivity.domain),

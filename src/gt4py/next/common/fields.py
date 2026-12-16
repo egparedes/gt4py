@@ -61,7 +61,7 @@ class GTFieldInterface(core_defs.GTDimsInterface, core_defs.GTOriginInterface, P
 
     @property
     def __gt_dims__(self) -> tuple[str, ...]:
-        return tuple(d.value for d in self.__gt_domain__.dims)
+        return tuple(d.value for d in self.__gt_domain__.dim_specs)
 
 
 @runtime_checkable
@@ -76,7 +76,7 @@ class Field(GTFieldInterface, Protocol[dimensions.DimsT, core_defs.ScalarT]):
         return self.domain
 
     @property
-    def codomain(self) -> type[core_defs.ScalarT] | dimensions.DimensionSpec: ...
+    def codomain(self) -> type[core_defs.ScalarT] | type[dimensions.Dimension]: ...
 
     @property
     def dtype(self) -> core_defs.DType[core_defs.ScalarT]: ...

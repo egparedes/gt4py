@@ -61,7 +61,7 @@ def _make_builtin(
                 if f.domain == domain_intersection:
                     array = ops.asarray(f.ndarray)
                 else:
-                    f_broadcasted = _broadcast(f, domain_intersection.dims)
+                    f_broadcasted = _broadcast(f, domain_intersection.dim_specs)
                     f_slices = _get_slices_from_domain_slice(
                         f_broadcasted.domain, domain_intersection
                     )
@@ -144,7 +144,7 @@ class NdArrayField(common.MutableField[common.DimsT, core_defs.ScalarT]):
         domain = common.domain(domain)
         array = _asarray(data, dtype)
 
-        assert all(isinstance(d, common.DimensionSpec) for d in domain.dims), domain
+        assert all(isinstance(d, common.DimensionSpec) for d in domain.dim_specs), domain
         assert len(domain) == array.ndim
         assert all(s == 1 or len(r) == s for r, s in zip(domain.ranges, array.shape))
 
@@ -279,9 +279,11 @@ class NdArrayField(common.MutableField[common.DimsT, core_defs.ScalarT]):
             assert isinstance(connectivity, common.Connectivity)
 
             conn_fields.append(connectivity)
-            codomains_counter[connectivity.codomain] += 1
+            codomains_counter[connectivity.codomain_spec] += 1
 
-        if unknown_dims := [dim for dim in codomains_counter.keys() if dim not in self.domain.dims]:
+        if unknown_dims := [
+            dim for dim in codomains_counter.keys() if dim not in self.domain.dim_specs
+        ]:
             raise ValueError(
                 f"Incompatible dimensions in the connectivity codomain(s) {unknown_dims}"
                 f"while pre-mapping a field with domain {self.domain}."
@@ -307,9 +309,11 @@ class NdArrayField(common.MutableField[common.DimsT, core_defs.ScalarT]):
         # one removes (one whose codomain is not in its own domain, so it gets replaced in the
         # output). Connectivities that keep their codomain do not remove any dimension and can
         # always be combined.
-        removed = {c.codomain for c in conn_fields if c.codomain not in c.domain.dims}
+        removed = {
+            c.codomain_spec for c in conn_fields if c.codomain_spec not in c.domain.dim_specs
+        }
         for c in conn_fields:
-            if reads := removed & ({*c.domain.dims} - {c.codomain}):
+            if reads := removed & ({*c.domain.dim_specs} - {c.codomain_spec}):
                 raise ValueError(
                     f"Cannot 'premap' with connectivities where one reads dimension(s) {reads} that "
                     "another replaces; apply such chained remaps in separate 'premap' calls."
@@ -488,6 +492,11 @@ class NdArrayConnectivityField(
         metadata=utils.gt4py_metadata(fingerprint=False),
     )
 
+    def __post_init__(self) -> None:
+        # the codomain is stored as a spec, also when the constructor is given a class
+        if not isinstance(self._codomain, common.DimensionSpec):
+            object.__setattr__(self, "_codomain", common.as_dimension_spec(self._codomain))
+
     @classmethod
     def from_array(  # type: ignore[override]
         cls,
@@ -505,7 +514,7 @@ class NdArrayConnectivityField(
 
         assert issubclass(array_ops.of(array).scalar_type(array.dtype), core_defs.INTEGRAL_TYPES)
 
-        assert all(isinstance(d, common.DimensionSpec) for d in domain.dims), domain
+        assert all(isinstance(d, common.DimensionSpec) for d in domain.dim_specs), domain
         assert len(domain) == array.ndim
         assert all(len(r) == s or s == 1 for r, s in zip(domain.ranges, array.shape))
 
@@ -516,7 +525,11 @@ class NdArrayConnectivityField(
         raise NotImplementedError()
 
     @property
-    def codomain(self) -> common.DimensionSpec:  # type: ignore[override] # TODO(havogt): instead of inheriting from NdArrayField, steal implementation or common base
+    def codomain(self) -> type[common.Dimension]:  # type: ignore[override] # TODO(havogt): instead of inheriting from NdArrayField, steal implementation or common base
+        return common.as_dimension_class(self._codomain)
+
+    @property
+    def codomain_spec(self) -> common.DimensionSpec:
         return self._codomain
 
     @property
@@ -595,7 +608,7 @@ def _domain_premap(data: NdArrayField, *connectivities: common.Connectivity) -> 
     """`premap` implementation transforming only the field domain not the data (i.e. translation and relocation)."""
     new_domain = data.domain
     for connectivity in connectivities:
-        dim = connectivity.codomain
+        dim = connectivity.codomain_spec
         dim_idx = data.domain.dim_index(dim)
         if dim_idx is None:
             raise ValueError(
@@ -617,21 +630,23 @@ def _gather_output_domain(
     connectivity's domain; dimensions shared with the field domain are intersected in place."""
     domain = field_domain
     for conn in connectivities:
-        cod = conn.codomain
+        cod = conn.codomain_spec
         # the connectivity's domain, restricted to where it maps into the codomain's range
-        narrowed = {nr.dim: nr.value for nr in conn._inverse_image(field_domain[cod].value)}
+        narrowed = {nr.dim_spec: nr.value for nr in conn._inverse_image(field_domain[cod].value)}
         # dimensions the connectivity adds that are not in the field yet
         introduced = [
-            common.IndexRange(dim, rng) for dim, rng in narrowed.items() if dim not in domain.dims
+            common.IndexRange(dim, rng)
+            for dim, rng in narrowed.items()
+            if dim not in domain.dim_specs
         ]
         result: list[common.IndexRange] = []
         for nr in domain:
-            if nr.dim == cod:  # the codomain expands into the connectivity's domain dimensions
+            if nr.dim_spec == cod:  # the codomain expands into the connectivity's domain dimensions
                 if cod in narrowed:  # keep the codomain itself when it maps to itself
                     result.append(common.IndexRange(cod, nr.value & narrowed[cod]))
                 result.extend(introduced)
-            elif nr.dim in narrowed:  # a dimension shared with the connectivity: narrow it
-                result.append(common.IndexRange(nr.dim, nr.value & narrowed[nr.dim]))
+            elif nr.dim_spec in narrowed:  # a dimension shared with the connectivity: narrow it
+                result.append(common.IndexRange(nr.dim_spec, nr.value & narrowed[nr.dim_spec]))
             else:
                 result.append(nr)
         domain = common.Domain(*result)
@@ -657,21 +672,21 @@ def _gather_premap(data: NdArrayField, *connectivities: common.GatherConnectivit
             device=ops.device(data._ndarray),
         )
         return data.__class__.from_array(empty, domain=new_domain, dtype=data.dtype)
-    conn_by_codomain = {conn.codomain: conn for conn in connectivities}
-    read = {*conn_by_codomain, *(dim for conn in connectivities for dim in conn.domain.dims)}
-    touched = [i for i, dim in enumerate(data.domain.dims) if dim in read]
+    conn_by_codomain = {conn.codomain_spec: conn for conn in connectivities}
+    read = {*conn_by_codomain, *(dim for conn in connectivities for dim in conn.domain.dim_specs)}
+    touched = [i for i, dim in enumerate(data.domain.dim_specs) if dim in read]
     lo, hi = touched[0], touched[-1] + 1
-    gathered = new_domain.dims[lo : new_domain.ndim - (data.domain.ndim - hi)]
+    gathered = new_domain.dim_specs[lo : new_domain.ndim - (data.domain.ndim - hi)]
 
     buffer = data._ndarray
     indices, offset, stride = [], 0, 1
     for axis in reversed(range(lo, hi)):
-        dim = data.domain.dims[axis]
+        dim = data.domain.dim_specs[axis]
         if dim in conn_by_codomain:
             conn = conn_by_codomain[dim]
-            sub_domain = common.Domain(*(new_domain[d] for d in conn.domain.dims))
+            sub_domain = common.Domain(*(new_domain[d] for d in conn.domain.dim_specs))
             conn = conn if sub_domain == conn.domain else conn.restrict(sub_domain)
-            index, index_dims = ops.asarray(conn.ndarray), conn.domain.dims
+            index, index_dims = ops.asarray(conn.ndarray), conn.domain.dim_specs
         else:
             unit_range = new_domain[dim].value
             index = xp.arange(unit_range.start, unit_range.stop, device=ops.device(buffer))
@@ -723,9 +738,11 @@ def _aligned_connectivity_table(
     The table is restricted to `domain`, which lies within it along the connectivity's dimensions.
     The axes of dimensions the connectivity does not have are of size 1.
     """
-    sub_domain = common.Domain(*(domain[d] for d in connectivity.domain.dims))
+    sub_domain = common.Domain(*(domain[d] for d in connectivity.domain.dim_specs))
     conn = connectivity if sub_domain == connectivity.domain else connectivity.restrict(sub_domain)
-    return _lay_out(ops.asarray(conn.ndarray), conn.domain.dims, domain, domain.dims, ops.xp)
+    return _lay_out(
+        ops.asarray(conn.ndarray), conn.domain.dim_specs, domain, domain.dim_specs, ops.xp
+    )
 
 
 def _identity_index_array(
@@ -860,7 +877,7 @@ def _intersect_fields(
     # currently blocked, because requiring the `_to_field` function, see comment there.
     like = next(f for f in fields if isinstance(f, NdArrayField))
     promoted_dims = common.promote_dims(
-        *(f.domain.dims for f in fields if isinstance(f, common.Field))
+        *(f.domain.dim_specs for f in fields if isinstance(f, common.Field))
     )
     broadcasted_fields = [_broadcast(_to_field(f, like), promoted_dims) for f in fields]
 
@@ -911,7 +928,7 @@ def _concat(*fields: common.Field, dim: common.DimensionSpec) -> common.Field:
 
 def _invert_domain(domain: common.Domain) -> tuple[common.Domain, ...]:
     assert domain.ndim == 1
-    dim = domain.dims[0]
+    dim = domain.dim_specs[0]
     rng = domain.ranges[0]
 
     if rng.is_empty():
@@ -954,7 +971,7 @@ def _concat_where(
         raise NotImplementedError(
             "'concat_where': Can only concatenate fields with a 1-dimensional domain."
         )
-    domain_dim = domain.dims[0]
+    domain_dim = domain.dim_specs[0]
 
     # intersect the field in dimensions orthogonal to the domain, then all slices in the domain field have same domain
     t_broadcasted, f_broadcasted = _intersect_fields(
@@ -977,7 +994,7 @@ def _concat_where(
     if len(t_slices) + len(f_slices) == 0:
         # no data to concatenate, return an empty field
         like = next(f for f in (true_field, false_field) if isinstance(f, NdArrayField))
-        return _size0_field(like, dims=t_broadcasted.domain.dims, dtype=true_field.dtype)
+        return _size0_field(like, dims=t_broadcasted.domain.dim_specs, dtype=true_field.dtype)
     return _concat(*f_slices, *t_slices, dim=domain_dim)
 
 
@@ -986,13 +1003,13 @@ _register_builtin(experimental.concat_where, _concat_where)
 
 def _as_offset(offset: fbuiltins.FieldOffset, offset_field: NdArrayField) -> common.Connectivity:
     if not fbuiltins.is_cartesian_offset(offset):
-        target_dims = ", ".join(d.value for d in offset.target)
+        target_dims = ", ".join(d.value for d in offset.target_specs)
         raise ValueError(
             f"'as_offset' is only supported for Cartesian offsets "
             f"(single target dimension equal to source dimension); "
-            f"got source '{offset.source.value}' and target ({target_dims})."
+            f"got source '{offset.source_spec.value}' and target ({target_dims})."
         )
-    source_dim = offset.source
+    source_dim = offset.source_spec
     coords = _identity_index_array(
         offset_field.domain,
         source_dim,
@@ -1021,9 +1038,9 @@ def _make_reduction(
 
         if not axis.kind == common.DimensionKind.LOCAL:
             raise ValueError("Can only reduce local dimensions.")
-        if axis not in field.domain.dims:
+        if axis not in field.domain.dim_specs:
             raise ValueError(f"Field can not be reduced as it doesn't have dimension '{axis}'.")
-        if len([d for d in field.domain.dims if d.kind is common.DimensionKind.LOCAL]) > 1:
+        if len([d for d in field.domain.dim_specs if d.kind is common.DimensionKind.LOCAL]) > 1:
             raise NotImplementedError(
                 "Reducing a field with more than one local dimension is not supported."
             )
@@ -1045,7 +1062,7 @@ def _make_reduction(
             )
         # the field and the table are read where both are defined, as in field arithmetic
         domain = embedded_common.domain_intersection(field.domain, offset_definition.domain)
-        new_domain = common.Domain(*[nr for nr in domain if nr.dim != axis])
+        new_domain = common.Domain(*[nr for nr in domain if nr.dim_spec != axis])
         if new_domain.is_empty():
             shape = tuple(
                 len(nr.value) if common.UnitRange.is_finite(nr.value) else 1 for nr in new_domain
@@ -1054,14 +1071,15 @@ def _make_reduction(
                 shape, dtype=ops.dtype(field.dtype.scalar_type), device=ops.device(field.ndarray)
             )
             return NdArrayField.from_array(empty, domain=new_domain)
-        field = cast(NdArrayField, _broadcast(field, domain.dims))
+        field = cast(NdArrayField, _broadcast(field, domain.dim_specs))
         if domain != field.domain:
             field = field.restrict(domain)
-        reduce_dim_index = domain.dims.index(axis)
+        reduce_dim_index = domain.dim_specs.index(axis)
         if offset_definition.skip_value is None:
             # a field broadcast (size 1) along a dimension of the table is expanded to its extent
             table_shape = tuple(
-                len(nr.value) if nr.dim in offset_definition.domain.dims else 1 for nr in domain
+                len(nr.value) if nr.dim_spec in offset_definition.domain.dim_specs else 1
+                for nr in domain
             )
             neighbor_values = ops.xp.broadcast_to(
                 field.ndarray, np.broadcast_shapes(field.ndarray.shape, table_shape)
@@ -1144,7 +1162,7 @@ common._connectivity.register(object, _connectivity_from_array)
 
 
 def _broadcast(field: common.Field, new_dimensions: Sequence[common.DimensionSpec]) -> common.Field:
-    if field.domain.dims == new_dimensions:
+    if field.domain.dim_specs == new_dimensions:
         return field
     domain_slice: list[slice | None] = []
     index_ranges = []
@@ -1201,9 +1219,9 @@ def _get_slices_from_domain_slice(
     """
     slice_indices: list[slice | common.IntIndex] = []
 
-    for pos_old, (dim, _) in enumerate(domain):
+    for pos_old, dim in enumerate(domain.dim_specs):
         if (pos := embedded_common._find_index_of_dim(dim, domain_slice)) is not None:
-            _, index_or_range = domain_slice[pos]
+            index_or_range = domain_slice[pos].value
             slice_indices.append(_compute_slice(index_or_range, domain, pos_old))
         else:
             slice_indices.append(slice(None))

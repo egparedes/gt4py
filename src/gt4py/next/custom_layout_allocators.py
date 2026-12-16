@@ -127,10 +127,10 @@ def _absolute_to_relative_index(
     and the resulting relative index sequence is ordered according to the domain's dimensions.
     """
 
-    dim_to_index = {named_idx.dim: int(named_idx.value) for named_idx in indices}
+    dim_to_index = {named_idx.dim_spec: int(named_idx.value) for named_idx in indices}
     result = []
     for dim_range in domain:
-        dim = dim_range.dim
+        dim = dim_range.dim_spec
         abs_idx = dim_to_index.get(dim, dim_range.value.start)
         if abs_idx < dim_range.value.start or abs_idx >= dim_range.value.stop:
             raise ValueError(
@@ -170,7 +170,7 @@ class BaseFieldBufferAllocator(FieldBufferAllocatorProtocol[core_defs.DeviceType
         aligned_index: Optional[Sequence[common.Index]] = None,  # absolute position
     ) -> core_allocators.TensorBuffer[core_defs.DeviceTypeT, core_defs.ScalarT]:
         shape = domain.shape
-        layout_map = self.layout_mapper(domain.dims)
+        layout_map = self.layout_mapper(domain.dim_specs)
 
         relative_aligned_index = (
             _absolute_to_relative_index(aligned_index, domain) if aligned_index else None

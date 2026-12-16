@@ -58,30 +58,36 @@ class Connectivity(
 ):
     @property
     @abc.abstractmethod
-    def codomain(self) -> dimensions.DimensionSpec:
+    def codomain(self) -> type[dimensions.Dimension]:
         """
         The `codomain` is the set of all indices in a certain `Dimension`.
 
-        We use the `Dimension` itself to describe the (infinite) set of all indices.
+        We use the `Dimension` itself to describe the (infinite) set of all indices. It is
+        given as a class (see `dimensions.as_dimension_class`); GT4Py reads `codomain_spec`.
 
         Note:
         We could restrict the infinite codomain to only the indices that are actually contained in the mapping.
         Currently, this would just complicate implementation as we do not use this information.
         """
 
+    @property
+    @abc.abstractmethod
+    def codomain_spec(self) -> dimensions.DimensionSpec:
+        """The spec of the dimension of `codomain`."""
+
     def __gt_type__(self) -> ConnectivityType:
         if is_neighbor_table(self):
             return NeighborConnectivityType(
-                domain=self.domain.dims,
-                codomain=self.codomain,
+                domain=self.domain.dim_specs,
+                codomain=self.codomain_spec,
                 dtype=self.dtype,
                 skip_value=self.skip_value,
                 max_neighbors=self.ndarray.shape[1],
             )
         else:
             return ConnectivityType(
-                domain=self.domain.dims,
-                codomain=self.codomain,
+                domain=self.domain.dim_specs,
+                codomain=self.codomain_spec,
                 dtype=self.dtype,
                 skip_value=self.skip_value,
             )
@@ -229,7 +235,7 @@ class NeighborTable(Connectivity, Protocol):
 def is_neighbor_table(obj: Any) -> TypeGuard[NeighborTable]:
     if not isinstance(obj, Connectivity):
         return False
-    domain_dims = obj.domain.dims
+    domain_dims = obj.domain.dim_specs
     return (
         len(domain_dims) == 2
         and domain_dims[0].kind is dimensions.DimensionKind.HORIZONTAL
@@ -243,10 +249,18 @@ def is_neighbor_table(obj: Any) -> TypeGuard[NeighborTable]:
 _DEFAULT_SKIP_VALUE: Final[int] = -1
 
 
-@dataclasses.dataclass(frozen=True, eq=False)
+@dataclasses.dataclass(frozen=True, eq=False, repr=False)
 class CartesianConnectivity(Connectivity[dimensions.Dims[dimensions.DomainDimT], dimensions.DimT]):
-    domain_dim: dimensions.DimensionSpec
-    codomain: dimensions.DimensionSpec
+    """
+    The affine connectivity `domain_dim(i) -> codomain(i + offset)` along a Cartesian axis.
+
+    It holds the specs of its dimensions, `domain_dim_spec` and `codomain_spec`, which GT4Py
+    reads; `domain_dim` and `codomain` give them as classes.
+    """
+
+    domain_dim_spec: dimensions.DimensionSpec
+    # private: a field would not implement the abstract `codomain_spec` of `Connectivity`
+    _codomain_spec: dimensions.DimensionSpec
     offset: int = 0
 
     def __init__(
@@ -256,12 +270,12 @@ class CartesianConnectivity(Connectivity[dimensions.Dims[dimensions.DomainDimT],
         *,
         codomain: Optional[dimensions.DimensionLike] = None,
     ) -> None:
-        domain_dim = dimensions.as_dimension_spec(domain_dim)
-        object.__setattr__(self, "domain_dim", domain_dim)
+        domain_dim_spec = dimensions.as_dimension_spec(domain_dim)
+        object.__setattr__(self, "domain_dim_spec", domain_dim_spec)
         object.__setattr__(
             self,
-            "codomain",
-            dimensions.as_dimension_spec(codomain) if codomain is not None else domain_dim,
+            "_codomain_spec",
+            dimensions.as_dimension_spec(codomain) if codomain is not None else domain_dim_spec,
         )
         object.__setattr__(self, "offset", offset)
 
@@ -281,7 +295,7 @@ class CartesianConnectivity(Connectivity[dimensions.Dims[dimensions.DomainDimT],
 
     @functools.cached_property
     def domain(self) -> domains.Domain:
-        return domains.Domain(dims=(self.domain_dim,), ranges=(ranges.UnitRange.infinite(),))
+        return domains.Domain(dims=(self.domain_dim_spec,), ranges=(ranges.UnitRange.infinite(),))
 
     @property
     def __gt_origin__(self) -> Never:
@@ -291,13 +305,24 @@ class CartesianConnectivity(Connectivity[dimensions.Dims[dimensions.DomainDimT],
     def dtype(self) -> core_defs.DType[core_defs.IntegralScalar]:
         return core_defs.Int32DType()
 
-    # This is a workaround to make this class concrete, since `codomain` is an
-    # abstract property of the `Connectivity` Protocol.
-    if not TYPE_CHECKING:
+    @property
+    def domain_dim(self) -> type[dimensions.Dimension]:
+        """The dimension of the domain, as a class (see `dimensions.as_dimension_class`)."""
+        return dimensions.as_dimension_class(self.domain_dim_spec)
 
-        @functools.cached_property
-        def codomain(self) -> dimensions.DimensionSpec:
-            raise RuntimeError("This property should be always set in the constructor.")
+    @property
+    def codomain(self) -> type[dimensions.Dimension]:
+        return dimensions.as_dimension_class(self._codomain_spec)
+
+    @property
+    def codomain_spec(self) -> dimensions.DimensionSpec:
+        return self._codomain_spec
+
+    def __repr__(self) -> str:
+        return (
+            f"CartesianConnectivity(domain_dim={self.domain_dim!r}, codomain={self.codomain!r},"
+            f" offset={self.offset})"
+        )
 
     @property
     def skip_value(self) -> None:
@@ -319,7 +344,7 @@ class CartesianConnectivity(Connectivity[dimensions.Dims[dimensions.DomainDimT],
         return cls(new, codomain=old)
 
     def _inverse_image(self, image_range: ranges.UnitRange) -> Sequence[dimensions.IndexRange]:
-        return (dimensions.index_range((self.domain_dim, image_range - self.offset)),)
+        return (dimensions.IndexRange(self.domain_dim_spec, image_range - self.offset),)
 
     def premap(
         self,

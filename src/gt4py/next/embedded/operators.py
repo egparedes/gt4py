@@ -35,7 +35,12 @@ class EmbeddedOperator(Generic[_R, _P]):
 class ScanOperator(EmbeddedOperator[xtyping.MaybeNestedInTuple[core_defs.ScalarT], _P]):
     forward: bool
     init: xtyping.MaybeNestedInTuple[core_defs.ScalarT]
-    axis: common.DimensionSpec
+    axis_spec: common.DimensionSpec
+
+    @property
+    def axis(self) -> type[common.Dimension]:
+        """The scan axis, as a class (see `common.as_dimension_class`)."""
+        return common.as_dimension_class(self.axis_spec)
 
     def __call__(  # type: ignore[override]
         self,
@@ -45,26 +50,28 @@ class ScanOperator(EmbeddedOperator[xtyping.MaybeNestedInTuple[core_defs.ScalarT
         common.Field[Any, core_defs.ScalarT]
         | tuple[common.Field[Any, core_defs.ScalarT] | tuple, ...]
     ):
-        scan_axis = self.axis
+        scan_axis = self.axis_spec
         all_args = [*args, *kwargs.values()]
         domain_intersection = _intersect_scan_args(*all_args)
         scan_range = next(
-            (nr for nr in embedded_context.get_column_ranges() if nr.dim == scan_axis), None
+            (nr for nr in embedded_context.get_column_ranges() if nr.dim_spec == scan_axis), None
         )
         if scan_range is None:
             raise errors.exceptions.EmbeddedExecutionError(
                 f"Scan axis '{scan_axis}' has no range, or ranges that differ, in the output domain."
             )
-        if scan_axis in domain_intersection.dims:
+        if scan_axis in domain_intersection.dim_specs:
             scan_range = common.IndexRange(
                 scan_axis, scan_range.value & domain_intersection[scan_axis].value
             )
-        non_scan_domain = common.Domain(*[nr for nr in domain_intersection if nr.dim != scan_axis])
+        non_scan_domain = common.Domain(
+            *[nr for nr in domain_intersection if nr.dim_spec != scan_axis]
+        )
 
         out_domain = common.Domain(
-            *[scan_range if nr.dim == scan_axis else nr for nr in domain_intersection]
+            *[scan_range if nr.dim_spec == scan_axis else nr for nr in domain_intersection]
         )
-        if scan_axis not in out_domain.dims:
+        if scan_axis not in out_domain.dim_specs:
             # even if the scan dimension is not in the input, we can scan over it
             out_domain = common.Domain(*out_domain, (scan_range))
 
@@ -161,8 +168,11 @@ def _get_vertical_ranges(
     ambiguous: set[common.DimensionSpec] = set()
     for d in utils.flatten_nested_tuple((domain,)):
         for nr in d:
-            if nr.dim.kind == common.DimensionKind.VERTICAL and ranges.setdefault(nr.dim, nr) != nr:
-                ambiguous.add(nr.dim)
+            if (
+                nr.dim_spec.kind == common.DimensionKind.VERTICAL
+                and ranges.setdefault(nr.dim_spec, nr) != nr
+            ):
+                ambiguous.add(nr.dim_spec)
     return tuple(nr for dim, nr in ranges.items() if dim not in ambiguous)
 
 

@@ -479,7 +479,7 @@ def domain(
     """
     if isinstance(ranges_or_domain, common.Domain):
         domain = ranges_or_domain
-        ranges = {d: (r.start, r.stop) for d, r in zip(domain.dims, domain.ranges)}
+        ranges = {d: (r.start, r.stop) for d, r in zip(domain.dim_specs, domain.ranges)}
     else:
         assert isinstance(ranges_or_domain, dict)
         ranges = {common.as_dimension_spec(d): r for d, r in ranges_or_domain.items()}

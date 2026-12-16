@@ -213,8 +213,8 @@ class SymbolicDomain:
                 connectivity: common.NeighborTable | common.NeighborConnectivityType
                 if common.is_offset_provider(offset_provider):
                     connectivity = common.get_offset(offset_provider, off.value)
-                    old_dim = connectivity.domain.dims[0]
-                    new_dim = connectivity.codomain
+                    old_dim = connectivity.domain.dim_specs[0]
+                    new_dim = connectivity.codomain_spec
                 else:
                     assert common.is_offset_provider_type(offset_provider)
                     connectivity = common.get_offset_type(offset_provider, off.value)

@@ -93,7 +93,7 @@ def _field_constituents_range_and_dims(
                 assert (
                     hasattr(arg, "domain")
                     and isinstance(arg.domain, common.Domain)
-                    and len(arg.domain.dims) == len(dims)
+                    and len(arg.domain.dim_specs) == len(dims)
                 )
                 yield (tuple((r.start, r.stop) for r in arg.domain.ranges), dims)
             else:

@@ -63,6 +63,7 @@ class _CompileTimeConnectivity(nd_array_field.NdArrayConnectivityField):
     _digest: str = dataclasses.field(init=False)
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         table = np.ascontiguousarray(np.asarray(self._ndarray))
         object.__setattr__(self, "_digest", _table_digest(table))
 
@@ -105,7 +106,7 @@ class _CompileTimeConnectivity(nd_array_field.NdArrayConnectivityField):
                 str(path),
                 self._digest,
                 self.domain,
-                self.codomain,
+                self.codomain_spec,
                 self.skip_value,
                 table.shape,
                 table.dtype.str,
@@ -156,7 +157,7 @@ def _to_compile_time_connectivity(value: common.GatherConnectivity) -> _CompileT
         str(path),
         digest,
         value.domain,
-        value.codomain,
+        value.codomain_spec,
         value.skip_value,
         table.shape,
         table.dtype.str,

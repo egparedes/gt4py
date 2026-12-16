@@ -155,7 +155,7 @@ def make_node(o):
         # TODO(havogt): `itir.CartesianOffset` cannot represent `offset != 0` (embedded honors
         #  it, see `execute_shift`); decide whether to fold it into the shift value or forbid it.
         assert o.offset == 0
-        return im.cartesian_offset(o.domain_dim, o.codomain)
+        return im.cartesian_offset(o.domain_dim_spec, o.codomain_spec)
     if callable(o):
         if o.__name__ == "<lambda>":
             return lambdadef(o)
@@ -290,7 +290,7 @@ def _contains_tuple_dtype_field(arg):
     #  other `np.int32`). We just ignore the error here and postpone fixing this to when
     #  the new storages land (The implementation here works for LocatedFieldImpl).
 
-    return isinstance(arg, common.Field) and any(dim is None for dim in arg.domain.dims)
+    return isinstance(arg, common.Field) and any(dim is None for dim in arg.domain.dim_specs)
 
 
 def _make_program_params(fun, args) -> list[Sym]:

@@ -500,10 +500,17 @@ assert (diff := actual_export - should_export) == set(), (
 #  guidelines for decision.
 @dataclasses.dataclass(frozen=True, init=False)
 class FieldOffset(runtime.Offset):
+    """
+    An offset: the connectivity named `value` in the offset provider, from `source` to `target`.
+
+    It holds the specs of its dimensions, `source_spec` and `target_specs`, which GT4Py reads;
+    `source` and `target` give them as classes.
+    """
+
     #: The tag, i.e. the offset-provider key.
     value: str
-    source: common.DimensionSpec
-    target: tuple[common.DimensionSpec] | tuple[common.DimensionSpec, common.DimensionSpec]
+    source_spec: common.DimensionSpec
+    target_specs: tuple[common.DimensionSpec] | tuple[common.DimensionSpec, common.DimensionSpec]
 
     def __init__(
         self,
@@ -512,16 +519,28 @@ class FieldOffset(runtime.Offset):
         target: tuple[common.DimensionLike] | tuple[common.DimensionLike, common.DimensionLike],
     ) -> None:
         object.__setattr__(self, "value", value)
-        object.__setattr__(self, "source", common.as_dimension_spec(source))
-        object.__setattr__(self, "target", tuple(common.as_dimension_spec(dim) for dim in target))
+        object.__setattr__(self, "source_spec", common.as_dimension_spec(source))
+        object.__setattr__(
+            self, "target_specs", tuple(common.as_dimension_spec(dim) for dim in target)
+        )
         self.__post_init__()
 
     def __post_init__(self) -> None:
-        if len(self.target) == 2 and self.target[1].kind != common.DimensionKind.LOCAL:
+        if len(self.target_specs) == 2 and self.target_specs[1].kind != common.DimensionKind.LOCAL:
             raise ValueError("Second dimension in offset must be a local dimension.")
 
+    @property
+    def source(self) -> type[common.Dimension]:
+        """The source dimension, as a class (see `common.as_dimension_class`)."""
+        return common.as_dimension_class(self.source_spec)
+
+    @property
+    def target(self) -> tuple[type[common.Dimension], ...]:
+        """The target dimensions, as classes (see `common.as_dimension_class`)."""
+        return tuple(common.as_dimension_class(spec) for spec in self.target_specs)
+
     def __gt_type__(self) -> ts.OffsetType:
-        return ts.OffsetType(source=self.source, target=self.target, tag=self.value)
+        return ts.OffsetType(source=self.source_spec, target=self.target_specs, tag=self.value)
 
     def __getitem__(self, offset: int) -> common.Connectivity:
         """Serve as a connectivity factory."""
@@ -531,7 +550,7 @@ class FieldOffset(runtime.Offset):
         offset_definition = common.get_offset(current_offset_provider, self.value)
 
         assert common.is_neighbor_table(offset_definition)
-        named_index = common.Index(self.target[-1], offset)
+        named_index = common.Index(self.target_specs[-1], offset)
         connectivity = offset_definition[named_index]
 
         return connectivity
@@ -550,6 +569,8 @@ class FieldOffset(runtime.Offset):
 
 
 def is_cartesian_offset(offset: FieldOffset | ts.OffsetType) -> bool:
+    if isinstance(offset, FieldOffset):
+        offset = offset.__gt_type__()
     return (
         len(offset.target) == 1
         and offset.source == offset.target[0]

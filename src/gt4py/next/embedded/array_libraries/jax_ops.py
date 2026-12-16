@@ -213,7 +213,7 @@ def _flatten_connectivity(
         values if isinstance(values, nd_array_field.StaticValues) else _StaticValuesByMemory(values)
     )
     return (ndarray,), _ConnectivityAuxData(
-        connectivity.domain, connectivity.codomain, connectivity.skip_value, static_values
+        connectivity.domain, connectivity.codomain_spec, connectivity.skip_value, static_values
     )
 
 

@@ -355,10 +355,10 @@ def from_value(value: Any, *, allow_deferred: bool = False) -> ts.TypeSpec:
     elif common.is_dimension_like(value):
         symbol_type = ts.DimensionType(dim=common.as_dimension_spec(value))
     elif isinstance(value, (common.Index, common.IndexRange)):
-        # not a tuple of values, although both are named tuples
+        # a position or a range, not a value
         raise ValueError(f"Type '{type(value).__name__}' of value '{value}' is not supported.")
     elif isinstance(value, common.Field):
-        dims = list(value.domain.dims)
+        dims = list(value.domain.dim_specs)
         dtype = from_type_hint(value.dtype.scalar_type)
         assert isinstance(dtype, ts.ScalarType)
         symbol_type = ts.FieldType(dims=dims, dtype=dtype)

@@ -24,9 +24,14 @@ from gt4py.next.common import dimensions, ranges as ranges_
 
 @dataclasses.dataclass(frozen=True, init=False)
 class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng]):
-    """Describes the `Domain` of a `Field` as a `Sequence` of `IndexRange` s."""
+    """
+    Describes the `Domain` of a `Field` as a `Sequence` of `IndexRange` s.
 
-    dims: tuple[dimensions.DimensionSpec, ...]
+    It holds the specs of its dimensions, `dim_specs`, which GT4Py reads; `dims` gives the
+    dimensions as classes.
+    """
+
+    dim_specs: tuple[dimensions.DimensionSpec, ...]
     ranges: tuple[ranges_._Rng, ...]
 
     def __init__(
@@ -65,24 +70,32 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
                     f"Number of provided dimensions ({len(dims)}) does not match number of provided ranges ({len(ranges)})."
                 )
 
-            object.__setattr__(self, "dims", tuple(dims))
+            object.__setattr__(self, "dim_specs", tuple(dims))
             object.__setattr__(self, "ranges", tuple(ranges))
         else:
             if not all(isinstance(arg, dimensions.IndexRange) for arg in args):
                 raise ValueError(
                     f"Elements of 'Domain' need to be instances of 'IndexRange', got '{args}'."
                 )
-            dims = tuple(dimensions.as_dimension_spec(arg.dim) for arg in args)
+            dims = tuple(arg.dim_spec for arg in args)
             ranges = tuple(arg.value for arg in args)
-            object.__setattr__(self, "dims", dims)
+            object.__setattr__(self, "dim_specs", dims)
             object.__setattr__(self, "ranges", tuple(ranges))
 
-        if len(set(self.dims)) != len(self.dims):
-            raise NotImplementedError(f"Domain dimensions must be unique, not '{self.dims}'.")
+        if len(set(self.dim_specs)) != len(self.dim_specs):
+            raise NotImplementedError(f"Domain dimensions must be unique, not '{self.dim_specs}'.")
+
+    @functools.cached_property
+    def dims(self) -> tuple[type[dimensions.Dimension], ...]:
+        """The dimensions, as classes (see `dimensions.as_dimension_class`)."""
+        return tuple(dimensions.as_dimension_class(spec) for spec in self.dim_specs)
+
+    def __repr__(self) -> str:
+        return f"Domain(dims={self.dims!r}, ranges={self.ranges!r})"
 
     @property
     def ndim(self) -> int:
-        return len(self.dims)
+        return len(self.dim_specs)
 
     @property
     def shape(self) -> tuple[int, ...]:
@@ -116,13 +129,13 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
     ) -> dimensions.IndexRange | Domain:
         if dimensions.is_dimension_like(index):
             try:
-                index = self.dims.index(dimensions.as_dimension_spec(index))
+                index = self.dim_specs.index(dimensions.as_dimension_spec(index))
             except ValueError as ex:
                 raise KeyError(f"No Dimension of type '{index}' is present in the Domain.") from ex
         if isinstance(index, int):
-            return dimensions.IndexRange(dim=self.dims[index], value=self.ranges[index])
+            return dimensions.IndexRange(dim=self.dim_specs[index], value=self.ranges[index])
         if isinstance(index, slice):
-            dims_slice = self.dims[index]
+            dims_slice = self.dim_specs[index]
             ranges_slice = self.ranges[index]
             return Domain(dims=dims_slice, ranges=ranges_slice)
 
@@ -148,12 +161,12 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
             ... )
             Domain(I=(1:3), J=(2:4))
         """
-        broadcast_dims = tuple(dimensions.promote_dims(self.dims, other.dims))
+        broadcast_dims = tuple(dimensions.promote_dims(self.dim_specs, other.dim_specs))
         intersected_ranges = tuple(
             rng1 & rng2
             for rng1, rng2 in zip(
-                _broadcast_ranges(broadcast_dims, self.dims, self.ranges),
-                _broadcast_ranges(broadcast_dims, other.dims, other.ranges),
+                _broadcast_ranges(broadcast_dims, self.dim_specs, self.ranges),
+                _broadcast_ranges(broadcast_dims, other.dim_specs, other.ranges),
             )
         )
         return Domain(dims=broadcast_dims, ranges=intersected_ranges)
@@ -173,14 +186,14 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
             return other
         if other.ndim == 0:
             return self
-        if self.dims[0] != other.dims[0]:
+        if self.dim_specs[0] != other.dim_specs[0]:
             raise NotImplementedError(
-                f"Union of 1D domains with different dimensions '{self.dims[0]}' and '{other.dims[0]}' is not supported."
+                f"Union of 1D domains with different dimensions '{self.dim_specs[0]}' and '{other.dim_specs[0]}' is not supported."
             )
         first, second = sorted((self, other), key=lambda x: x.ranges[0].start)
         if first.ranges[0].stop >= second.ranges[0].start:
             return Domain(
-                dims=(self.dims[0],),
+                dims=(self.dim_specs[0],),
                 ranges=(ranges_.UnitRange(first.ranges[0].start, second.ranges[0].stop),),
             )
         raise NotImplementedError(
@@ -209,7 +222,7 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
                 raise ValueError(
                     f"Number of provided slices ({len(args)}) does not match the number of dimensions ({len(self)})."
                 )
-            return Domain(dims=self.dims, ranges=[r[s] for r, s in zip(self.ranges, args)])
+            return Domain(dims=self.dim_specs, ranges=[r[s] for r, s in zip(self.ranges, args)])
 
         return utils.IndexerCallable(_domain_slicer)
 
@@ -233,8 +246,8 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
         self, dim: dimensions.DimensionLike, *, allow_missing: bool = True
     ) -> Optional[int]:
         dim = dimensions.as_dimension_spec(dim)
-        if dim in self.dims:
-            return self.dims.index(dim)
+        if dim in self.dim_specs:
+            return self.dim_specs.index(dim)
         elif allow_missing:
             return None
         else:
@@ -246,9 +259,9 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
     def insert(
         self, index: int | dimensions.DimensionLike, *index_ranges: dimensions.IndexRange
     ) -> Domain:
-        if isinstance(index, int) and index == len(self.dims):
+        if isinstance(index, int) and index == len(self.dim_specs):
             return Domain(
-                dims=self.dims + tuple(arg.dim for arg in index_ranges),
+                dims=self.dim_specs + tuple(arg.dim_spec for arg in index_ranges),
                 ranges=self.ranges + tuple(arg.value for arg in index_ranges),
             )
         else:
@@ -264,27 +277,24 @@ class Domain(Sequence[dimensions.IndexRange[ranges_._Rng]], Generic[ranges_._Rng
                 raise ValueError(f"Dimension '{index}' not found in Domain.")
             index = dim_index
         assert isinstance(index, int)
-        if not (-len(self.dims) <= index < len(self.dims)):
+        if not (-len(self.dim_specs) <= index < len(self.dim_specs)):
             raise IndexError(
-                f"Index '{index}' out of bounds for Domain of length {len(self.dims)}."
+                f"Index '{index}' out of bounds for Domain of length {len(self.dim_specs)}."
             )
         if index < 0:
-            index += len(self.dims)
-        new_dims = (
-            (dimensions.as_dimension_spec(arg.dim) for arg in index_ranges)
-            if len(index_ranges) > 0
-            else ()
-        )
+            index += len(self.dim_specs)
+        new_dims = (arg.dim_spec for arg in index_ranges) if len(index_ranges) > 0 else ()
         new_ranges = (arg.value for arg in index_ranges) if len(index_ranges) > 0 else ()
-        dims = self.dims[:index] + tuple(new_dims) + self.dims[index + 1 :]
+        dims = self.dim_specs[:index] + tuple(new_dims) + self.dim_specs[index + 1 :]
         ranges = self.ranges[:index] + tuple(new_ranges) + self.ranges[index + 1 :]
 
         return Domain(dims=dims, ranges=ranges)
 
     def __getstate__(self) -> dict[str, Any]:
         state = self.__dict__.copy()
-        # remove cached property
+        # remove the cached properties
         state.pop("slice_at", None)
+        state.pop("dims", None)
         return state
 
 
@@ -292,9 +302,10 @@ FiniteDomain: TypeAlias = Domain[ranges_.FiniteUnitRange]
 
 
 DomainLike: TypeAlias = (
-    Sequence[tuple[dimensions.DimensionLike, ranges_.RangeLike]]
+    Domain
+    | Sequence[tuple[dimensions.DimensionLike, ranges_.RangeLike] | dimensions.IndexRange]
     | Mapping[dimensions.DimensionLike, ranges_.RangeLike]
-)  # `Domain` is `Sequence[IndexRange]` and therefore a subset
+)
 
 
 def domain(domain_like: DomainLike) -> Domain:

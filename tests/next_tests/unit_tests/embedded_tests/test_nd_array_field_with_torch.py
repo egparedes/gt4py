@@ -132,7 +132,9 @@ def test_torch_scan_result_on_device_of_inputs(device):
 
     from gt4py.next.embedded import context as embedded_context, operators
 
-    scan = operators.ScanOperator(lambda state, x: state + x, forward=True, init=0.0, axis=KV.spec)
+    scan = operators.ScanOperator(
+        lambda state, x: state + x, forward=True, init=0.0, axis_spec=KV.spec
+    )
     x = common._field(
         torch.ones(4, dtype=torch.float64, device=device), domain=common.domain({KV: 4})
     )

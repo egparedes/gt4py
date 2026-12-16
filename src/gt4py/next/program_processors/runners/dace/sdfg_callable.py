@@ -25,10 +25,10 @@ def get_field_domain_symbols(name: str, domain: gtx_common.Domain) -> dict[str, 
     assert gtx_common.Domain.is_finite(domain)
     return {
         gtx_dace_args.range_start_symbol(name, dim).name: r.start
-        for dim, r in zip(domain.dims, domain.ranges, strict=True)
+        for dim, r in zip(domain.dim_specs, domain.ranges, strict=True)
     } | {
         gtx_dace_args.range_stop_symbol(name, dim).name: r.stop
-        for dim, r in zip(domain.dims, domain.ranges, strict=True)
+        for dim, r in zip(domain.dim_specs, domain.ranges, strict=True)
     }
 
 
@@ -70,7 +70,7 @@ def get_array_stride_symbols(
 def _convert_arg(arg: Any) -> tuple[Any, Optional[gtx_common.Domain]]:
     if (domain := getattr(arg, "domain", None)) is None:
         return arg, None
-    if len(domain.dims) == 0:
+    if len(domain.dim_specs) == 0:
         # Pass zero-dimensional fields as scalars.
         return arg.as_scalar(), None
     return arg.ndarray, domain

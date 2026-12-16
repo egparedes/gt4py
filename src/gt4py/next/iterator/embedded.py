@@ -137,7 +137,11 @@ class StridedConnectivityField(common.Connectivity):
         )
 
     @property
-    def codomain(self) -> common.DimensionSpec:
+    def codomain(self) -> type[common.Dimension]:
+        return common.as_dimension_class(self.codomain_dim)
+
+    @property
+    def codomain_spec(self) -> common.DimensionSpec:
         return self.codomain_dim
 
     @property
@@ -212,7 +216,7 @@ NamedFieldIndices: TypeAlias = Mapping[Tag, FieldIndex | SparsePositionEntry]
 # Magic local dimension for the result of a `make_const_list`.
 # A clean implementation will probably involve to tag the `make_const_list`
 # with the neighborhood it is meant to be used with.
-_CONST_DIM = common.DimensionSpec(value="_CONST_DIM", kind=common.DimensionKind.LOCAL)
+class _ConstListDim(common.Dimension, kind=common.DimensionKind.LOCAL): ...
 
 
 @runtime_checkable
@@ -505,7 +509,7 @@ def execute_shift(
         for i, p in reversed(list(enumerate(new_entry))):
             # first shift applies to the last sparse dimensions of that axis type
             if p is None:
-                if tag == _CONST_DIM.tag:
+                if tag == _ConstListDim.tag:
                     new_entry[i] = 0
                 else:
                     offset_implementation = common.get_offset(offset_provider, tag)
@@ -526,9 +530,9 @@ def execute_shift(
 
     if isinstance(tag, common.CartesianConnectivity):
         new_pos = copy.copy(pos)
-        value = new_pos.pop(tag.domain_dim.tag)
+        value = new_pos.pop(tag.domain_dim_spec.tag)
         assert common.is_int_index(value)
-        new_pos[tag.codomain.tag] = value + index + tag.offset
+        new_pos[tag.codomain_spec.tag] = value + index + tag.offset
         return new_pos
     offset_implementation = common.get_offset(offset_provider, tag)
     if common.is_neighbor_table(offset_implementation):
@@ -546,7 +550,7 @@ def execute_shift(
         else:
             new_index = offset_implementation[cur_index, index].as_scalar()
             assert new_index is not None
-            new_pos[offset_implementation.codomain.tag] = int(new_index)
+            new_pos[offset_implementation.codomain_spec.tag] = int(new_index)
 
         return new_pos
 
@@ -908,13 +912,13 @@ class NDArrayLocatedFieldWrapper(MutableLocatedField):
 
     @property
     def dims(self) -> tuple[common.DimensionSpec, ...]:
-        return self._ndarrayfield.__gt_domain__.dims
+        return self._ndarrayfield.__gt_domain__.dim_specs
 
     def _translate_named_indices(
         self, _named_indices: NamedFieldIndices
     ) -> common.AbsoluteIndexSequence:
         named_indices: Mapping[common.DimensionSpec, FieldIndex | SparsePositionEntry] = {
-            d: _named_indices[d.tag] for d in self._ndarrayfield.__gt_domain__.dims
+            d: _named_indices[d.tag] for d in self._ndarrayfield.__gt_domain__.dim_specs
         }
         domain_slice: list[common.IndexRange | common.Index] = []
         for d, v in named_indices.items():
@@ -943,7 +947,7 @@ class NDArrayLocatedFieldWrapper(MutableLocatedField):
                     ] = v
             elif isinstance(value, _ConstList):
                 self._ndarrayfield[
-                    self._translate_named_indices({**named_indices, _CONST_DIM.tag: 0})
+                    self._translate_named_indices({**named_indices, _ConstListDim.tag: 0})
                 ] = value.value
             else:
                 self._ndarrayfield[self._translate_named_indices(named_indices)] = value
@@ -1096,7 +1100,7 @@ class IndexField(common.Field):
         if isinstance(item, Sequence) and all(isinstance(e, common.Index) for e in item):
             assert len(item) == 1
             assert isinstance(item[0], common.Index)  # for mypy errors on multiple lines below
-            d, r = item[0]
+            d, r = item[0].dim_spec, item[0].value
             assert d == self._dimension
             assert isinstance(r, core_defs.INTEGRAL_TYPES)
             # TODO(tehrengruber): Use a regular zero dimensional field instead.
@@ -1364,7 +1368,7 @@ class _ConstList(Generic[DT]):
         assert isinstance(element_type, ts.DataType)
         return ts.ListType(
             element_type=element_type,
-            offset_type=_CONST_DIM,
+            offset_type=_ConstListDim.spec,
         )
 
 
@@ -1446,7 +1450,7 @@ class SparseListIterator:
     offsets: Sequence[OffsetPart] = dataclasses.field(default_factory=list, kw_only=True)
 
     def deref(self) -> Any:
-        if self.list_offset == _CONST_DIM.tag:
+        if self.list_offset == _ConstListDim.tag:
             return _ConstList(
                 value=self.it.shift(*self.offsets, SparseTag(self.list_offset), 0).deref()
             )
@@ -1698,8 +1702,8 @@ def _get_output_type(
 
     col_dim: Optional[common.DimensionSpec] = None
     if isinstance(col_range, common.IndexRange):
-        col_dim = col_range.dim
-        del domain[col_range.dim.tag]
+        col_dim = col_range.dim_spec
+        del domain[col_range.dim_spec.tag]
 
     # determine dtype by computing result at one point
     pos_in_domain = next(iter(_domain_iterator(domain)))
@@ -1714,9 +1718,9 @@ def _fieldspec_list_to_value(
 ) -> tuple[common.Domain, ts.TypeSpec]:
     """Translate the list element type into the domain."""
     if isinstance(type_, ts.ListType):
-        if type_.offset_type == _CONST_DIM:
+        if type_.offset_type == _ConstListDim.spec:
             return domain.insert(
-                len(domain), common.index_range((_CONST_DIM, 1))
+                len(domain), common.index_range((_ConstListDim.spec, 1))
             ), type_.element_type
         else:
             offset_provider = embedded_context.get_offset_provider()
@@ -1776,8 +1780,8 @@ def closure(
 
     column_dim = None
     if isinstance(column_range, common.IndexRange):
-        column_dim = column_range.dim
-        del domain[column_range.dim.tag]
+        column_dim = column_range.dim_spec
+        del domain[column_range.dim_spec.tag]
 
     out = as_tuple_field(out) if is_tuple_of_field(out) else _wrap_field(out)
     promoted_ins = [promote_scalars(inp) for inp in ins]
@@ -1793,7 +1797,7 @@ def closure(
                 column_range = cast(common.IndexRange, column_range)
                 col_pos = pos.copy()
                 for k in column_range.value:
-                    col_pos[column_range.dim.tag] = k
+                    col_pos[column_range.dim_spec.tag] = k
                     assert _is_concrete_position(col_pos)
                     out.field_setitem(col_pos, res[k])  # type: ignore[index]
 

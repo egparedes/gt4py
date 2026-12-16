@@ -2313,7 +2313,7 @@ def test_nd_array_connectivity_field_getstate_excludes_runtime_caches():
     assert "__gt_buffer_info__" in e2v_conn.__dict__
 
     state = e2v_conn.__getstate__()
-    assert state["_codomain"] == V
+    assert state["_codomain"] == V.spec  # the state holds specs
     assert state["_skip_value"] is None
     assert "_inverse_image_cache" not in state
     assert "_restrict_cache" not in state
@@ -2757,7 +2757,9 @@ def _scan_cumsum(x, k_dim):
     from gt4py.next.embedded import context as embedded_context, operators
 
     k_dim = k_dim.spec  # the operator and the column ranges hold specs
-    scan = operators.ScanOperator(lambda state, v: state + v, forward=True, init=0.0, axis=k_dim)
+    scan = operators.ScanOperator(
+        lambda state, v: state + v, forward=True, init=0.0, axis_spec=k_dim
+    )
     with embedded_context.update(
         column_ranges=(common.IndexRange(k_dim, UnitRange(0, 4)),), offset_provider={}
     ):

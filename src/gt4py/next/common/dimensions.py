@@ -15,7 +15,7 @@ import functools
 import sys
 import types
 import typing
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -23,7 +23,6 @@ from typing import (
     Final,
     ForwardRef,
     Generic,
-    NamedTuple,
     Optional,
     TypeAlias,
     TypeGuard,
@@ -635,7 +634,7 @@ class CartesianDimension(Dimension, metaclass=CartesianDimensionMeta):
 
     Examples:
         >>> class I(CartesianDimension): ...
-        >>> (I + 1).codomain == I.spec
+        >>> (I + 1).codomain == I
         True
 
         A mesh location is not an axis, and an axis without a dual has no half shifts:
@@ -700,7 +699,7 @@ class CartesianAxisPoint[X: CartesianAxisEdge[Any]](HasDual[X]):
         >>> class K(CartesianAxisPoint[KHalf], kind=DimensionKind.VERTICAL): ...
         >>> K.dual is KHalf, KHalf.dual is K
         (True, True)
-        >>> (K + 0.5).codomain == KHalf.spec, flip_staggered(K.spec) == KHalf.spec
+        >>> (K + 0.5).codomain == KHalf, flip_staggered(K.spec) == KHalf.spec
         (True, True)
     """
 
@@ -1111,28 +1110,87 @@ def _promote_dims(dims_list: tuple[tuple[DimensionSpec, ...], ...]) -> tuple[Dim
     return tuple(promoted_dims)
 
 
-class IndexRange(NamedTuple, Generic[ranges._Rng]):
-    """A range on one dimension, in absolute coordinates: `I[0:10]`."""
+class _IndexSelection:
+    """
+    A point or a range on one dimension, in absolute coordinates: see `Index` and `IndexRange`.
 
-    dim: DimensionSpec
-    value: ranges._Rng
+    It holds the spec of the dimension, which GT4Py reads; `dim` gives the dimension as a class,
+    and unpacking (`dim, value = I(3)`) gives the class and the value. It equals the pair
+    `(dimension class, value)`, as a tuple.
+    """
+
+    __slots__ = ("dim_spec", "value")
+
+    dim_spec: DimensionSpec
+    value: Any
+
+    def __init__(self, dim: DimensionLike, value: Any) -> None:
+        object.__setattr__(self, "dim_spec", as_dimension_spec(dim))
+        object.__setattr__(self, "value", value)
+
+    @property
+    def dim(self) -> type[Dimension]:
+        """The dimension, as a class (see `as_dimension_class`)."""
+        return as_dimension_class(self.dim_spec)
+
+    def __iter__(self) -> Iterator[Any]:
+        yield self.dim
+        yield self.value
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        raise AttributeError(f"'{type(self).__name__}' is immutable, cannot set '{name}'.")
+
+    def __delattr__(self, name: str) -> None:
+        raise AttributeError(f"'{type(self).__name__}' is immutable, cannot delete '{name}'.")
+
+    def __eq__(self, other: object) -> bool:
+        if type(other) is type(self):
+            assert isinstance(other, _IndexSelection)
+            return self.dim_spec == other.dim_spec and bool(self.value == other.value)
+        if isinstance(other, tuple) and len(other) == 2:
+            # a pair `(dimension class, value)`; a class never equals a spec
+            dim, other_value = other
+            return (
+                isinstance(dim, DimensionMeta)
+                and dim._gt_dimension_spec_ == self.dim_spec
+                and bool(self.value == other_value)
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        # the hash of the pair it equals: a dimension class hashes as its spec
+        return hash((self.dim_spec, self.value))
 
     def __repr__(self) -> str:
-        # the same short form as a point (`I=3`)
-        return f"{self.dim.value}={self.value}"
+        return f"{self.dim_spec.value}={self.value}"
+
+    def __reduce__(self) -> tuple[type, tuple[Any, ...]]:
+        return (type(self), (self.dim_spec, self.value))
+
+
+class IndexRange(_IndexSelection, Generic[ranges._Rng]):
+    """A range on one dimension, in absolute coordinates: `I[0:10]` (see `_IndexSelection`)."""
+
+    __slots__ = ()
+
+    value: ranges._Rng
+
+    def __init__(self, dim: DimensionLike, value: ranges._Rng) -> None:
+        super().__init__(dim, value)
 
 
 IntIndex: TypeAlias = int | core_defs.IntegralScalar
 
 
-class Index(NamedTuple):
-    """A point on one dimension, in absolute coordinates: `I(3)`."""
+class Index(_IndexSelection):
+    """A point on one dimension, in absolute coordinates: `I(3)` (see `_IndexSelection`)."""
 
-    dim: DimensionSpec
+    __slots__ = ()
+
     value: IntIndex
 
-    def __repr__(self) -> str:
-        return f"{self.dim.value}={self.value}"
+    def __init__(self, dim: DimensionLike, value: IntIndex) -> None:
+        super().__init__(dim, value)
 
 
 FiniteIndexRange: TypeAlias = IndexRange[ranges.FiniteUnitRange]
@@ -1197,7 +1255,8 @@ def as_any_index_sequence(index: AnyIndexSpec) -> AnyIndexSequence:
     return cast(AnyIndexSequence, (index,) if is_any_index_element(index) else index)
 
 
-def index_range(v: tuple[DimensionLike, ranges.RangeLike]) -> IndexRange:
-    if isinstance(v, IndexRange) and isinstance(v.dim, DimensionSpec):
+def index_range(v: tuple[DimensionLike, ranges.RangeLike] | IndexRange) -> IndexRange:
+    if isinstance(v, IndexRange):
         return v
-    return IndexRange(as_dimension_spec(v[0]), ranges.unit_range(v[1]))
+    dim, rng = v
+    return IndexRange(as_dimension_spec(dim), ranges.unit_range(rng))
