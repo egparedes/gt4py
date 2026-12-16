@@ -340,10 +340,8 @@ def _dimension_deconstruction(obj: common.DimensionMeta) -> Deconstruction:
 
 def _dimension_spec_deconstruction(obj: common.DimensionSpec) -> Deconstruction:
     # The compared fields only: the cached hash of a spec differs between processes.
-    fields = _data_fields(type(obj))
-    assert fields is not None
     return _fields_deconstruction(
-        type(obj), ((f.name, getattr(obj, f.name)) for f in fields if f.compare)
+        type(obj), ((f.name, getattr(obj, f.name)) for f in dataclasses.fields(obj) if f.compare)
     )
 
 
