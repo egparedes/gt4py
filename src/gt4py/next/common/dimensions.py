@@ -891,28 +891,6 @@ def _new_dimension_class(spec: DimensionSpec) -> type[Dimension]:
     )
 
 
-if TYPE_CHECKING:
-    # These exist as on-the fly replacements for Dimension instances
-    # (which are not types) during typechecking (with mypy). We can
-    # track up to four distinct dimensions at a time, everything beyond
-    # becomes AnyDim
-
-    @dataclasses.dataclass(frozen=True)
-    class _DimA(Dimension): ...
-
-    @dataclasses.dataclass(frozen=True)
-    class _DimB(Dimension): ...
-
-    @dataclasses.dataclass(frozen=True)
-    class _DimC(Dimension): ...
-
-    @dataclasses.dataclass(frozen=True)
-    class _DimD(Dimension): ...
-
-    @dataclasses.dataclass(frozen=True)
-    class _AnyDim(Dimension): ...
-
-
 def is_staggered(dim: DimensionSpec) -> bool:
     """Return whether `dim` is the edge dimension of a dual pair, i.e. a staggered dimension."""
     return dim.cartesian_role is CartesianRole.EDGE
