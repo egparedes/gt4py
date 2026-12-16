@@ -91,7 +91,7 @@ class CartesianRole(enum.StrEnum):
     EDGE = "edge"
 
 
-@dataclasses.dataclass(frozen=True, repr=False)
+@dataclasses.dataclass(frozen=True, repr=False, slots=True)
 class DimensionSpec:
     """
     A dimension as GT4Py stores and processes it: an immutable value.
