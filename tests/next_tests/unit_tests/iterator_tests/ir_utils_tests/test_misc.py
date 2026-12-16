@@ -144,12 +144,12 @@ def _vertical(dim: common.DimensionSpec) -> common.DimensionSpec:
 
 def test_check_consistent_dimensions_rejects_a_shared_tag():
     redefined = _vertical(IDim)
-    misc.check_consistent_dimensions([IDim, IDim, JDim])
+    common.check_consistent_dimensions([IDim, IDim, JDim])
     with pytest.raises(ValueError, match="share the tag"):
-        misc.check_consistent_dimensions([IDim, redefined])
+        common.check_consistent_dimensions([IDim, redefined])
     # a staggered dimension refers to its base, also where the base itself is absent
     with pytest.raises(ValueError, match=f"share the tag '{IDim.tag}'"):
-        misc.check_consistent_dimensions([common.flip_staggered(IDim), redefined])
+        common.check_consistent_dimensions([common.flip_staggered(IDim), redefined])
 
 
 def _program(

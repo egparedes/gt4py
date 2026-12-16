@@ -592,6 +592,52 @@ class TestDualPairs:
                 "class E(CartesianAxisEdge['P'], kind=DimensionKind.VERTICAL): ..."
             )
 
+    @pytest.mark.parametrize(
+        "redeclaration",
+        [
+            # the kind changed
+            "class KHalf(CartesianAxisEdge['K'], kind=DimensionKind.VERTICAL): ...\n"
+            "class K(CartesianAxisPoint[KHalf], kind=DimensionKind.VERTICAL): ...",
+            # the roles swapped
+            "class K(CartesianAxisEdge['KHalf']): ...\nclass KHalf(CartesianAxisPoint[K]): ...",
+        ],
+        ids=["kind", "roles"],
+    )
+    def test_a_pair_redeclared_with_changes_is_linked_to_itself(self, monkeypatch, redeclaration):
+        # a re-run notebook cell: the dual named by a string is first found as the stale one
+        module = types.ModuleType("next_tests.unit_tests.common_tests._rerun_cell")
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+        module.__dict__.update(
+            CartesianAxisEdge=CartesianAxisEdge,
+            CartesianAxisPoint=CartesianAxisPoint,
+            DimensionKind=DimensionKind,
+        )
+        exec(
+            "class KHalf(CartesianAxisEdge['K']): ...\nclass K(CartesianAxisPoint[KHalf]): ...",
+            module.__dict__,
+        )
+        old_k, old_khalf = module.K, module.KHalf
+        exec(redeclaration, module.__dict__)
+        k, khalf = module.K, module.KHalf
+        assert k.dual is khalf and khalf.dual is k
+        assert k != old_k and khalf != old_khalf
+        assert common.flip_staggered(k.spec) == khalf.spec
+        assert common.flip_staggered(khalf.spec) == k.spec
+
+    def test_a_redeclared_dimension_still_checks_a_genuine_dual(self, monkeypatch):
+        # re-running only the declaration that names its dual by a string links it to that dual
+        module = types.ModuleType("next_tests.unit_tests.common_tests._rerun_cell")
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+        module.__dict__.update(CartesianAxisEdge=CartesianAxisEdge)
+        module.__dict__.update(CartesianAxisPoint=CartesianAxisPoint)
+        exec(
+            "class KHalf(CartesianAxisEdge['K']): ...\nclass K(CartesianAxisPoint[KHalf]): ...",
+            module.__dict__,
+        )
+        k = module.K
+        exec("class KHalf(CartesianAxisEdge['K']): ...", module.__dict__)
+        assert module.KHalf.dual is k and k.dual is module.KHalf
+
     def test_a_function_local_pair(self):
         def make() -> type[Dimension]:
             class KHalf(CartesianAxisEdge["K"], kind=DimensionKind.VERTICAL): ...

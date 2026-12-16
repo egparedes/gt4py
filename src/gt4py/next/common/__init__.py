@@ -81,6 +81,7 @@ from gt4py.next.common.dimensions import (
     as_dimension_spec as as_dimension_spec,
     as_non_staggered as as_non_staggered,
     cartesian_shift as cartesian_shift,
+    check_consistent_dimensions as check_consistent_dimensions,
     check_dims as check_dims,
     dimension_order_key as dimension_order_key,
     flip_staggered as flip_staggered,

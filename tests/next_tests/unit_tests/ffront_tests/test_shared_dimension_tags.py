@@ -13,7 +13,7 @@ import dataclasses
 import pytest
 
 import gt4py.next as gtx
-from gt4py.next import common
+from gt4py.next import common, errors
 
 
 class IDim(gtx.CartesianDimension): ...
@@ -74,3 +74,22 @@ def test_a_program_on_one_of_them_is_lowered():
 def test_a_program_on_both_cannot_be_lowered(program):
     with pytest.raises(ValueError, match=f"share the tag '{IDim.tag}'"):
         program.gtir
+
+
+class P(gtx.CartesianAxisPoint["E"]): ...
+
+
+# does not match `P`, which names it as its dual: `P + 0.5` shifts to the dual `P` expects
+class E(gtx.CartesianDimension): ...
+
+
+def test_a_half_shift_to_a_dual_that_does_not_match_its_declaration_is_rejected():
+    with pytest.raises(
+        errors.DSLError, match=f"share the tag '{E.tag}'.*edge of the dual pair with 'P'"
+    ):
+
+        @gtx.field_operator
+        def to_points(
+            a: gtx.Field[gtx.Dims[E], gtx.float64],
+        ) -> gtx.Field[gtx.Dims[P], gtx.float64]:
+            return a(P + 0.5)

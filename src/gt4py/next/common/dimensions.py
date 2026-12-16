@@ -737,6 +737,25 @@ def _declared_dual(
         # Otherwise the dual is declared later, names this class and checks the pair then.
         if (arg := _find_declared(cls.__module__, dual_name)) is None:
             return role, dual_name, None
+        if _find_declared(cls.__module__, cls.__qualname__) is not None:
+            # A redeclaration, e.g. a re-run notebook cell: the dual found may be a stale one,
+            # about to be declared again as well. A dual that does not match is then taken as
+            # declared later, which checks the pair against this declaration.
+            try:
+                return _checked_dual(cls, role, declared_as, dual_base, arg)
+            except TypeError:
+                return role, dual_name, None
+    return _checked_dual(cls, role, declared_as, dual_base, arg)
+
+
+def _checked_dual(
+    cls: type[Dimension],
+    role: CartesianRole,
+    declared_as: type[Dimension],
+    dual_base: type[Dimension],
+    arg: Any,
+) -> tuple[CartesianRole, str, type[Dimension]]:
+    """Check that `arg` is a dual of `cls` and return the role, the dual's name and class."""
     if not isinstance(arg, DimensionMeta) or arg._gt_dimension_spec_ is None:
         raise TypeError(
             f"'{cls.__qualname__}' must name its dual, a dimension declared as"
@@ -1009,6 +1028,29 @@ def _check_dims(dims: tuple[DimensionSpec, ...]) -> None:
         raise ValueError(
             f"Dimensions '{', '.join(map(str, dims))}' are not ordered correctly, expected '{', '.join(map(str, order_dimensions(dims)))}'."
         )
+
+
+def check_consistent_dimensions(dims: Iterable[DimensionSpec]) -> None:
+    """
+    Reject two different dimensions spelled with the same tag.
+
+    They would collide on every identifier derived from the tag (gtfn tag types, DaCe symbols,
+    offset-provider keys). The base of a staggered dimension is checked as well.
+    """
+    seen: dict[Tag, DimensionSpec] = {}
+    for dim in (d for top in dims for d in (top, as_non_staggered(top))):
+        if (other := seen.setdefault(dim.tag, dim)) != dim:
+            raise ValueError(
+                f"Two different dimensions share the tag '{dim.tag}': {_describe(other)} and"
+                f" {_describe(dim)}. Was a dimension redefined (e.g. a notebook cell re-run with"
+                " another 'kind'), or do the declarations of a dual pair not match?"
+            )
+
+
+def _describe(dim: DimensionSpec) -> str:
+    axis = ", Cartesian axis" if dim.is_cartesian_axis else ""
+    dual = f", {dim.cartesian_role} of the dual pair with '{dim.dual}'" if dim.dual else ""
+    return f"'{dim.value}' ({dim.kind}{axis}{dual})"
 
 
 def promote_dims(*dims_list: Sequence[DimensionSpec]) -> list[DimensionSpec]:

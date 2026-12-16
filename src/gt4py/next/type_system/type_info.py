@@ -901,6 +901,13 @@ def function_signature_incompatibilities_field(
     target_dims = args[0].target  # type: ignore[attr-defined] # ensured by loop above
     assert field_type.dims is not ...
     if field_type.dims and source_dim not in field_type.dims:
+        try:
+            # e.g. a dual pair whose declarations do not match: the offset names the dual the
+            # pair should have, which differs from the dimension declared with that name
+            common.check_consistent_dimensions([*field_type.dims, source_dim, *target_dims])
+        except ValueError as error:
+            yield str(error)
+            return
         yield (
             f"Incompatible offset can not shift field defined on "
             f"{', '.join([dim.value for dim in field_type.dims])} from "
