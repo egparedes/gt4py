@@ -1,0 +1,2992 @@
+{
+ "limits": {
+  "chain/NodeTranslator": {
+   "raises": "RecursionError"
+  },
+  "chain/NodeVisitor": {
+   "raises": "RecursionError"
+  },
+  "chain/bfs_items": {
+   "raises": "RecursionError"
+  },
+  "chain/bfs_values": {
+   "raises": "RecursionError"
+  },
+  "chain/post_items": 5001,
+  "chain/post_values": 5001,
+  "chain/pre_items": 5001,
+  "chain/pre_values": 5001,
+  "depth_over_5x_recursion_limit": true,
+  "fan100/bfs_items": 102,
+  "fan100/bfs_values": 2,
+  "fan100/pre_values": 102,
+  "fan2000/bfs_items": {
+   "raises": "RecursionError"
+  },
+  "fan2000/bfs_values": 2,
+  "fan2000/pre_values": 2002,
+  "fan400/bfs_items": 402,
+  "fan400/bfs_values": 2,
+  "fan400/pre_values": 402
+ },
+ "translator": {
+  "DropBoxes/containers": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": "None",
+    "lst": [
+     "list",
+     [
+      "1",
+      [
+       "list",
+       [
+        "2",
+        "3"
+       ]
+      ],
+      "'s'"
+     ]
+    ],
+    "mp": [
+     "dict",
+     {
+      "a": "1",
+      "b": [
+       "list",
+       [
+        "4"
+       ]
+      ]
+     }
+    ],
+    "n": "None",
+    "s": "'x'",
+    "st": [
+     "set",
+     [
+      "5",
+      "6"
+     ]
+    ],
+    "tup": [
+     "tuple",
+     [
+      "7",
+      [
+       "tuple",
+       [
+        "8",
+        "9"
+       ]
+      ]
+     ]
+    ]
+   }
+  ],
+  "DropBoxes/nested": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": [
+     "Gen",
+     {
+      "b": "b''",
+      "child": "None",
+      "lst": [
+       "list",
+       [
+        "3"
+       ]
+      ],
+      "mp": [
+       "dict",
+       {}
+      ],
+      "n": "None",
+      "s": "'inner'",
+      "st": [
+       "set",
+       []
+      ],
+      "tup": [
+       "tuple",
+       []
+      ]
+     }
+    ],
+    "lst": [
+     "list",
+     []
+    ],
+    "mp": [
+     "dict",
+     {}
+    ],
+    "n": "None",
+    "s": "''",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "DropBoxes/none_inside": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": "None",
+    "lst": [
+     "list",
+     [
+      "None",
+      "1"
+     ]
+    ],
+    "mp": [
+     "dict",
+     {
+      "k": "None"
+     }
+    ],
+    "n": "None",
+    "s": "''",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "DropBoxes/scalars": [
+   "Gen",
+   {
+    "b": "b'xy'",
+    "child": "None",
+    "lst": [
+     "list",
+     []
+    ],
+    "mp": [
+     "dict",
+     {}
+    ],
+    "n": "None",
+    "s": "'abc'",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "DropInts/containers": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": "None",
+    "lst": [
+     "list",
+     [
+      [
+       "list",
+       [
+        "2"
+       ]
+      ],
+      "'s'"
+     ]
+    ],
+    "mp": [
+     "dict",
+     {
+      "b": [
+       "list",
+       [
+        "4"
+       ]
+      ]
+     }
+    ],
+    "n": "None",
+    "s": "'x'",
+    "st": [
+     "set",
+     [
+      "6"
+     ]
+    ],
+    "tup": [
+     "tuple",
+     [
+      [
+       "tuple",
+       [
+        "8"
+       ]
+      ]
+     ]
+    ]
+   }
+  ],
+  "DropInts/nested": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": [
+     "Gen",
+     {
+      "b": "b''",
+      "child": "None",
+      "lst": [
+       "list",
+       []
+      ],
+      "mp": [
+       "dict",
+       {}
+      ],
+      "n": "None",
+      "s": "'inner'",
+      "st": [
+       "set",
+       []
+      ],
+      "tup": [
+       "tuple",
+       []
+      ]
+     }
+    ],
+    "lst": [
+     "list",
+     [
+      [
+       "Box",
+       {
+        "value": "None"
+       }
+      ],
+      [
+       "Box",
+       {
+        "value": [
+         "list",
+         [
+          "2"
+         ]
+        ]
+       }
+      ]
+     ]
+    ],
+    "mp": [
+     "dict",
+     {}
+    ],
+    "n": "None",
+    "s": "''",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "DropInts/none_inside": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": "None",
+    "lst": [
+     "list",
+     [
+      "None"
+     ]
+    ],
+    "mp": [
+     "dict",
+     {
+      "k": "None"
+     }
+    ],
+    "n": "None",
+    "s": "''",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "DropInts/scalars": [
+   "Gen",
+   {
+    "b": "b'xy'",
+    "child": "None",
+    "lst": [
+     "list",
+     []
+    ],
+    "mp": [
+     "dict",
+     {}
+    ],
+    "n": "None",
+    "s": "'abc'",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "DropNone/containers": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": "None",
+    "lst": [
+     "list",
+     [
+      "1",
+      [
+       "list",
+       [
+        "2",
+        "3"
+       ]
+      ],
+      "'s'"
+     ]
+    ],
+    "mp": [
+     "dict",
+     {
+      "a": "1",
+      "b": [
+       "list",
+       [
+        "4"
+       ]
+      ]
+     }
+    ],
+    "n": "None",
+    "s": "'x'",
+    "st": [
+     "set",
+     [
+      "5",
+      "6"
+     ]
+    ],
+    "tup": [
+     "tuple",
+     [
+      "7",
+      [
+       "tuple",
+       [
+        "8",
+        "9"
+       ]
+      ]
+     ]
+    ]
+   }
+  ],
+  "DropNone/nested": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": [
+     "Gen",
+     {
+      "b": "b''",
+      "child": "None",
+      "lst": [
+       "list",
+       [
+        "3"
+       ]
+      ],
+      "mp": [
+       "dict",
+       {}
+      ],
+      "n": "None",
+      "s": "'inner'",
+      "st": [
+       "set",
+       []
+      ],
+      "tup": [
+       "tuple",
+       []
+      ]
+     }
+    ],
+    "lst": [
+     "list",
+     [
+      [
+       "Box",
+       {
+        "value": "1"
+       }
+      ],
+      [
+       "Box",
+       {
+        "value": [
+         "list",
+         [
+          "2"
+         ]
+        ]
+       }
+      ]
+     ]
+    ],
+    "mp": [
+     "dict",
+     {}
+    ],
+    "n": "None",
+    "s": "''",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "DropNone/none_inside": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": "None",
+    "lst": [
+     "list",
+     [
+      "1"
+     ]
+    ],
+    "mp": [
+     "dict",
+     {}
+    ],
+    "n": "None",
+    "s": "''",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "DropNone/scalars": [
+   "Gen",
+   {
+    "b": "b'xy'",
+    "child": "None",
+    "lst": [
+     "list",
+     []
+    ],
+    "mp": [
+     "dict",
+     {}
+    ],
+    "n": "None",
+    "s": "'abc'",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "DropStr/containers": {
+   "raises": "TypeError"
+  },
+  "DropStr/nested": {
+   "raises": "TypeError"
+  },
+  "DropStr/none_inside": {
+   "raises": "TypeError"
+  },
+  "DropStr/scalars": {
+   "raises": "TypeError"
+  },
+  "IMMUTABLE_LEAF_TYPES": {
+   "default_copies": true,
+   "default_names": [
+    "NoneType",
+    "str",
+    "SourceLocation",
+    "SourceLocationGroup",
+    "int",
+    "bool",
+    "float",
+    "complex",
+    "bytes",
+    "Enum"
+   ],
+   "extended_shares": true
+  },
+  "Identity/aliased": {
+   "equal": true,
+   "fields_same_object": {
+    "b": true,
+    "child": true,
+    "lst": false,
+    "mp": false,
+    "n": true,
+    "s": true,
+    "st": false,
+    "tup": false
+   },
+   "root_is_same": false,
+   "shape": [
+    "Gen",
+    {
+     "b": "b''",
+     "child": "None",
+     "lst": [
+      "list",
+      [
+       "1",
+       "2"
+      ]
+     ],
+     "mp": [
+      "dict",
+      {
+       "x": [
+        "list",
+        [
+         "1",
+         "2"
+        ]
+       ]
+      }
+     ],
+     "n": "None",
+     "s": "''",
+     "st": [
+      "set",
+      []
+     ],
+     "tup": [
+      "tuple",
+      [
+       [
+        "Box",
+        {
+         "value": "7"
+        }
+       ],
+       [
+        "Box",
+        {
+         "value": "7"
+        }
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "Identity/aliased/alias_preserved": {
+   "list_alias_in_result": false,
+   "list_alias_in_source": true,
+   "node_alias_in_result": false,
+   "node_alias_in_source": true
+  },
+  "Identity/containers": {
+   "equal": true,
+   "fields_same_object": {
+    "b": true,
+    "child": true,
+    "lst": false,
+    "mp": false,
+    "n": true,
+    "s": true,
+    "st": false,
+    "tup": false
+   },
+   "root_is_same": false,
+   "shape": [
+    "Gen",
+    {
+     "b": "b''",
+     "child": "None",
+     "lst": [
+      "list",
+      [
+       "1",
+       [
+        "list",
+        [
+         "2",
+         "3"
+        ]
+       ],
+       "'s'"
+      ]
+     ],
+     "mp": [
+      "dict",
+      {
+       "a": "1",
+       "b": [
+        "list",
+        [
+         "4"
+        ]
+       ]
+      }
+     ],
+     "n": "None",
+     "s": "'x'",
+     "st": [
+      "set",
+      [
+       "5",
+       "6"
+      ]
+     ],
+     "tup": [
+      "tuple",
+      [
+       "7",
+       [
+        "tuple",
+        [
+         "8",
+         "9"
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "Identity/empty": {
+   "equal": true,
+   "fields_same_object": {
+    "b": true,
+    "child": true,
+    "lst": false,
+    "mp": false,
+    "n": true,
+    "s": true,
+    "st": false,
+    "tup": true
+   },
+   "root_is_same": false,
+   "shape": [
+    "Gen",
+    {
+     "b": "b''",
+     "child": "None",
+     "lst": [
+      "list",
+      []
+     ],
+     "mp": [
+      "dict",
+      {}
+     ],
+     "n": "None",
+     "s": "''",
+     "st": [
+      "set",
+      []
+     ],
+     "tup": [
+      "tuple",
+      []
+     ]
+    }
+   ]
+  },
+  "Identity/enum_and_opaque": {
+   "equal": true,
+   "fields_same_object": {
+    "b": true,
+    "child": true,
+    "lst": false,
+    "mp": false,
+    "n": true,
+    "s": true,
+    "st": false,
+    "tup": false
+   },
+   "root_is_same": false,
+   "shape": [
+    "Gen",
+    {
+     "b": "b''",
+     "child": "None",
+     "lst": [
+      "list",
+      [
+       "<Color.RED: 1>",
+       "Opaque('o')"
+      ]
+     ],
+     "mp": [
+      "dict",
+      {}
+     ],
+     "n": "None",
+     "s": "''",
+     "st": [
+      "set",
+      []
+     ],
+     "tup": [
+      "tuple",
+      [
+       "Opaque('p')"
+      ]
+     ]
+    }
+   ]
+  },
+  "Identity/leaf_sharing": {
+   "bytes_equal": true,
+   "str_same_object": true
+  },
+  "Identity/nested": {
+   "equal": true,
+   "fields_same_object": {
+    "b": true,
+    "child": false,
+    "lst": false,
+    "mp": false,
+    "n": true,
+    "s": true,
+    "st": false,
+    "tup": true
+   },
+   "root_is_same": false,
+   "shape": [
+    "Gen",
+    {
+     "b": "b''",
+     "child": [
+      "Gen",
+      {
+       "b": "b''",
+       "child": "None",
+       "lst": [
+        "list",
+        [
+         "3"
+        ]
+       ],
+       "mp": [
+        "dict",
+        {}
+       ],
+       "n": "None",
+       "s": "'inner'",
+       "st": [
+        "set",
+        []
+       ],
+       "tup": [
+        "tuple",
+        []
+       ]
+      }
+     ],
+     "lst": [
+      "list",
+      [
+       [
+        "Box",
+        {
+         "value": "1"
+        }
+       ],
+       [
+        "Box",
+        {
+         "value": [
+          "list",
+          [
+           "2"
+          ]
+         ]
+        }
+       ]
+      ]
+     ],
+     "mp": [
+      "dict",
+      {}
+     ],
+     "n": "None",
+     "s": "''",
+     "st": [
+      "set",
+      []
+     ],
+     "tup": [
+      "tuple",
+      []
+     ]
+    }
+   ]
+  },
+  "Identity/none_inside": {
+   "equal": true,
+   "fields_same_object": {
+    "b": true,
+    "child": true,
+    "lst": false,
+    "mp": false,
+    "n": true,
+    "s": true,
+    "st": false,
+    "tup": true
+   },
+   "root_is_same": false,
+   "shape": [
+    "Gen",
+    {
+     "b": "b''",
+     "child": "None",
+     "lst": [
+      "list",
+      [
+       "None",
+       "1"
+      ]
+     ],
+     "mp": [
+      "dict",
+      {
+       "k": "None"
+      }
+     ],
+     "n": "None",
+     "s": "''",
+     "st": [
+      "set",
+      []
+     ],
+     "tup": [
+      "tuple",
+      []
+     ]
+    }
+   ]
+  },
+  "Identity/odd/bytearray": "bytearray(b'ab')",
+  "Identity/odd/defaultdict": {
+   "raises": "TypeError"
+  },
+  "Identity/odd/frozenset": [
+   "frozenset",
+   [
+    "1",
+    "2"
+   ]
+  ],
+  "Identity/odd/namedtuple": {
+   "raises": "TypeError"
+  },
+  "Identity/odd/ordereddict": [
+   "OrderedDict",
+   {
+    "a": "1"
+   }
+  ],
+  "Identity/odd/range": {
+   "raises": "TypeError"
+  },
+  "Identity/odd/tuple": [
+   "tuple",
+   [
+    "1",
+    [
+     "tuple",
+     [
+      "2",
+      "3"
+     ]
+    ]
+   ]
+  ],
+  "Identity/opaque_deepcopied": {
+   "enum_same_object": true,
+   "opaque_equal": true,
+   "opaque_same_object": false
+  },
+  "Identity/scalars": {
+   "equal": true,
+   "fields_same_object": {
+    "b": true,
+    "child": true,
+    "lst": false,
+    "mp": false,
+    "n": true,
+    "s": true,
+    "st": false,
+    "tup": true
+   },
+   "root_is_same": false,
+   "shape": [
+    "Gen",
+    {
+     "b": "b'xy'",
+     "child": "None",
+     "lst": [
+      "list",
+      []
+     ],
+     "mp": [
+      "dict",
+      {}
+     ],
+     "n": "None",
+     "s": "'abc'",
+     "st": [
+      "set",
+      []
+     ],
+     "tup": [
+      "tuple",
+      []
+     ]
+    }
+   ]
+  },
+  "Identity/subclass": {
+   "equal": true,
+   "fields_same_object": {
+    "b": true,
+    "child": true,
+    "lst": false,
+    "mp": false,
+    "n": true,
+    "s": true,
+    "st": false,
+    "tup": true
+   },
+   "root_is_same": false,
+   "shape": [
+    "GenChild",
+    {
+     "b": "b''",
+     "child": "None",
+     "lst": [
+      "list",
+      [
+       "1"
+      ]
+     ],
+     "mp": [
+      "dict",
+      {}
+     ],
+     "n": "None",
+     "s": "'sub'",
+     "st": [
+      "set",
+      []
+     ],
+     "tup": [
+      "tuple",
+      []
+     ]
+    }
+   ]
+  },
+  "KwargsTranslator/nested": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": [
+     "Gen",
+     {
+      "b": "b''",
+      "child": "None",
+      "lst": [
+       "list",
+       [
+        "3"
+       ]
+      ],
+      "mp": [
+       "dict",
+       {}
+      ],
+      "n": "None",
+      "s": "'inner'",
+      "st": [
+       "set",
+       []
+      ],
+      "tup": [
+       "tuple",
+       []
+      ]
+     }
+    ],
+    "lst": [
+     "list",
+     [
+      [
+       "Box",
+       {
+        "value": "101"
+       }
+      ],
+      [
+       "Box",
+       {
+        "value": [
+         "list",
+         [
+          "102"
+         ]
+        ]
+       }
+      ]
+     ]
+    ],
+    "mp": [
+     "dict",
+     {}
+    ],
+    "n": "None",
+    "s": "''",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "Node.copy": {
+   "equal": true,
+   "fields_same_object": false,
+   "list_alias_preserved": true,
+   "node_alias_preserved": true
+  },
+  "PlusOne/containers": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": "None",
+    "lst": [
+     "list",
+     [
+      "2",
+      [
+       "list",
+       [
+        "3",
+        "4"
+       ]
+      ],
+      "'s'"
+     ]
+    ],
+    "mp": [
+     "dict",
+     {
+      "a": "2",
+      "b": [
+       "list",
+       [
+        "5"
+       ]
+      ]
+     }
+    ],
+    "n": "None",
+    "s": "'x'",
+    "st": [
+     "set",
+     [
+      "6",
+      "7"
+     ]
+    ],
+    "tup": [
+     "tuple",
+     [
+      "8",
+      [
+       "tuple",
+       [
+        "9",
+        "10"
+       ]
+      ]
+     ]
+    ]
+   }
+  ],
+  "PlusOne/custom_tree_like": {
+   "items": [
+    1,
+    2
+   ],
+   "type": "Mine"
+  },
+  "PlusOne/nested": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": [
+     "Gen",
+     {
+      "b": "b''",
+      "child": "None",
+      "lst": [
+       "list",
+       [
+        "4"
+       ]
+      ],
+      "mp": [
+       "dict",
+       {}
+      ],
+      "n": "None",
+      "s": "'inner'",
+      "st": [
+       "set",
+       []
+      ],
+      "tup": [
+       "tuple",
+       []
+      ]
+     }
+    ],
+    "lst": [
+     "list",
+     [
+      [
+       "Box",
+       {
+        "value": "2"
+       }
+      ],
+      [
+       "Box",
+       {
+        "value": [
+         "list",
+         [
+          "3"
+         ]
+        ]
+       }
+      ]
+     ]
+    ],
+    "mp": [
+     "dict",
+     {}
+    ],
+    "n": "None",
+    "s": "''",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "PlusOne/none_inside": [
+   "Gen",
+   {
+    "b": "b''",
+    "child": "None",
+    "lst": [
+     "list",
+     [
+      "None",
+      "2"
+     ]
+    ],
+    "mp": [
+     "dict",
+     {
+      "k": "None"
+     }
+    ],
+    "n": "None",
+    "s": "''",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "PlusOne/scalars": [
+   "Gen",
+   {
+    "b": "b'xy'",
+    "child": "None",
+    "lst": [
+     "list",
+     []
+    ],
+    "mp": [
+     "dict",
+     {}
+    ],
+    "n": "None",
+    "s": "'abc'",
+    "st": [
+     "set",
+     []
+    ],
+    "tup": [
+     "tuple",
+     []
+    ]
+   }
+  ],
+  "WithLeafMethods/custom_tree_like": [
+   "<Mine>",
+   "visit_int:1",
+   "visit_int:2"
+  ],
+  "annex/Identity": {
+   "child": null,
+   "root": null
+  },
+  "annex/KeepAnnex": {
+   "child": [
+    "keep"
+   ],
+   "root": [
+    "keep"
+   ]
+  }
+ },
+ "visitor": {
+  "GenericOnly/aliased": {
+   "log": [
+    "Gen",
+    "list[2]",
+    "1",
+    "dict[1]",
+    "list[2]",
+    "set[0]",
+    "tuple[2]",
+    "Box",
+    "Box",
+    "''",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "GenericOnly/containers": {
+   "log": [
+    "Gen",
+    "list[3]",
+    "1",
+    "list[2]",
+    "'s'",
+    "dict[2]",
+    "list[1]",
+    "set[2]",
+    "tuple[2]",
+    "tuple[2]",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "GenericOnly/empty": {
+   "log": [
+    "Gen",
+    "list[0]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "''",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "GenericOnly/enum_and_opaque": {
+   "log": [
+    "Gen",
+    "list[2]",
+    "<Color.RED: 1>",
+    "<Opaque>",
+    "dict[0]",
+    "set[0]",
+    "tuple[1]",
+    "<Opaque>",
+    "''",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "GenericOnly/nested": {
+   "log": [
+    "Gen",
+    "list[2]",
+    "Box",
+    "1",
+    "Box",
+    "list[1]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "''",
+    "b''",
+    "None",
+    "Gen",
+    "list[1]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]"
+   ],
+   "result": null
+  },
+  "GenericOnly/none_inside": {
+   "log": [
+    "Gen",
+    "list[2]",
+    "None",
+    "1",
+    "dict[1]",
+    "set[0]",
+    "tuple[0]",
+    "''",
+    "b''"
+   ],
+   "result": null
+  },
+  "GenericOnly/scalars": {
+   "log": [
+    "Gen",
+    "list[0]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "'abc'",
+    "b'xy'",
+    "None"
+   ],
+   "result": null
+  },
+  "GenericOnly/subclass": {
+   "log": [
+    "GenChild",
+    "list[1]",
+    "1",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "'sub'",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "KwargsVisitor/nested": [
+   "Gen@0",
+   "Gen",
+   "list[2]",
+   "Box@1",
+   "Box",
+   "int1@2",
+   "Box@1",
+   "Box",
+   "list[1]",
+   "int2@2",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "''",
+   "b''",
+   "None",
+   "Gen@1",
+   "Gen",
+   "list[1]",
+   "int3@2",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]"
+  ],
+  "ReturnsValue/box_direct": [
+   "box",
+   3
+  ],
+  "ReturnsValue/nested_in_gen": null,
+  "WithBaseNames/aliased": {
+   "log": [
+    "visit_Gen:Gen",
+    "Gen",
+    "list[2]",
+    "1",
+    "dict[1]",
+    "list[2]",
+    "set[0]",
+    "tuple[2]",
+    "Box",
+    "Box",
+    "''",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "WithBaseNames/containers": {
+   "log": [
+    "visit_Gen:Gen",
+    "Gen",
+    "list[3]",
+    "1",
+    "list[2]",
+    "'s'",
+    "dict[2]",
+    "list[1]",
+    "set[2]",
+    "tuple[2]",
+    "tuple[2]",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "WithBaseNames/empty": {
+   "log": [
+    "visit_Gen:Gen",
+    "Gen",
+    "list[0]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "''",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "WithBaseNames/enum_and_opaque": {
+   "log": [
+    "visit_Gen:Gen",
+    "Gen",
+    "list[2]",
+    "<Color.RED: 1>",
+    "<Opaque>",
+    "dict[0]",
+    "set[0]",
+    "tuple[1]",
+    "<Opaque>",
+    "''",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "WithBaseNames/nested": {
+   "log": [
+    "visit_Gen:Gen",
+    "Gen",
+    "list[2]",
+    "Box",
+    "1",
+    "Box",
+    "list[1]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "''",
+    "b''",
+    "None",
+    "visit_Gen:Gen",
+    "Gen",
+    "list[1]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]"
+   ],
+   "result": null
+  },
+  "WithBaseNames/none_inside": {
+   "log": [
+    "visit_Gen:Gen",
+    "Gen",
+    "list[2]",
+    "None",
+    "1",
+    "dict[1]",
+    "set[0]",
+    "tuple[0]",
+    "''",
+    "b''"
+   ],
+   "result": null
+  },
+  "WithBaseNames/scalars": {
+   "log": [
+    "visit_Gen:Gen",
+    "Gen",
+    "list[0]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "'abc'",
+    "b'xy'",
+    "None"
+   ],
+   "result": null
+  },
+  "WithBaseNames/subclass": {
+   "log": [
+    "visit_Gen:GenChild",
+    "GenChild",
+    "list[1]",
+    "1",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "'sub'",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/aliased": {
+   "log": [
+    "Gen",
+    "visit_list[2]",
+    "list[2]",
+    "visit_int:1",
+    "visit_int:2",
+    "dict[1]",
+    "visit_list[2]",
+    "list[2]",
+    "visit_int:1",
+    "visit_int:2",
+    "set[0]",
+    "tuple[2]",
+    "Box",
+    "visit_int:7",
+    "Box",
+    "visit_int:7",
+    "visit_str:''",
+    "b''",
+    "visit_NoneType",
+    "visit_NoneType"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/containers": {
+   "log": [
+    "Gen",
+    "visit_list[3]",
+    "list[3]",
+    "visit_int:1",
+    "visit_list[2]",
+    "list[2]",
+    "visit_int:2",
+    "visit_int:3",
+    "visit_str:'s'",
+    "dict[2]",
+    "visit_int:1",
+    "visit_list[1]",
+    "list[1]",
+    "visit_int:4",
+    "set[2]",
+    "visit_int:5",
+    "visit_int:6",
+    "tuple[2]",
+    "visit_int:7",
+    "tuple[2]",
+    "visit_int:8",
+    "visit_int:9",
+    "visit_str:'x'",
+    "b''",
+    "visit_NoneType",
+    "visit_NoneType"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/empty": {
+   "log": [
+    "Gen",
+    "visit_list[0]",
+    "list[0]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "visit_str:''",
+    "b''",
+    "visit_NoneType",
+    "visit_NoneType"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/enum_and_opaque": {
+   "log": [
+    "Gen",
+    "visit_list[2]",
+    "list[2]",
+    "<Color.RED: 1>",
+    "<Opaque>",
+    "dict[0]",
+    "set[0]",
+    "tuple[1]",
+    "<Opaque>",
+    "visit_str:''",
+    "b''",
+    "visit_NoneType",
+    "visit_NoneType"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/nested": {
+   "log": [
+    "Gen",
+    "visit_list[2]",
+    "list[2]",
+    "Box",
+    "visit_int:1",
+    "Box",
+    "visit_list[1]",
+    "list[1]",
+    "visit_int:2",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "visit_str:''",
+    "b''",
+    "visit_NoneType",
+    "Gen",
+    "visit_list[1]",
+    "list[1]",
+    "visit_int:3",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "visit_str:'inner'",
+    "visit_NoneType",
+    "visit_NoneType"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/none_inside": {
+   "log": [
+    "Gen",
+    "visit_list[2]",
+    "list[2]",
+    "visit_NoneType",
+    "visit_int:1",
+    "dict[1]",
+    "visit_NoneType",
+    "set[0]",
+    "tuple[0]",
+    "visit_str:''",
+    "b''",
+    "visit_NoneType",
+    "visit_NoneType"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/root_dict": {
+   "log": [
+    "dict[1]",
+    "visit_int:1"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/root_int": {
+   "log": [
+    "visit_int:4"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/root_list": {
+   "log": [
+    "visit_list[2]",
+    "list[2]",
+    "visit_int:1",
+    "visit_list[1]",
+    "list[1]",
+    "visit_int:2"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/root_none": {
+   "log": [
+    "visit_NoneType"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/root_opaque": {
+   "log": [
+    "<Opaque>"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/root_set": {
+   "log": [
+    "set[1]",
+    "visit_int:1"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/root_str": {
+   "log": [
+    "visit_str:'abc'"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/scalars": {
+   "log": [
+    "Gen",
+    "visit_list[0]",
+    "list[0]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "visit_str:'abc'",
+    "b'xy'",
+    "visit_NoneType",
+    "visit_NoneType"
+   ],
+   "result": null
+  },
+  "WithLeafMethods/subclass": {
+   "log": [
+    "GenChild",
+    "visit_list[1]",
+    "list[1]",
+    "visit_int:1",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "visit_str:'sub'",
+    "b''",
+    "visit_NoneType",
+    "visit_NoneType"
+   ],
+   "result": null
+  },
+  "WithNodeFallback/aliased": {
+   "log": [
+    "visit_Node:Gen",
+    "Gen",
+    "list[2]",
+    "1",
+    "dict[1]",
+    "list[2]",
+    "set[0]",
+    "tuple[2]",
+    "visit_Node:Box",
+    "Box",
+    "visit_Node:Box",
+    "Box",
+    "''",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "WithNodeFallback/containers": {
+   "log": [
+    "visit_Node:Gen",
+    "Gen",
+    "list[3]",
+    "1",
+    "list[2]",
+    "'s'",
+    "dict[2]",
+    "list[1]",
+    "set[2]",
+    "tuple[2]",
+    "tuple[2]",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "WithNodeFallback/empty": {
+   "log": [
+    "visit_Node:Gen",
+    "Gen",
+    "list[0]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "''",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "WithNodeFallback/enum_and_opaque": {
+   "log": [
+    "visit_Node:Gen",
+    "Gen",
+    "list[2]",
+    "<Color.RED: 1>",
+    "<Opaque>",
+    "dict[0]",
+    "set[0]",
+    "tuple[1]",
+    "<Opaque>",
+    "''",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "WithNodeFallback/nested": {
+   "log": [
+    "visit_Node:Gen",
+    "Gen",
+    "list[2]",
+    "visit_Node:Box",
+    "Box",
+    "1",
+    "visit_Node:Box",
+    "Box",
+    "list[1]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "''",
+    "b''",
+    "None",
+    "visit_Node:Gen",
+    "Gen",
+    "list[1]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]"
+   ],
+   "result": null
+  },
+  "WithNodeFallback/none_inside": {
+   "log": [
+    "visit_Node:Gen",
+    "Gen",
+    "list[2]",
+    "None",
+    "1",
+    "dict[1]",
+    "set[0]",
+    "tuple[0]",
+    "''",
+    "b''"
+   ],
+   "result": null
+  },
+  "WithNodeFallback/scalars": {
+   "log": [
+    "visit_Node:Gen",
+    "Gen",
+    "list[0]",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "'abc'",
+    "b'xy'",
+    "None"
+   ],
+   "result": null
+  },
+  "WithNodeFallback/subclass": {
+   "log": [
+    "visit_Node:GenChild",
+    "GenChild",
+    "list[1]",
+    "1",
+    "dict[0]",
+    "set[0]",
+    "tuple[0]",
+    "'sub'",
+    "b''",
+    "None"
+   ],
+   "result": null
+  },
+  "cache_after_run": {
+   "Gen": "generic_visit",
+   "NoneType": "visit_NoneType",
+   "bytes": "_visit_leaf",
+   "dict": "generic_visit",
+   "int": "visit_int",
+   "list": "visit_list",
+   "set": "generic_visit",
+   "str": "visit_str",
+   "tuple": "generic_visit"
+  },
+  "dict_keys_not_visited": [
+   "dict[1]",
+   "visit_int:1"
+  ],
+  "leaf_dispatch/cold_cache_log": [
+   "Gen",
+   "list[3]",
+   "1",
+   "list[2]",
+   "'s'",
+   "dict[2]",
+   "list[1]",
+   "set[2]",
+   "tuple[2]",
+   "tuple[2]",
+   "b''",
+   "None"
+  ],
+  "leaf_dispatch/warm_cache_log": [
+   "Gen",
+   "list[3]",
+   "list[2]",
+   "dict[2]",
+   "list[1]",
+   "set[2]",
+   "tuple[2]",
+   "tuple[2]"
+  ]
+ },
+ "walk_misc": {
+  "lazy_first_item/bfs_items/children_pulled": [],
+  "lazy_first_item/bfs_values/children_pulled": [],
+  "lazy_first_item/post_items/children_pulled": [
+   "r",
+   "a",
+   "a1"
+  ],
+  "lazy_first_item/post_values/children_pulled": [],
+  "lazy_first_item/pre_items/children_pulled": [],
+  "lazy_first_item/pre_values/children_pulled": [],
+  "node_method_walk_values_len": 23,
+  "none_children_attr/bfs_values": [
+   "<NoChildren>"
+  ],
+  "none_children_attr/post_values": [
+   "<NoChildren>"
+  ],
+  "none_children_attr/pre_values": {
+   "raises": "TypeError"
+  },
+  "one_shot": [
+   23,
+   0
+  ],
+  "pre_values_if_int": [
+   1,
+   2,
+   3,
+   1,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "pre_values_type": "XIterable",
+  "spy_values_len/bfs_values": 1,
+  "spy_values_len/post_values": 1,
+  "spy_values_len/pre_values": 2,
+  "walk_items/BFS_ORDER/len": 23,
+  "walk_items/POST_ORDER/len": 23,
+  "walk_items/PRE_ORDER/len": 23,
+  "walk_values/BFS_ORDER/len": 9,
+  "walk_values/POST_ORDER/len": 9,
+  "walk_values/PRE_ORDER/len": 23,
+  "walk_values_default_order": true,
+  "walk_values_invalid_order": {
+   "raises": "AttributeError"
+  }
+ },
+ "walks": {
+  "aliased/bfs_items": [
+   "None:Gen",
+   "'lst':list[2]",
+   "'mp':dict[1]",
+   "'st':set[0]",
+   "'tup':tuple[2]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "0:1",
+   "1:2",
+   "'x':list[2]",
+   "0:Box",
+   "1:Box",
+   "0:1",
+   "1:2",
+   "'value':7",
+   "'value':7"
+  ],
+  "aliased/bfs_values": [
+   "Gen",
+   "list[2]",
+   "dict[1]",
+   "set[0]",
+   "tuple[2]",
+   "''",
+   "b''",
+   "None",
+   "None"
+  ],
+  "aliased/post_items": [
+   "0:1",
+   "1:2",
+   "'lst':list[2]",
+   "0:1",
+   "1:2",
+   "'x':list[2]",
+   "'mp':dict[1]",
+   "'st':set[0]",
+   "'value':7",
+   "0:Box",
+   "'value':7",
+   "1:Box",
+   "'tup':tuple[2]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "None:Gen"
+  ],
+  "aliased/post_values": [
+   "list[2]",
+   "dict[1]",
+   "set[0]",
+   "tuple[2]",
+   "''",
+   "b''",
+   "None",
+   "None",
+   "Gen"
+  ],
+  "aliased/pre_items": [
+   "None:Gen",
+   "'lst':list[2]",
+   "0:1",
+   "1:2",
+   "'mp':dict[1]",
+   "'x':list[2]",
+   "0:1",
+   "1:2",
+   "'st':set[0]",
+   "'tup':tuple[2]",
+   "0:Box",
+   "'value':7",
+   "1:Box",
+   "'value':7",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None"
+  ],
+  "aliased/pre_values": [
+   "Gen",
+   "list[2]",
+   "1",
+   "2",
+   "dict[1]",
+   "list[2]",
+   "1",
+   "2",
+   "set[0]",
+   "tuple[2]",
+   "Box",
+   "7",
+   "Box",
+   "7",
+   "''",
+   "b''",
+   "None",
+   "None"
+  ],
+  "bytes_root/bfs_items": [
+   "None:b'ab'"
+  ],
+  "bytes_root/bfs_values": [
+   "b'ab'"
+  ],
+  "bytes_root/post_items": [
+   "None:b'ab'"
+  ],
+  "bytes_root/post_values": [
+   "b'ab'"
+  ],
+  "bytes_root/pre_items": [
+   "None:b'ab'"
+  ],
+  "bytes_root/pre_values": [
+   "b'ab'"
+  ],
+  "containers/bfs_items": [
+   "None:Gen",
+   "'lst':list[3]",
+   "'mp':dict[2]",
+   "'st':set[2]",
+   "'tup':tuple[2]",
+   "'s':'x'",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "0:1",
+   "1:list[2]",
+   "2:'s'",
+   "'a':1",
+   "'b':list[1]",
+   "0:5",
+   "1:6",
+   "0:7",
+   "1:tuple[2]",
+   "0:2",
+   "1:3",
+   "0:4",
+   "0:8",
+   "1:9"
+  ],
+  "containers/bfs_values": [
+   "Gen",
+   "list[3]",
+   "dict[2]",
+   "set[2]",
+   "tuple[2]",
+   "'x'",
+   "b''",
+   "None",
+   "None"
+  ],
+  "containers/post_items": [
+   "0:1",
+   "0:2",
+   "1:3",
+   "1:list[2]",
+   "2:'s'",
+   "'lst':list[3]",
+   "'a':1",
+   "0:4",
+   "'b':list[1]",
+   "'mp':dict[2]",
+   "0:5",
+   "1:6",
+   "'st':set[2]",
+   "0:7",
+   "0:8",
+   "1:9",
+   "1:tuple[2]",
+   "'tup':tuple[2]",
+   "'s':'x'",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "None:Gen"
+  ],
+  "containers/post_values": [
+   "list[3]",
+   "dict[2]",
+   "set[2]",
+   "tuple[2]",
+   "'x'",
+   "b''",
+   "None",
+   "None",
+   "Gen"
+  ],
+  "containers/pre_items": [
+   "None:Gen",
+   "'lst':list[3]",
+   "0:1",
+   "1:list[2]",
+   "0:2",
+   "1:3",
+   "2:'s'",
+   "'mp':dict[2]",
+   "'a':1",
+   "'b':list[1]",
+   "0:4",
+   "'st':set[2]",
+   "0:5",
+   "1:6",
+   "'tup':tuple[2]",
+   "0:7",
+   "1:tuple[2]",
+   "0:8",
+   "1:9",
+   "'s':'x'",
+   "'b':b''",
+   "'n':None",
+   "'child':None"
+  ],
+  "containers/pre_values": [
+   "Gen",
+   "list[3]",
+   "1",
+   "list[2]",
+   "2",
+   "3",
+   "'s'",
+   "dict[2]",
+   "1",
+   "list[1]",
+   "4",
+   "set[2]",
+   "5",
+   "6",
+   "tuple[2]",
+   "7",
+   "tuple[2]",
+   "8",
+   "9",
+   "'x'",
+   "b''",
+   "None",
+   "None"
+  ],
+  "dict_root/bfs_items": [
+   "None:dict[2]",
+   "'a':list[1]",
+   "'b':2",
+   "0:1"
+  ],
+  "dict_root/bfs_values": [
+   "dict[2]"
+  ],
+  "dict_root/post_items": [
+   "0:1",
+   "'a':list[1]",
+   "'b':2",
+   "None:dict[2]"
+  ],
+  "dict_root/post_values": [
+   "dict[2]"
+  ],
+  "dict_root/pre_items": [
+   "None:dict[2]",
+   "'a':list[1]",
+   "0:1",
+   "'b':2"
+  ],
+  "dict_root/pre_values": [
+   "dict[2]",
+   "list[1]",
+   "1",
+   "2"
+  ],
+  "empty/bfs_items": [
+   "None:Gen",
+   "'lst':list[0]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None"
+  ],
+  "empty/bfs_values": [
+   "Gen",
+   "list[0]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "''",
+   "b''",
+   "None",
+   "None"
+  ],
+  "empty/post_items": [
+   "'lst':list[0]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "None:Gen"
+  ],
+  "empty/post_values": [
+   "list[0]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "''",
+   "b''",
+   "None",
+   "None",
+   "Gen"
+  ],
+  "empty/pre_items": [
+   "None:Gen",
+   "'lst':list[0]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None"
+  ],
+  "empty/pre_values": [
+   "Gen",
+   "list[0]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "''",
+   "b''",
+   "None",
+   "None"
+  ],
+  "enum_and_opaque/bfs_items": [
+   "None:Gen",
+   "'lst':list[2]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[1]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "0:<Color.RED: 1>",
+   "1:<Opaque>",
+   "0:<Opaque>"
+  ],
+  "enum_and_opaque/bfs_values": [
+   "Gen",
+   "list[2]",
+   "dict[0]",
+   "set[0]",
+   "tuple[1]",
+   "''",
+   "b''",
+   "None",
+   "None"
+  ],
+  "enum_and_opaque/post_items": [
+   "0:<Color.RED: 1>",
+   "1:<Opaque>",
+   "'lst':list[2]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "0:<Opaque>",
+   "'tup':tuple[1]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "None:Gen"
+  ],
+  "enum_and_opaque/post_values": [
+   "list[2]",
+   "dict[0]",
+   "set[0]",
+   "tuple[1]",
+   "''",
+   "b''",
+   "None",
+   "None",
+   "Gen"
+  ],
+  "enum_and_opaque/pre_items": [
+   "None:Gen",
+   "'lst':list[2]",
+   "0:<Color.RED: 1>",
+   "1:<Opaque>",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[1]",
+   "0:<Opaque>",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None"
+  ],
+  "enum_and_opaque/pre_values": [
+   "Gen",
+   "list[2]",
+   "<Color.RED: 1>",
+   "<Opaque>",
+   "dict[0]",
+   "set[0]",
+   "tuple[1]",
+   "<Opaque>",
+   "''",
+   "b''",
+   "None",
+   "None"
+  ],
+  "int_root/bfs_items": [
+   "None:3"
+  ],
+  "int_root/bfs_values": [
+   "3"
+  ],
+  "int_root/post_items": [
+   "None:3"
+  ],
+  "int_root/post_values": [
+   "3"
+  ],
+  "int_root/pre_items": [
+   "None:3"
+  ],
+  "int_root/pre_values": [
+   "3"
+  ],
+  "list_root/bfs_items": [
+   "None:list[2]",
+   "0:1",
+   "1:list[2]",
+   "0:2",
+   "1:3"
+  ],
+  "list_root/bfs_values": [
+   "list[2]"
+  ],
+  "list_root/post_items": [
+   "0:1",
+   "0:2",
+   "1:3",
+   "1:list[2]",
+   "None:list[2]"
+  ],
+  "list_root/post_values": [
+   "list[2]"
+  ],
+  "list_root/pre_items": [
+   "None:list[2]",
+   "0:1",
+   "1:list[2]",
+   "0:2",
+   "1:3"
+  ],
+  "list_root/pre_values": [
+   "list[2]",
+   "1",
+   "list[2]",
+   "2",
+   "3"
+  ],
+  "nested/bfs_items": [
+   "None:Gen",
+   "'lst':list[2]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':Gen",
+   "0:Box",
+   "1:Box",
+   "'lst':list[1]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':'inner'",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "'value':1",
+   "'value':list[1]",
+   "0:3",
+   "0:2"
+  ],
+  "nested/bfs_values": [
+   "Gen",
+   "list[2]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "''",
+   "b''",
+   "None",
+   "Gen",
+   "list[1]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "'inner'",
+   "b''",
+   "None",
+   "None"
+  ],
+  "nested/post_items": [
+   "'value':1",
+   "0:Box",
+   "0:2",
+   "'value':list[1]",
+   "1:Box",
+   "'lst':list[2]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "0:3",
+   "'lst':list[1]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':'inner'",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "'child':Gen",
+   "None:Gen"
+  ],
+  "nested/post_values": [
+   "list[2]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "''",
+   "b''",
+   "None",
+   "list[1]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "'inner'",
+   "b''",
+   "None",
+   "None",
+   "Gen",
+   "Gen"
+  ],
+  "nested/pre_items": [
+   "None:Gen",
+   "'lst':list[2]",
+   "0:Box",
+   "'value':1",
+   "1:Box",
+   "'value':list[1]",
+   "0:2",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':Gen",
+   "'lst':list[1]",
+   "0:3",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':'inner'",
+   "'b':b''",
+   "'n':None",
+   "'child':None"
+  ],
+  "nested/pre_values": [
+   "Gen",
+   "list[2]",
+   "Box",
+   "1",
+   "Box",
+   "list[1]",
+   "2",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "''",
+   "b''",
+   "None",
+   "Gen",
+   "list[1]",
+   "3",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "'inner'",
+   "b''",
+   "None",
+   "None"
+  ],
+  "none_inside/bfs_items": [
+   "None:Gen",
+   "'lst':list[2]",
+   "'mp':dict[1]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "0:None",
+   "1:1",
+   "'k':None"
+  ],
+  "none_inside/bfs_values": [
+   "Gen",
+   "list[2]",
+   "dict[1]",
+   "set[0]",
+   "tuple[0]",
+   "''",
+   "b''",
+   "None",
+   "None"
+  ],
+  "none_inside/post_items": [
+   "0:None",
+   "1:1",
+   "'lst':list[2]",
+   "'k':None",
+   "'mp':dict[1]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "None:Gen"
+  ],
+  "none_inside/post_values": [
+   "list[2]",
+   "dict[1]",
+   "set[0]",
+   "tuple[0]",
+   "''",
+   "b''",
+   "None",
+   "None",
+   "Gen"
+  ],
+  "none_inside/pre_items": [
+   "None:Gen",
+   "'lst':list[2]",
+   "0:None",
+   "1:1",
+   "'mp':dict[1]",
+   "'k':None",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':''",
+   "'b':b''",
+   "'n':None",
+   "'child':None"
+  ],
+  "none_inside/pre_values": [
+   "Gen",
+   "list[2]",
+   "None",
+   "1",
+   "dict[1]",
+   "None",
+   "set[0]",
+   "tuple[0]",
+   "''",
+   "b''",
+   "None",
+   "None"
+  ],
+  "none_root/bfs_items": [
+   "None:None"
+  ],
+  "none_root/bfs_values": [
+   "None"
+  ],
+  "none_root/post_items": [
+   "None:None"
+  ],
+  "none_root/post_values": [
+   "None"
+  ],
+  "none_root/pre_items": [
+   "None:None"
+  ],
+  "none_root/pre_values": [
+   "None"
+  ],
+  "opaque_root/bfs_items": [
+   "None:<Opaque>"
+  ],
+  "opaque_root/bfs_values": [
+   "<Opaque>"
+  ],
+  "opaque_root/post_items": [
+   "None:<Opaque>"
+  ],
+  "opaque_root/post_values": [
+   "<Opaque>"
+  ],
+  "opaque_root/pre_items": [
+   "None:<Opaque>"
+  ],
+  "opaque_root/pre_values": [
+   "<Opaque>"
+  ],
+  "scalars/bfs_items": [
+   "None:Gen",
+   "'lst':list[0]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':'abc'",
+   "'b':b'xy'",
+   "'n':None",
+   "'child':None"
+  ],
+  "scalars/bfs_values": [
+   "Gen",
+   "list[0]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "'abc'",
+   "b'xy'",
+   "None",
+   "None"
+  ],
+  "scalars/post_items": [
+   "'lst':list[0]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':'abc'",
+   "'b':b'xy'",
+   "'n':None",
+   "'child':None",
+   "None:Gen"
+  ],
+  "scalars/post_values": [
+   "list[0]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "'abc'",
+   "b'xy'",
+   "None",
+   "None",
+   "Gen"
+  ],
+  "scalars/pre_items": [
+   "None:Gen",
+   "'lst':list[0]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':'abc'",
+   "'b':b'xy'",
+   "'n':None",
+   "'child':None"
+  ],
+  "scalars/pre_values": [
+   "Gen",
+   "list[0]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "'abc'",
+   "b'xy'",
+   "None",
+   "None"
+  ],
+  "set_root/bfs_items": [
+   "None:set[2]",
+   "0:1",
+   "1:2"
+  ],
+  "set_root/bfs_values": [
+   "set[2]"
+  ],
+  "set_root/post_items": [
+   "0:1",
+   "1:2",
+   "None:set[2]"
+  ],
+  "set_root/post_values": [
+   "set[2]"
+  ],
+  "set_root/pre_items": [
+   "None:set[2]",
+   "0:1",
+   "1:2"
+  ],
+  "set_root/pre_values": [
+   "set[2]",
+   "1",
+   "2"
+  ],
+  "str_root/bfs_items": [
+   "None:'abc'"
+  ],
+  "str_root/bfs_values": [
+   "'abc'"
+  ],
+  "str_root/post_items": [
+   "None:'abc'"
+  ],
+  "str_root/post_values": [
+   "'abc'"
+  ],
+  "str_root/pre_items": [
+   "None:'abc'"
+  ],
+  "str_root/pre_values": [
+   "'abc'"
+  ],
+  "subclass/bfs_items": [
+   "None:GenChild",
+   "'lst':list[1]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':'sub'",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "0:1"
+  ],
+  "subclass/bfs_values": [
+   "GenChild",
+   "list[1]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "'sub'",
+   "b''",
+   "None",
+   "None"
+  ],
+  "subclass/post_items": [
+   "0:1",
+   "'lst':list[1]",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':'sub'",
+   "'b':b''",
+   "'n':None",
+   "'child':None",
+   "None:GenChild"
+  ],
+  "subclass/post_values": [
+   "list[1]",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "'sub'",
+   "b''",
+   "None",
+   "None",
+   "GenChild"
+  ],
+  "subclass/pre_items": [
+   "None:GenChild",
+   "'lst':list[1]",
+   "0:1",
+   "'mp':dict[0]",
+   "'st':set[0]",
+   "'tup':tuple[0]",
+   "'s':'sub'",
+   "'b':b''",
+   "'n':None",
+   "'child':None"
+  ],
+  "subclass/pre_values": [
+   "GenChild",
+   "list[1]",
+   "1",
+   "dict[0]",
+   "set[0]",
+   "tuple[0]",
+   "'sub'",
+   "b''",
+   "None",
+   "None"
+  ],
+  "tuple_root/bfs_items": [
+   "None:tuple[2]",
+   "0:1",
+   "1:tuple[1]",
+   "0:2"
+  ],
+  "tuple_root/bfs_values": [
+   "tuple[2]"
+  ],
+  "tuple_root/post_items": [
+   "0:1",
+   "0:2",
+   "1:tuple[1]",
+   "None:tuple[2]"
+  ],
+  "tuple_root/post_values": [
+   "tuple[2]"
+  ],
+  "tuple_root/pre_items": [
+   "None:tuple[2]",
+   "0:1",
+   "1:tuple[1]",
+   "0:2"
+  ],
+  "tuple_root/pre_values": [
+   "tuple[2]",
+   "1",
+   "tuple[1]",
+   "2"
+  ]
+ }
+}
