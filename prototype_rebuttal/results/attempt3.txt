@@ -1,0 +1,37 @@
+Differential checks: 64 passed
+Host load: (1.6376953125, 1.56787109375, 1.72265625) -> (2.10791015625, 1.69970703125, 1.759765625)
+small_gtir                                    pre-values                current=1.0383ms candidate=0.8440ms ratio=0.797 [0.772,0.847] pairs=15
+small_gtir                                    pre-items                 current=1.1907ms candidate=0.9680ms ratio=0.808 [0.765,0.859] pairs=15
+small_gtir                                    post-items                current=1.2647ms candidate=1.0364ms ratio=0.820 [0.761,0.869] pairs=15
+small_gtir                                    post-values-legacy        current=0.0178ms candidate=0.0182ms ratio=1.022 [0.692,1.345] pairs=15
+small_gtir                                    identity-rebuild          current=5.1815ms candidate=5.1676ms ratio=1.002 [0.969,1.022] pairs=15
+both-memo-small_gtir                          pre-values                current=0.8332ms candidate=0.8328ms ratio=0.999 [0.930,1.103] pairs=15
+both-memo-small_gtir                          pre-items                 current=0.9686ms candidate=0.9785ms ratio=1.014 [0.932,1.086] pairs=15
+both-memo-small_gtir                          post-items                current=1.0199ms candidate=1.0255ms ratio=1.009 [0.918,1.059] pairs=15
+both-memo-small_gtir                          post-values-legacy        current=0.0184ms candidate=0.0182ms ratio=0.978 [0.755,1.169] pairs=15
+both-memo-small_gtir                          identity-rebuild          current=5.1891ms candidate=5.1688ms ratio=0.996 [0.963,1.006] pairs=15
+real_gtir                                     pre-values                current=1.3581ms candidate=1.0677ms ratio=0.789 [0.749,0.840] pairs=15
+real_gtir                                     pre-items                 current=1.5560ms candidate=1.2889ms ratio=0.817 [0.796,0.863] pairs=15
+real_gtir                                     post-items                current=1.6556ms candidate=1.3712ms ratio=0.830 [0.797,0.857] pairs=15
+real_gtir                                     post-values-legacy        current=0.0196ms candidate=0.0190ms ratio=0.970 [0.738,1.073] pairs=15
+real_gtir                                     identity-rebuild          current=6.8533ms candidate=6.8455ms ratio=0.997 [0.981,1.011] pairs=15
+both-memo-real_gtir                           pre-values                current=1.0925ms candidate=1.0820ms ratio=1.003 [0.938,1.039] pairs=15
+both-memo-real_gtir                           pre-items                 current=1.2996ms candidate=1.3087ms ratio=1.007 [0.946,1.061] pairs=15
+both-memo-real_gtir                           post-items                current=1.3816ms candidate=1.3875ms ratio=1.000 [0.941,1.046] pairs=15
+both-memo-real_gtir                           post-values-legacy        current=0.0189ms candidate=0.0186ms ratio=0.981 [0.753,1.322] pairs=15
+both-memo-real_gtir                           identity-rebuild          current=6.8518ms candidate=6.8291ms ratio=1.001 [0.976,1.033] pairs=15
+tree_map-three                                tree_map                  current=0.0254ms candidate=0.0260ms ratio=1.026 [0.882,1.177] pairs=15
+tree_map-depth4                               tree_map                  current=0.0684ms candidate=0.0679ms ratio=0.971 [0.890,1.036] pairs=15
+tree_map_type-type22                          tree_map_type             current=0.0444ms candidate=0.0448ms ratio=1.040 [0.868,1.131] pairs=15
+tree_map_type-type34                          tree_map_type             current=0.1423ms candidate=0.1422ms ratio=1.014 [0.918,1.151] pairs=15
+tree_map_named_collection-dataclass           tree_map_named_collection current=0.0439ms candidate=0.0433ms ratio=0.999 [0.828,1.114] pairs=15
+tree_map_named_collection-namedtuple          tree_map_named_collection current=0.0353ms candidate=0.0382ms ratio=0.984 [0.808,1.534] pairs=15
+bfs250                                        bfs-items                 current=0.4577ms candidate=0.0784ms ratio=0.172 [0.146,0.190] pairs=15
+bfs250                                        bfs-values                current=0.3617ms candidate=0.0436ms ratio=0.120 [0.109,0.130] pairs=15
+both-memo-bfs250                              bfs-items                 current=0.0818ms candidate=0.0865ms ratio=1.030 [0.801,1.095] pairs=15
+both-memo-bfs250                              bfs-values                current=0.0427ms candidate=0.0428ms ratio=1.003 [0.941,1.152] pairs=15
+bfs900                                        bfs-items                 current=4.4286ms candidate=0.2475ms ratio=0.056 [0.047,0.066] pairs=15
+bfs900                                        bfs-values                current=4.0379ms candidate=0.0972ms ratio=0.024 [0.023,0.081] pairs=15
+both-memo-bfs900                              bfs-items                 current=0.2382ms candidate=0.2431ms ratio=1.017 [0.907,1.120] pairs=15
+both-memo-bfs900                              bfs-values                current=0.0939ms candidate=0.0945ms ratio=1.000 [0.932,1.070] pairs=15
+/home/enriqueg/.paseo/worktrees/1lhtrnps/tu-kimi-author-rebuttal/prototype_rebuttal/results/attempt3.json

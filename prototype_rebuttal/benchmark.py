@@ -10,9 +10,11 @@
 
 from __future__ import annotations
 
+import abc
 import collections
 import dataclasses
 import datetime
+import functools
 import gc
 import json
 import os
@@ -24,7 +26,7 @@ import typing
 from pathlib import Path
 
 from gt4py import eve
-from gt4py.eve import trees
+from gt4py.eve import tree_codec, trees
 
 # Keep imports consistent with the public GT4Py package used by the workload module.
 from gt4py.next import utils
@@ -86,6 +88,69 @@ def tuple_type(width, depth):
     return ts.TupleType(types=[tuple_type(width, depth - 1) for _ in range(width)])
 
 
+def dispatch_contract_checks():
+    checks = 0
+
+    @functools.singledispatch
+    def fallback(node):
+        return ()
+
+    wrapped = tree_codec.memoize_dispatch(fallback)
+
+    class Direct:
+        pass
+
+    direct = Direct()
+    assert wrapped(direct) == ()
+    wrapped.register(Direct)(lambda node: (node,))
+    assert wrapped(direct)[0] is direct
+    checks += 2
+
+    class Decorated:
+        pass
+
+    decorated = Decorated()
+
+    @wrapped.register(Decorated)
+    def visit_decorated(node):
+        return (node,)
+
+    assert wrapped(decorated)[0] is decorated
+    checks += 1
+
+    dynamic_type = type("DynamicLeaf", (), {})
+    dynamic = dynamic_type()
+    key = id(dynamic_type)
+    assert wrapped(dynamic) == ()
+    del dynamic_type, dynamic
+    gc.collect()
+    assert key not in wrapped.memo
+    checks += 1
+
+    class VirtualBase(abc.ABC):  # noqa: B024  # Test-only registration token owner.
+        pass
+
+    @functools.singledispatch
+    def virtual_fallback(node):
+        return "default"
+
+    @virtual_fallback.register(VirtualBase)
+    def visit_virtual(node):
+        return "virtual"
+
+    virtual = tree_codec.memoize_dispatch(virtual_fallback)
+
+    class VirtualChild:
+        pass
+
+    child = VirtualChild()
+    assert virtual(child) == "default"
+    VirtualBase.register(VirtualChild)
+    assert virtual(child) == "virtual"
+    checks += 2
+    return checks
+
+
 def paired(operation, current, candidate, repeats):
     current()
     candidate()
@@ -139,6 +204,21 @@ def differential(programs, value_cases):
             ("pre-items", trees.pre_walk_items, consumers.pre_walk_items),
             ("post-items", trees.post_walk_items, consumers.post_walk_items),
             ("post-values-legacy", trees.post_walk_values, consumers.post_walk_values),
+            (
+                "pre-values-accelerated",
+                trees.pre_walk_values,
+                consumers.accelerated_pre_walk_values,
+            ),
+            (
+                "pre-items-accelerated",
+                trees.pre_walk_items,
+                consumers.accelerated_pre_walk_items,
+            ),
+            (
+                "post-items-accelerated",
+                trees.post_walk_items,
+                consumers.accelerated_post_walk_items,
+            ),
         ):
             items = "items" in name
             assert walk_signature(current(program), items=items) == walk_signature(
@@ -148,7 +228,8 @@ def differential(programs, value_cases):
 
         rebuilt = eve.NodeTranslator().visit(program)
         codec_rebuilt = consumers.CodecTranslator().visit(program)
-        assert rebuilt == codec_rebuilt == program
+        main_accelerated = consumers.MainAcceleratedTranslator().visit(program)
+        assert rebuilt == codec_rebuilt == main_accelerated == program
         checks += 1
 
         class DeleteCurrent(eve.NodeTranslator):
@@ -174,7 +255,13 @@ def differential(programs, value_cases):
         assert walk_signature(trees.bfs_walk_values(value), items=False) == walk_signature(
             consumers.bfs_walk_values(value), items=False
         )
-        checks += 2
+        assert walk_signature(trees.bfs_walk_items(value), items=True) == walk_signature(
+            consumers.accelerated_bfs_walk_items(value), items=True
+        )
+        assert walk_signature(trees.bfs_walk_values(value), items=False) == walk_signature(
+            consumers.accelerated_bfs_walk_values(value), items=False
+        )
+        checks += 4
 
     inc = increment
     for _, value in value_cases["map"]:
@@ -298,6 +385,31 @@ def differential(programs, value_cases):
     assert codec_pair[0] is not codec_pair[1]
     checks += 1
 
+    rebuilt_node = tree_codec.rebuild(
+        AnyNode(value=1, children=[]),
+        tree_codec.StructureKind.NODE,
+        {"value": 2, "children": []},
+        eve.NodeTranslator(),
+    )
+    assert rebuilt_node.value == 2
+    assert tree_codec.rebuild(
+        (1, 2), tree_codec.StructureKind.SEQUENCE_OR_SET, [2, 3], eve.NodeTranslator()
+    ) == (2, 3)
+    assert tree_codec.rebuild(
+        {"a": 1}, tree_codec.StructureKind.MAPPING, {"a": 2}, eve.NodeTranslator()
+    ) == {"a": 2}
+    value_policy = consumers._ValuePolicy(lambda _, elements: tuple(elements))
+    assert tree_codec.rebuild(
+        (1, 2), tree_codec.StructureKind.COLLECTION, [2, 3], value_policy
+    ) == (2, 3)
+    opaque_original = Opaque(payload=[1])
+    opaque_copy = tree_codec.rebuild(
+        opaque_original, tree_codec.StructureKind.OPAQUE, (), eve.NodeTranslator()
+    )
+    assert opaque_copy == opaque_original and opaque_copy is not opaque_original
+    assert opaque_copy.payload is not opaque_original.payload
+    checks += 5
+
     class DeleteCurrent(eve.NodeTranslator):
         def visit_int(self, node, **kwargs):
             return eve.NOTHING
@@ -326,7 +438,7 @@ def main():
     }
     started = datetime.datetime.now(datetime.UTC).isoformat()
     result = {
-        "attempt": 2,
+        "attempt": 3,
         "python": sys.version,
         "platform": platform.platform(),
         "processor": platform.processor(),
@@ -335,7 +447,7 @@ def main():
         "workload_items": {
             name: len(list(trees.pre_walk_values(program))) for name, program in programs
         },
-        "differential_checks": differential(programs, value_cases),
+        "differential_checks": differential(programs, value_cases) + dispatch_contract_checks(),
         "results": {},
     }
 
@@ -364,6 +476,47 @@ def main():
             )
         )
         result["results"][program_name] = rows
+
+        both_rows = []
+        for name, current, candidate in (
+            (
+                "pre-values",
+                consumers.accelerated_pre_walk_values,
+                consumers.pre_walk_values,
+            ),
+            (
+                "pre-items",
+                consumers.accelerated_pre_walk_items,
+                consumers.pre_walk_items,
+            ),
+            (
+                "post-items",
+                consumers.accelerated_post_walk_items,
+                consumers.post_walk_items,
+            ),
+            (
+                "post-values-legacy",
+                trees.post_walk_values,
+                consumers.post_walk_values,
+            ),
+        ):
+            both_rows.append(
+                paired(
+                    name,
+                    lambda current=current, program=program: list(current(program)),
+                    lambda candidate=candidate, program=program: list(candidate(program)),
+                    repeats_walk,
+                )
+            )
+        both_rows.append(
+            paired(
+                "identity-rebuild",
+                lambda program=program: consumers.MainAcceleratedTranslator().visit(program),
+                lambda program=program: consumers.CodecTranslator().visit(program),
+                repeats_walk,
+            )
+        )
+        result["results"][f"both-memo-{program_name}"] = both_rows
 
     inc = increment
     for case_name, value in value_cases["map"]:
@@ -410,10 +563,24 @@ def main():
                 repeats_value,
             ),
         ]
+        result["results"][f"both-memo-{case_name}"] = [
+            paired(
+                "bfs-items",
+                lambda value=value: list(consumers.accelerated_bfs_walk_items(value)),
+                lambda value=value: list(consumers.bfs_walk_items(value)),
+                repeats_value,
+            ),
+            paired(
+                "bfs-values",
+                lambda value=value: list(consumers.accelerated_bfs_walk_values(value)),
+                lambda value=value: list(consumers.bfs_walk_values(value)),
+                repeats_value,
+            ),
+        ]
 
     result["loadavg_end"] = os.getloadavg()
     result["finished_utc"] = datetime.datetime.now(datetime.UTC).isoformat()
-    output = Path(__file__).parent / "results" / "attempt2.json"
+    output = Path(__file__).parent / "results" / "attempt3.json"
     output.write_text(json.dumps(result, indent=2) + "\n")
     print(f"Differential checks: {result['differential_checks']} passed")
     print(f"Host load: {result['loadavg_start']} -> {result['loadavg_end']}")

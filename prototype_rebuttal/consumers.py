@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import collections
 import collections.abc
+import copy
 import functools
 from collections.abc import Callable
 from typing import Any, Optional
 
 from gt4py import eve
-from gt4py.eve import concepts, tree_codec, utils as eve_utils
+from gt4py.eve import concepts, tree_codec, trees, utils as eve_utils
 from gt4py.eve.type_definitions import NOTHING
 from gt4py.next import named_collections as nc
 from gt4py.next.type_system import type_info, type_specifications as ts
@@ -26,12 +27,7 @@ from gt4py.next.type_system import type_info, type_specifications as ts
 decompose_values = tree_codec.decompose_values
 decompose_items = tree_codec.decompose_items
 decompose_collection = tree_codec.decompose_collection
-rebuild = tree_codec.rebuild
-NODE_KIND = tree_codec.StructureKind.NODE
-SEQUENCE_KIND = tree_codec.StructureKind.SEQUENCE_OR_SET
-MAPPING_KIND = tree_codec.StructureKind.MAPPING
 COLLECTION_KIND = tree_codec.StructureKind.COLLECTION
-OPAQUE_KIND = tree_codec.StructureKind.OPAQUE
 
 
 def _item_children(item):
@@ -107,46 +103,98 @@ bfs_walk_items = eve_utils.as_xiter(_bfs_walk_items)
 bfs_walk_values = eve_utils.as_xiter(_bfs_walk_values)
 
 
+def _accelerated_pre_walk_values(root):
+    return trees._pre_walk(root, decompose_values)
+
+
+def _accelerated_item_children(item):
+    return decompose_items(item[1])
+
+
+def _accelerated_pre_walk_items(root, *, __key__=None):
+    return trees._pre_walk((__key__, root), _accelerated_item_children)
+
+
+def _accelerated_post_walk_items(root, *, __key__=None):
+    return trees._post_walk((__key__, root), _accelerated_item_children)
+
+
+def _accelerated_main_bfs_walk(root, children):
+    queue = collections.deque()
+    yield root
+    queue.extend(children(root))
+    while queue:
+        item = queue.popleft()
+        yield item
+        queue.extend(children(item))
+
+
+def _accelerated_own_children_values(node):
+    child_values = getattr(node, "iter_children_values", None)
+    return () if child_values is None else child_values()
+
+
+def _accelerated_bfs_walk_items(root, *, __key__=None):
+    return _accelerated_main_bfs_walk((__key__, root), _accelerated_item_children)
+
+
+def _accelerated_bfs_walk_values(root):
+    return _accelerated_main_bfs_walk(root, _accelerated_own_children_values)
+
+
+accelerated_pre_walk_values = eve_utils.as_xiter(_accelerated_pre_walk_values)
+accelerated_pre_walk_items = eve_utils.as_xiter(_accelerated_pre_walk_items)
+accelerated_post_walk_items = eve_utils.as_xiter(_accelerated_post_walk_items)
+accelerated_bfs_walk_items = eve_utils.as_xiter(_accelerated_bfs_walk_items)
+accelerated_bfs_walk_values = eve_utils.as_xiter(_accelerated_bfs_walk_values)
+
+
 class CodecTranslator(eve.NodeTranslator):
-    """Current visitor façade with one-level reconstruction delegated to the shared contract."""
+    """Visitor façade specialized once from the shared decomposition/rebuild recipes."""
+
+    generic_visit = tree_codec.make_translator_generic_visit()
+
+
+class MainAcceleratedTranslator(eve.NodeTranslator):
+    """Main-derived translator with the same child lookup and exact main annex behavior."""
 
     def generic_visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
         memo = kwargs.get("__memo__", None)
 
         if isinstance(node, concepts.Node):
-            decomposition = NODE_KIND
             visitor_names = self.__class__._node_visitor_cache_ or {}
-            new_children = {
-                name: new_child
-                for name, child in decompose_items(node)
-                if (
-                    new_child := child
-                    if visitor_names.get(child.__class__) == "_visit_leaf"
-                    else self.visit(child, **kwargs)
-                )
-                is not NOTHING
-            }
+            new_node = node.__class__(
+                **{
+                    name: new_child
+                    for name, child in node.iter_children_items()
+                    if (
+                        new_child := child
+                        if visitor_names.get(child.__class__) == "_visit_leaf"
+                        else self.visit(child, **kwargs)
+                    )
+                    is not NOTHING
+                }
+            )
+            if self.PRESERVED_ANNEX_ATTRS and getattr(node, "__node_annex__", None):
+                self._preserve_annex(node, new_node)
+            return new_node
         elif isinstance(node, self.IMMUTABLE_LEAF_TYPES):
             return node
         elif isinstance(node, (list, set, collections.abc.Set, collections.abc.Sequence)):
-            decomposition = SEQUENCE_KIND
-            new_children = (
+            return node.__class__(
                 new_child
                 for child in decompose_values(node)
                 if (new_child := self.visit(child, **kwargs)) is not NOTHING
             )
         elif isinstance(node, (dict, collections.abc.Mapping)):
-            decomposition = MAPPING_KIND
-            new_children = {
-                name: new_child
-                for name, child in decompose_items(node)
-                if (new_child := self.visit(child, **kwargs)) is not NOTHING
-            }
-        else:
-            decomposition = OPAQUE_KIND
-            new_children = ()
-
-        return rebuild(node, decomposition, new_children, self, memo=memo)
+            return node.__class__(
+                {
+                    name: new_child
+                    for name, child in decompose_items(node)
+                    if (new_child := self.visit(child, **kwargs)) is not NOTHING
+                }
+            )
+        return copy.deepcopy(node, memo=memo)
 
 
 class _ValuePolicy:
@@ -180,7 +228,7 @@ def tree_map(
 
     policy = _ValuePolicy(result_collection_constructor)
     if fun:
-        constructor = rebuild
+        constructor = tree_codec.rebuild
 
         @functools.wraps(fun)
         def impl(*args):
