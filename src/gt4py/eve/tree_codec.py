@@ -10,14 +10,15 @@
 
 The decomposition contract deliberately reuses Eve's existing singledispatchers. Its values and
 items projections are aliases, not wrappers, so using the interface does not add a Python call or
-allocate per-edge metadata. Rebuild receives the original object and the consumer's existing
-policy object; it never creates decomposition or policy records on a hot path.
+allocate per-edge metadata. Rebuild receives a static structural tag already known by the consumer,
+the original object, and the consumer's existing policy object. No decomposition or policy records
+are created on a hot path.
 """
 
 from __future__ import annotations
 
-import collections.abc
 import copy
+import enum
 from typing import Any, Protocol
 
 from . import concepts, trees
@@ -34,6 +35,16 @@ decompose_items = trees.iter_children_items
 decompose_collection = iter
 
 
+class StructureKind(enum.Enum):
+    """Constructor branch for a one-level rebuild; instances are reused static tags."""
+
+    NODE = enum.auto()
+    SEQUENCE_OR_SET = enum.auto()
+    MAPPING = enum.auto()
+    COLLECTION = enum.auto()
+    OPAQUE = enum.auto()
+
+
 class RebuildPolicy(Protocol):
     """Structural attributes supplied by existing visitor and value-map policy objects."""
 
@@ -45,42 +56,44 @@ class RebuildPolicy(Protocol):
 
 def rebuild(
     original: Any,
+    decomposition: StructureKind,
     new_children: Any,
     policy: RebuildPolicy,
     *,
     memo: dict[int, Any] | None = None,
 ) -> Any:
-    """Rebuild one level while preserving the original object's construction policy.
+    """Rebuild one level using the original object and a known structural decomposition.
 
     Args:
         original: Object whose one level is being rebuilt.
-        new_children: Constructor-ready children: a dict for Eve nodes and mappings, an iterable
-            for sequences and sets, or a mapped-child list for a custom collection constructor.
-        policy: Existing consumer policy. A value map can provide
-            `result_collection_constructor`; a translator supplies its class attributes and annex
-            hook directly. No new policy instance is required per rebuilt object.
+        decomposition: Static structural tag selected by the consumer's decomposition path. This
+            avoids both a per-occurrence decomposition record and a second type-classification pass.
+        new_children: Constructor-ready children after visitor callbacks and `NOTHING` filtering:
+            a dict for Eve nodes and mappings, an iterable for sequences and sets, or a mapped-child
+            list for a custom collection constructor.
+        policy: Existing consumer policy. Translators supply class attributes and their annex hook
+            directly; a value map supplies its result constructor. No policy object is allocated.
         memo: Optional deepcopy memo, matching the existing translator keyword convention.
 
     Returns:
-        The rebuilt level, a shared immutable leaf, or a deepcopy of an opaque leaf.
+        The rebuilt level or a deepcopy of an opaque leaf.
     """
-    result_collection_constructor = getattr(policy, "result_collection_constructor", None)
-    if result_collection_constructor is not None:
-        return result_collection_constructor(original, new_children)
-
-    if isinstance(original, concepts.Node):
+    if decomposition is StructureKind.NODE:
         new_node = original.__class__(**new_children)
         if policy.PRESERVED_ANNEX_ATTRS and getattr(original, "__node_annex__", None):
             policy._preserve_annex(original, new_node)
         return new_node
 
-    if isinstance(original, policy.IMMUTABLE_LEAF_TYPES):
-        return original
+    if decomposition is StructureKind.COLLECTION:
+        return policy.result_collection_constructor(original, new_children)  # type: ignore[attr-defined]
 
-    if isinstance(original, (list, set, collections.abc.Set, collections.abc.Sequence)):
-        return original.__class__(new_children)  # type: ignore[call-arg]
+    if decomposition is StructureKind.OPAQUE:
+        return copy.deepcopy(original, memo=memo)
 
-    if isinstance(original, (dict, collections.abc.Mapping)):
-        return original.__class__(new_children)  # type: ignore[call-arg]
+    if decomposition is StructureKind.SEQUENCE_OR_SET:
+        return original.__class__(new_children)
 
-    return copy.deepcopy(original, memo=memo)
+    if decomposition is StructureKind.MAPPING:
+        return original.__class__(new_children)
+
+    raise ValueError(f"Unknown structural decomposition: {decomposition!r}")

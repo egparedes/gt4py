@@ -30,3 +30,11 @@ REBUTTAL_WALK_PAIRS=15 REBUTTAL_VALUE_PAIRS=15 \
 Outputs are `prototype_rebuttal/results/attempt1.json` (all samples and host facts) and
 `attempt1.txt` (console summary). The BFS candidate intentionally includes an iterative deque
 repair; its gains must be attributed to that independent algorithmic fix, not to the codec.
+
+## Attempt 2
+
+The rebuild contract now takes a static `StructureKind` tag already known by the consumer, avoiding
+a second type-classification pass and a value-constructor probe on IR paths. Consumers bind the
+existing dispatchers directly. The harness expands differential coverage and defaults to 15 pairs.
+Run it with the same module command; outputs use `attempt2.json` and `attempt2.txt`. The attempt is
+still partial because translator rebuild measures about 1.06x current main.

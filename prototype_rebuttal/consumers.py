@@ -23,8 +23,19 @@ from gt4py.next import named_collections as nc
 from gt4py.next.type_system import type_info, type_specifications as ts
 
 
+decompose_values = tree_codec.decompose_values
+decompose_items = tree_codec.decompose_items
+decompose_collection = tree_codec.decompose_collection
+rebuild = tree_codec.rebuild
+NODE_KIND = tree_codec.StructureKind.NODE
+SEQUENCE_KIND = tree_codec.StructureKind.SEQUENCE_OR_SET
+MAPPING_KIND = tree_codec.StructureKind.MAPPING
+COLLECTION_KIND = tree_codec.StructureKind.COLLECTION
+OPAQUE_KIND = tree_codec.StructureKind.OPAQUE
+
+
 def _item_children(item):
-    return tree_codec.decompose_items(item[1])
+    return decompose_items(item[1])
 
 
 def _pre_walk(root, children):
@@ -60,7 +71,7 @@ def _bfs_walk(root, children):
 
 
 def _pre_walk_values(root):
-    return _pre_walk(root, tree_codec.decompose_values)
+    return _pre_walk(root, decompose_values)
 
 
 def _pre_walk_items(root, *, __key__=None):
@@ -103,10 +114,11 @@ class CodecTranslator(eve.NodeTranslator):
         memo = kwargs.get("__memo__", None)
 
         if isinstance(node, concepts.Node):
+            decomposition = NODE_KIND
             visitor_names = self.__class__._node_visitor_cache_ or {}
             new_children = {
                 name: new_child
-                for name, child in tree_codec.decompose_items(node)
+                for name, child in decompose_items(node)
                 if (
                     new_child := child
                     if visitor_names.get(child.__class__) == "_visit_leaf"
@@ -117,21 +129,24 @@ class CodecTranslator(eve.NodeTranslator):
         elif isinstance(node, self.IMMUTABLE_LEAF_TYPES):
             return node
         elif isinstance(node, (list, set, collections.abc.Set, collections.abc.Sequence)):
+            decomposition = SEQUENCE_KIND
             new_children = (
                 new_child
-                for child in tree_codec.decompose_values(node)
+                for child in decompose_values(node)
                 if (new_child := self.visit(child, **kwargs)) is not NOTHING
             )
         elif isinstance(node, (dict, collections.abc.Mapping)):
+            decomposition = MAPPING_KIND
             new_children = {
                 name: new_child
-                for name, child in tree_codec.decompose_items(node)
+                for name, child in decompose_items(node)
                 if (new_child := self.visit(child, **kwargs)) is not NOTHING
             }
         else:
+            decomposition = OPAQUE_KIND
             new_children = ()
 
-        return tree_codec.rebuild(node, new_children, self, memo=memo)
+        return rebuild(node, decomposition, new_children, self, memo=memo)
 
 
 class _ValuePolicy:
@@ -165,7 +180,7 @@ def tree_map(
 
     policy = _ValuePolicy(result_collection_constructor)
     if fun:
-        constructor = tree_codec.rebuild
+        constructor = rebuild
 
         @functools.wraps(fun)
         def impl(*args):
@@ -180,10 +195,13 @@ def tree_map(
                 assert all(isinstance(arg, collection_type) for arg in non_path_args)
                 assert all(len(first_arg) == len(arg) for arg in non_path_args)
 
-                mapped = [impl(*arg) for arg in zip(*tree_codec.decompose_collection(args))]
+                mapped = [impl(*arg) for arg in zip(*decompose_collection(args))]
                 if unpack:
-                    return tuple(constructor(first_arg, elts, policy) for elts in zip(*mapped))
-                return constructor(first_arg, mapped, policy)
+                    return tuple(
+                        constructor(first_arg, COLLECTION_KIND, elts, policy)
+                        for elts in zip(*mapped)
+                    )
+                return constructor(first_arg, COLLECTION_KIND, mapped, policy)
 
             return fun(*args)
 

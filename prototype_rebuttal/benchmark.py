@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import collections
 import dataclasses
 import datetime
 import gc
@@ -200,12 +201,121 @@ def differential(programs, value_cases):
         )
         checks += 1
 
+    class AnyNode(eve.Node):
+        value: typing.Any
+        children: list[typing.Any]
+
+    class InitFalseNode(eve.Node):
+        visible: int
+        hidden: int = eve.field(default=3, init=False)
+
+    class Structural:
+        def __init__(self, children):
+            self.children = children
+
+        def iter_children_values(self):
+            return iter(self.children)
+
+        def iter_children_items(self):
+            return enumerate(self.children)
+
+    class AddCurrent(eve.NodeTranslator):
+        def visit_int(self, node, **kwargs):
+            return node + 1
+
+    class AddCodec(consumers.CodecTranslator):
+        def visit_int(self, node, **kwargs):
+            return node + 1
+
+    def translation_outcome(translator_type, value, **kwargs):
+        try:
+            translated = translator_type().visit(value, **kwargs)
+            return ("ok", type(translated), repr(translated))
+        except Exception as error:
+            return (type(error).__name__, str(error))
+
+    edge_values = [
+        [1],
+        (1,),
+        {1},
+        frozenset({1}),
+        {"key": 1},
+        collections.OrderedDict(key=1),
+        NT(1.0, (2.0, 3.0)),
+        collections.defaultdict(int, key=1),
+        InitFalseNode(visible=1),
+    ]
+    for value in edge_values:
+        assert translation_outcome(AddCurrent, value) == translation_outcome(AddCodec, value)
+        checks += 1
+
+    structural = Structural([1, Structural([2])])
+    assert list(consumers.pre_walk_values(structural)) == list(trees.pre_walk_values(structural))
+    current_structural = AddCurrent().visit(structural)
+    codec_structural = AddCodec().visit(structural)
+    assert current_structural.children[0] == codec_structural.children[0] == 1
+    assert current_structural.children[1].children == codec_structural.children[1].children == [2]
+    checks += 2
+
+    class KeepCurrent(eve.NodeTranslator):
+        PRESERVED_ANNEX_ATTRS = ("keep",)
+
+    class KeepCodec(consumers.CodecTranslator):
+        PRESERVED_ANNEX_ATTRS = ("keep",)
+
+    annexed = AnyNode(value=1, children=[])
+    annexed.annex.keep = object()
+    annexed.annex.drop = object()
+    current_annexed = KeepCurrent().visit(annexed)
+    codec_annexed = KeepCodec().visit(annexed)
+    assert codec_annexed.annex.keep is annexed.annex.keep
+    assert current_annexed.annex.keep is annexed.annex.keep
+    assert "drop" not in codec_annexed.annex.__dict__
+    assert "drop" not in current_annexed.annex.__dict__
+    checks += 1
+
+    @dataclasses.dataclass
+    class Opaque:
+        payload: list[int]
+
+    shared_mutable = Opaque(payload=[1])
+    shared_owner = AnyNode(value=shared_mutable, children=[shared_mutable])
+    current_shared = eve.NodeTranslator().visit(shared_owner)
+    codec_shared = consumers.CodecTranslator().visit(shared_owner)
+    assert current_shared.value is not current_shared.children[0]
+    assert codec_shared.value is not codec_shared.children[0]
+    current_shared_memo = eve.NodeTranslator().visit(shared_owner, __memo__={})
+    codec_shared_memo = consumers.CodecTranslator().visit(shared_owner, __memo__={})
+    assert current_shared_memo.value is current_shared_memo.children[0]
+    assert codec_shared_memo.value is codec_shared_memo.children[0]
+    checks += 2
+
+    shared_node = AnyNode(value=1, children=[])
+    node_pair = (shared_node, shared_node)
+    current_pair = eve.NodeTranslator().visit(node_pair)
+    codec_pair = consumers.CodecTranslator().visit(node_pair)
+    assert current_pair[0] is not current_pair[1]
+    assert codec_pair[0] is not codec_pair[1]
+    checks += 1
+
+    class DeleteCurrent(eve.NodeTranslator):
+        def visit_int(self, node, **kwargs):
+            return eve.NOTHING
+
+    class DeleteCodec(consumers.CodecTranslator):
+        def visit_int(self, node, **kwargs):
+            return eve.NOTHING
+
+    assert DeleteCurrent().visit((1, None, 2)) == DeleteCodec().visit((1, None, 2)) == (None,)
+    assert translation_outcome(DeleteCurrent, {1: 2}) == translation_outcome(DeleteCodec, {1: 2})
+    checks += 2
+
     return checks
 
 
 def main():
-    repeats_walk = int(os.environ.get("REBUTTAL_WALK_PAIRS", "7"))
-    repeats_value = int(os.environ.get("REBUTTAL_VALUE_PAIRS", "7"))
+    repeats_walk = int(os.environ.get("REBUTTAL_WALK_PAIRS", "15"))
+    repeats_value = int(os.environ.get("REBUTTAL_VALUE_PAIRS", "15"))
     programs = [("small_gtir", workloads.small_gtir()), ("real_gtir", workloads.real_gtir())]
     outer = Outer(Inner(1.0, 2.0), (3.0, Inner(4.0, 5.0)), 6.0)
     value_cases = {
@@ -216,7 +326,7 @@ def main():
     }
     started = datetime.datetime.now(datetime.UTC).isoformat()
     result = {
-        "attempt": 1,
+        "attempt": 2,
         "python": sys.version,
         "platform": platform.platform(),
         "processor": platform.processor(),
@@ -303,7 +413,7 @@ def main():
 
     result["loadavg_end"] = os.getloadavg()
     result["finished_utc"] = datetime.datetime.now(datetime.UTC).isoformat()
-    output = Path(__file__).parent / "results" / "attempt1.json"
+    output = Path(__file__).parent / "results" / "attempt2.json"
     output.write_text(json.dumps(result, indent=2) + "\n")
     print(f"Differential checks: {result['differential_checks']} passed")
     print(f"Host load: {result['loadavg_start']} -> {result['loadavg_end']}")
