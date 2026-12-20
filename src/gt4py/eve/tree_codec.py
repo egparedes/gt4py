@@ -8,147 +8,28 @@
 
 """Thin, original-aware structural primitives for tree consumers.
 
-One-level decomposition reuses Eve's existing singledispatchers. A correctness-preserving
-exact-type memo can be placed in front of those dispatchers without introducing a second registry
-or changing MRO/ABC behavior. One-level rebuild uses static, original-aware recipe callables. A
-consumer that already knows its structural branch invokes the corresponding recipe directly;
-`rebuild` offers the same common signature without any per-occurrence metadata allocation.
+One-level decomposition uses Eve's existing singledispatchers directly. This preserves standard
+registration and revalidation behavior without a second registry, snapshot or memoization policy.
+One-level rebuild uses static, original-aware recipe callables. `rebuild` is the generic interface;
+specialized consumers derive their efficient code from the same checked recipes.
 """
 
 from __future__ import annotations
 
-import abc
-import contextlib
-import contextvars
 import copy
-import functools
-import operator
-import types
-import weakref
-from collections.abc import Callable, Iterator
-from typing import Any, Protocol, Union, get_args, get_origin
+from collections.abc import Callable
+from typing import Any, Protocol
 
 from . import concepts, trees
 from .type_definitions import NOTHING
 
 
-def memoize_dispatch(
-    sd: Callable[..., Any], *, protocol_method: str | None = None
-) -> Callable[[Any], Any]:
-    """Memoize an existing singledispatch function while preserving its complete contract.
-
-    This is the corrected committee wrapper: dispatch fills through `sd.dispatch`, late virtual-ABC
-    registrations invalidate via the cache token, direct registrations clear the memo, and weak
-    class references prevent dynamic classes or reused class IDs from becoming stale entries.
-    """
-    memo: dict[int, Callable[..., Any]] = {}
-    refs: dict[int, weakref.ref] = {}
-    methodcallers: dict[int, Callable[[Any], Any]] = {}
-    registry_contents = [dict(sd.registry)]  # type: ignore[attr-defined]
-    in_scope = contextvars.ContextVar(f"tree_registry_{id(sd)}_active", default=False)
-    default_implementation = sd.dispatch(object)  # type: ignore[attr-defined]
-    token = [abc.get_cache_token()]
-
-    def clear() -> None:
-        memo.clear()
-        refs.clear()
-        methodcallers.clear()
-        registry_contents[0] = dict(sd.registry)  # type: ignore[attr-defined]
-
-    original_register = sd.register  # type: ignore[attr-defined]
-
-    def is_valid_dispatch_target(cls: Any) -> bool:
-        if isinstance(cls, type):
-            return True
-        return get_origin(cls) in {Union, types.UnionType} and all(
-            isinstance(arg, type) for arg in get_args(cls)
-        )
-
-    @functools.wraps(original_register)
-    def register(cls: Any, func: Any = None) -> Any:
-        result = original_register(cls, func)
-        if func is None and is_valid_dispatch_target(cls):
-            # Stdlib returns a decorator here, including union forms. Invalidate after the
-            # decorated function has actually been registered, not just before returning it.
-            def decorator(f: Any, _inner: Any = result) -> Any:
-                out = _inner(f)
-                clear()
-                return out
-
-            return decorator
-        # Positional and annotation-only registrations have already completed.
-        clear()
-        return result
-
-    sd.register = register  # type: ignore[attr-defined]
-
-    @contextlib.contextmanager
-    def scoped() -> Iterator[None]:
-        """Validate one operation boundary, then reuse that stable registry snapshot."""
-        current = abc.get_cache_token()
-        if current != token[0]:
-            clear()
-            token[0] = current
-        if sd.registry != registry_contents[0]:  # type: ignore[attr-defined]
-            clear()
-        scope_token = in_scope.set(True)
-        try:
-            yield
-        finally:
-            in_scope.reset(scope_token)
-
-    def lookup(node: Any) -> Any:
-        cls = node.__class__
-        if not in_scope.get():
-            current = abc.get_cache_token()
-            if current != token[0]:
-                clear()
-                token[0] = current
-            if sd.registry != registry_contents[0]:  # type: ignore[attr-defined]
-                # Outside a traversal, every lookup checks for pre-captured alias changes.
-                clear()
-        key = id(cls)
-        if (
-            protocol_method is not None
-            and (call_protocol := methodcallers.get(key)) is not None
-            and hasattr(node, protocol_method)
-        ):
-            # sd.dispatch selected the ordinary object protocol at fill time; this cached C-level
-            # caller avoids repeating the default wrapper's extra Python function/hasattr work.
-            return call_protocol(node)
-        implementation = memo.get(key)
-        if implementation is None:
-            implementation = sd.dispatch(cls)  # type: ignore[attr-defined]
-            memo[key] = implementation
-            if (
-                implementation is default_implementation
-                and protocol_method is not None
-                and callable(getattr(node, protocol_method, None))
-            ):
-                methodcallers[key] = operator.methodcaller(protocol_method)
-
-            def on_class_collected(_reference: weakref.ref, key: int = key) -> None:
-                memo.pop(key, None)
-                refs.pop(key, None)
-                methodcallers.pop(key, None)
-
-            refs[key] = weakref.ref(cls, on_class_collected)
-        return implementation(node)
-
-    lookup.register = register  # type: ignore[attr-defined]
-    lookup.dispatch = sd.dispatch  # type: ignore[attr-defined]
-    lookup.registry = sd.registry  # type: ignore[attr-defined]
-    lookup.clear = clear  # type: ignore[attr-defined]
-    lookup.memo = memo  # type: ignore[attr-defined]
-    lookup.scoped = scoped  # type: ignore[attr-defined]
-    return lookup
-
-
-# Raw singledispatchers remain available to build a main+memo comparison and to test equivalence.
+# Expose both the raw dispatchers (useful to reference baseline behavior) and aliases used by hot
+# paths. These are the same callable objects: no memoization or wrapper is inserted between them.
 raw_decompose_values = trees.iter_children_values
 raw_decompose_items = trees.iter_children_items
-decompose_values = memoize_dispatch(raw_decompose_values, protocol_method="iter_children_values")
-decompose_items = memoize_dispatch(raw_decompose_items, protocol_method="iter_children_items")
+decompose_values = raw_decompose_values
+decompose_items = raw_decompose_items
 decompose_collection = iter
 
 

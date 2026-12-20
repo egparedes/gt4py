@@ -74,7 +74,31 @@ contract corpus with:
 ```bash
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. uv run pytest -p prototype_rebuttal.swap_plugin -q \
   tests/eve_tests/unit_tests/test_tree_contracts.py \
-  tests/next_tests/unit_tests/test_tree_contracts_next.py
+  tests/next_tests/unit_tests/test_tree_contracts_next.py \
+  tests/eve_tests/unit_tests/test_trees.py \
+  tests/eve_tests/unit_tests/test_visitors.py \
+  tests/eve_tests/unit_tests/test_concepts.py
 ```
 
-Only known BFS golden changes should differ; no keyword shim is required.
+Only known BFS golden changes should differ; no keyword shim is required. The first two files
+collect 324 contract tests (319 pass, 5 expected BFS golden failures); the other three add 99
+tree/visitor/concept tests, yielding 418 passes with those same 5 failures.
+
+## Attempt 5
+
+The custom memoized dispatcher and the `ContextVar` registry scopes are removed. Raw existing
+singledispatchers are used directly, so registration and revalidation behavior is stdlib's; no
+new mid-iteration limitation or candidate-owned scope state exists. `CodecTranslator` inherits
+`NodeTranslator` without overriding `visit`, restoring the complete cooperative MRO, including
+`(CodecTranslator, VisitorWithSymbolTableTrait)` and other trait orders.
+
+Run the pooled rebuild and tiny-tree sweeps with:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 uv run python -m prototype_rebuttal.pooled_rebuild
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 uv run python -m prototype_rebuttal.tiny
+```
+
+The pooled run uses six fresh processes × 20 ABBA pairs for each identity/deletion cell. Tiny walks
+and rebuilds use 60 interleaved pairs at 1–64 leaves. Full raw results are under
+`prototype_rebuttal/results/attempt5*.json`.

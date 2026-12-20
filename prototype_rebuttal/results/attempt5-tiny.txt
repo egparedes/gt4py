@@ -1,0 +1,29 @@
+leaves= 1 nodes=  4 pre-values         mean-ratio 1.006
+leaves= 1 nodes=  4 pre-items          mean-ratio 1.006
+leaves= 1 nodes=  4 post-items         mean-ratio 0.990
+leaves= 1 nodes=  4 identity-rebuild   mean-ratio 1.006
+leaves= 2 nodes= 16 pre-values         mean-ratio 1.006
+leaves= 2 nodes= 16 pre-items          mean-ratio 1.008
+leaves= 2 nodes= 16 post-items         mean-ratio 0.999
+leaves= 2 nodes= 16 identity-rebuild   mean-ratio 1.005
+leaves= 4 nodes= 40 pre-values         mean-ratio 0.997
+leaves= 4 nodes= 40 pre-items          mean-ratio 1.002
+leaves= 4 nodes= 40 post-items         mean-ratio 1.006
+leaves= 4 nodes= 40 identity-rebuild   mean-ratio 0.995
+leaves= 8 nodes= 88 pre-values         mean-ratio 1.012
+leaves= 8 nodes= 88 pre-items          mean-ratio 1.002
+leaves= 8 nodes= 88 post-items         mean-ratio 0.995
+leaves= 8 nodes= 88 identity-rebuild   mean-ratio 0.992
+leaves=16 nodes=184 pre-values         mean-ratio 0.998
+leaves=16 nodes=184 pre-items          mean-ratio 1.004
+leaves=16 nodes=184 post-items         mean-ratio 1.002
+leaves=16 nodes=184 identity-rebuild   mean-ratio 1.000
+leaves=32 nodes=376 pre-values         mean-ratio 1.000
+leaves=32 nodes=376 pre-items          mean-ratio 0.998
+leaves=32 nodes=376 post-items         mean-ratio 0.997
+leaves=32 nodes=376 identity-rebuild   mean-ratio 0.999
+leaves=64 nodes=760 pre-values         mean-ratio 1.010
+leaves=64 nodes=760 pre-items          mean-ratio 1.000
+leaves=64 nodes=760 post-items         mean-ratio 0.989
+leaves=64 nodes=760 identity-rebuild   mean-ratio 0.992
+/home/enriqueg/.paseo/worktrees/1lhtrnps/tu-kimi-author-rebuttal/prototype_rebuttal/results/attempt5-tiny.json

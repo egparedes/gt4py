@@ -1,0 +1,46 @@
+[36m[Tach][0m 423 tests in 25 files unaffected by changes ([33m~2.9s could be saved[0m). Skip with: [1mpytest --tach[0m
+[36m[Tach][0m [2mTo disable: pytest -p no:tach (https://docs.gauge.sh/usage/commands#using-the-pytest-plugin-directly)[0m
+..FF........F........................................................... [ 17%]
+........................................................................ [ 34%]
+........................................................................ [ 51%]
+...........................FF........................................... [ 68%]
+........................................................................ [ 85%]
+...............................................................          [100%]
+=================================== FAILURES ===================================
+_________________ test_frozen_contract[limits-chain/bfs_items] _________________
+tests/eve_tests/unit_tests/test_tree_contracts.py:59: in test_frozen_contract
+    assert recorded(section)[key] == _GOLDEN[section][key]
+E   AssertionError: assert 5001 == {'raises': 'RecursionError'}
+________________ test_frozen_contract[limits-chain/bfs_values] _________________
+tests/eve_tests/unit_tests/test_tree_contracts.py:59: in test_frozen_contract
+    assert recorded(section)[key] == _GOLDEN[section][key]
+E   AssertionError: assert 5001 == {'raises': 'RecursionError'}
+________________ test_frozen_contract[limits-fan2000/bfs_items] ________________
+tests/eve_tests/unit_tests/test_tree_contracts.py:59: in test_frozen_contract
+    assert recorded(section)[key] == _GOLDEN[section][key]
+E   AssertionError: assert 2002 == {'raises': 'RecursionError'}
+_______ test_current_bfs_items_is_recursive_and_overflows_on_wide_nodes ________
+tests/eve_tests/unit_tests/test_tree_contracts.py:118: in test_current_bfs_items_is_recursive_and_overflows_on_wide_nodes
+    with pytest.raises(RecursionError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE <class 'RecursionError'>
+__________________ test_current_deep_chain_walks_and_visitors __________________
+tests/eve_tests/unit_tests/test_tree_contracts.py:133: in test_current_deep_chain_walks_and_visitors
+    with pytest.raises(RecursionError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE <class 'RecursionError'>
+========================= Tach Impact Analysis Warning =========================
+[Tach] WARNING: 5 test(s) failed that would be skipped by impact analysis!
+[Tach] These failures would be missed when using --tach:
+[Tach]   - tests/eve_tests/unit_tests/test_tree_contracts.py::test_frozen_contract[limits-chain/bfs_items]
+[Tach]   - tests/eve_tests/unit_tests/test_tree_contracts.py::test_frozen_contract[limits-chain/bfs_values]
+[Tach]   - tests/eve_tests/unit_tests/test_tree_contracts.py::test_frozen_contract[limits-fan2000/bfs_items]
+[Tach]   - tests/eve_tests/unit_tests/test_tree_contracts.py::test_current_bfs_items_is_recursive_and_overflows_on_wide_nodes
+[Tach]   - tests/eve_tests/unit_tests/test_tree_contracts.py::test_current_deep_chain_walks_and_visitors
+=========================== short test summary info ============================
+FAILED tests/eve_tests/unit_tests/test_tree_contracts.py::test_frozen_contract[limits-chain/bfs_items]
+FAILED tests/eve_tests/unit_tests/test_tree_contracts.py::test_frozen_contract[limits-chain/bfs_values]
+FAILED tests/eve_tests/unit_tests/test_tree_contracts.py::test_frozen_contract[limits-fan2000/bfs_items]
+FAILED tests/eve_tests/unit_tests/test_tree_contracts.py::test_current_bfs_items_is_recursive_and_overflows_on_wide_nodes
+FAILED tests/eve_tests/unit_tests/test_tree_contracts.py::test_current_deep_chain_walks_and_visitors
+5 failed, 418 passed in 3.44s

@@ -10,12 +10,9 @@
 
 from __future__ import annotations
 
-import abc
 import collections
-import collections.abc
 import dataclasses
 import datetime
-import functools
 import gc
 import json
 import os
@@ -27,7 +24,7 @@ import typing
 from pathlib import Path
 
 from gt4py import eve
-from gt4py.eve import tree_codec, trees
+from gt4py.eve import traits, tree_codec, trees
 
 # Keep imports consistent with the public GT4Py package used by the workload module.
 from gt4py.next import utils
@@ -86,6 +83,20 @@ class Flat:
         return enumerate(self.children)
 
 
+class Sym(eve.Node, eve.SymbolTableTrait):
+    ident: str
+
+
+class Ref(eve.Node):
+    name: str
+
+
+class Scope(eve.Node, eve.SymbolTableTrait):
+    syms: list[Sym]
+    refs: list[Ref]
+    loc: typing.Any = None
+
+
 def tuple_type(width, depth):
     scalar = ts.ScalarType(kind=ts.ScalarKind.FLOAT64)
     if depth == 0:
@@ -94,120 +105,43 @@ def tuple_type(width, depth):
 
 
 def dispatch_contract_checks():
+    assert (
+        tree_codec.decompose_values is tree_codec.raw_decompose_values is trees.iter_children_values
+    )
+    assert tree_codec.decompose_items is tree_codec.raw_decompose_items is trees.iter_children_items
+    assert tree_codec.decompose_collection is iter
+    return 3
+
+
+def trait_checks():
+    source = Scope(syms=[Sym(ident="a")], refs=[Ref(name="a")], loc="source")
     checks = 0
+    for base in (eve.NodeTranslator, consumers.CodecTranslator):
+        for trait_first in (False, True):
+            bases = (
+                (traits.VisitorWithSymbolTableTrait, base)
+                if trait_first
+                else (base, traits.VisitorWithSymbolTableTrait)
+            )
 
-    @functools.singledispatch
-    def fallback(node):
-        return ()
+            seen_tables = []
 
-    wrapped = tree_codec.memoize_dispatch(fallback)
+            class Visitor(*bases):
+                def visit_Ref(self, node, *, symtable, seen_tables=seen_tables, **kwargs):
+                    seen_tables.append(symtable)
+                    return node
 
-    class Direct:
-        pass
+            result = Visitor().visit(source)
+            assert [ref.name for ref in result.refs] == ["a"]
+            assert len(seen_tables) == 1
+            checks += 1
 
-    direct = Direct()
-    assert wrapped(direct) == ()
-    wrapped.register(Direct)(lambda node: (node,))
-    assert wrapped(direct)[0] is direct
-    checks += 2
+        class PreserveLocation(base, traits.PreserveLocationVisitor):
+            pass
 
-    class Decorated:
-        pass
-
-    decorated = Decorated()
-
-    @wrapped.register(Decorated)
-    def visit_decorated(node):
-        return (node,)
-
-    assert wrapped(decorated)[0] is decorated
-    checks += 1
-
-    dynamic_type = type("DynamicLeaf", (), {})
-    dynamic = dynamic_type()
-    key = id(dynamic_type)
-    assert wrapped(dynamic) == ()
-    del dynamic_type, dynamic
-    gc.collect()
-    assert key not in wrapped.memo
-    checks += 1
-
-    class VirtualBase(abc.ABC):  # noqa: B024  # Test-only registration token owner.
-        pass
-
-    @functools.singledispatch
-    def virtual_fallback(node):
-        return "default"
-
-    @virtual_fallback.register(VirtualBase)
-    def visit_virtual(node):
-        return "virtual"
-
-    virtual = tree_codec.memoize_dispatch(virtual_fallback)
-
-    class VirtualChild:
-        pass
-
-    child = VirtualChild()
-    assert virtual(child) == "default"
-    VirtualBase.register(VirtualChild)
-    assert virtual(child) == "virtual"
-    checks += 2
-
-    @functools.singledispatch
-    def union_fallback(node):
-        return "default"
-
-    union_dispatch = tree_codec.memoize_dispatch(union_fallback)
-
-    class UnionA:
-        pass
-
-    class UnionB:
-        pass
-
-    union_a, union_b = UnionA(), UnionB()
-    assert union_dispatch(union_a) == union_dispatch(union_b) == "default"
-
-    @union_dispatch.register(UnionA | UnionB)
-    def visit_union(node):
-        return "union"
-
-    assert union_dispatch(union_a) == union_dispatch(union_b) == "union"
-    checks += 2
-
-    @functools.singledispatch
-    def alias_fallback(node):
-        return "default"
-
-    original_alias = alias_fallback.register
-    alias_dispatch = tree_codec.memoize_dispatch(alias_fallback)
-
-    class AliasType:
-        pass
-
-    aliased = AliasType()
-    assert alias_dispatch(aliased) == "default"
-    original_alias(AliasType)(lambda node: "alias")
-    assert alias_dispatch(aliased) == "alias"
-    original_alias(AliasType)(lambda node: "replacement")
-    assert alias_dispatch(aliased) == "replacement"
-    checks += 3
-
-    @functools.singledispatch
-    def sequence_fallback(node):
-        return "default"
-
-    @sequence_fallback.register(collections.abc.Sequence)
-    def sequence_alias(node):
-        return "old"
-
-    original_sequence_alias = sequence_fallback.register
-    sequence_dispatch = tree_codec.memoize_dispatch(sequence_fallback)
-    assert sequence_dispatch([1]) == "old"
-    original_sequence_alias(collections.abc.Sequence)(lambda node: "new")
-    assert sequence_dispatch([1]) == "new"
-    checks += 2
+        relocated = PreserveLocation().visit(source)
+        assert relocated.loc == "source"
+        checks += 1
     return checks
 
 
@@ -592,7 +526,7 @@ def main():
     }
     started = datetime.datetime.now(datetime.UTC).isoformat()
     result = {
-        "attempt": 4,
+        "attempt": 5,
         "python": sys.version,
         "platform": platform.platform(),
         "processor": platform.processor(),
@@ -601,7 +535,9 @@ def main():
         "workload_items": {
             name: len(list(trees.pre_walk_values(program))) for name, program in programs
         },
-        "differential_checks": differential(programs, value_cases) + dispatch_contract_checks(),
+        "differential_checks": (
+            differential(programs, value_cases) + dispatch_contract_checks() + trait_checks()
+        ),
         "results": {},
     }
 
@@ -777,7 +713,7 @@ def main():
 
     result["loadavg_end"] = os.getloadavg()
     result["finished_utc"] = datetime.datetime.now(datetime.UTC).isoformat()
-    output = Path(__file__).parent / "results" / "attempt4.json"
+    output = Path(__file__).parent / "results" / "attempt5.json"
     output.write_text(json.dumps(result, indent=2) + "\n")
     print(f"Differential checks: {result['differential_checks']} passed")
     print(f"Host load: {result['loadavg_start']} -> {result['loadavg_end']}")

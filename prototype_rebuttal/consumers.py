@@ -12,8 +12,6 @@ from __future__ import annotations
 
 import collections
 import collections.abc
-import contextlib
-import contextvars
 import copy
 import functools
 from collections.abc import Callable
@@ -36,55 +34,52 @@ def _item_children(item):
     return decompose_items(item[1])
 
 
-def _pre_walk(node, children, *, scope=None):
-    with scope or contextlib.nullcontext():
-        yield node
-        stack = [iter(children(node))]
-        while stack:
-            for item in stack[-1]:
-                yield item
-                stack.append(iter(children(item)))
-                break
-            else:
-                stack.pop()
-
-
-def _post_walk(node, children, *, scope=None):
-    with scope or contextlib.nullcontext():
-        stack = [(node, iter(children(node)))]
-        while stack:
-            item, item_children = stack[-1]
-            for child in item_children:
-                stack.append((child, iter(children(child))))
-                break
-            else:
-                stack.pop()
-                yield item
-
-
-def _bfs_walk(node, children, *, scope=None):
-    with scope or contextlib.nullcontext():
-        yield node
-        pending = children(node)
-        if not pending:
-            return
-        queue = collections.deque(pending)
-        while queue:
-            item = queue.popleft()
+def _pre_walk(node, children):
+    yield node
+    stack = [iter(children(node))]
+    while stack:
+        for item in stack[-1]:
             yield item
-            queue.extend(children(item))
+            stack.append(iter(children(item)))
+            break
+        else:
+            stack.pop()
+
+
+def _post_walk(node, children):
+    stack = [(node, iter(children(node)))]
+    while stack:
+        item, item_children = stack[-1]
+        for child in item_children:
+            stack.append((child, iter(children(child))))
+            break
+        else:
+            stack.pop()
+            yield item
+
+
+def _bfs_walk(node, children):
+    yield node
+    pending = children(node)
+    if not pending:
+        return
+    queue = collections.deque(pending)
+    while queue:
+        item = queue.popleft()
+        yield item
+        queue.extend(children(item))
 
 
 def _pre_walk_values(node):
-    return _pre_walk(node, decompose_values, scope=decompose_values.scoped())
+    return _pre_walk(node, decompose_values)
 
 
 def _pre_walk_items(node, *, __key__=None):
-    return _pre_walk((__key__, node), _item_children, scope=decompose_items.scoped())
+    return _pre_walk((__key__, node), _item_children)
 
 
 def _post_walk_items(node, *, __key__=None):
-    return _post_walk((__key__, node), _item_children, scope=decompose_items.scoped())
+    return _post_walk((__key__, node), _item_children)
 
 
 def _own_children_values(node):
@@ -97,7 +92,7 @@ def _post_walk_values(node):
 
 
 def _bfs_walk_items(node, *, __key__=None):
-    return _bfs_walk((__key__, node), _item_children, scope=decompose_items.scoped())
+    return _bfs_walk((__key__, node), _item_children)
 
 
 def _bfs_walk_values(node):
@@ -123,8 +118,7 @@ bfs_walk_values = eve_utils.as_xiter(_bfs_walk_values)
 
 
 def _accelerated_pre_walk_values(node):
-    with decompose_values.scoped():
-        yield from trees._pre_walk(node, decompose_values)
+    return trees._pre_walk(node, decompose_values)
 
 
 def _accelerated_item_children(item):
@@ -132,26 +126,23 @@ def _accelerated_item_children(item):
 
 
 def _accelerated_pre_walk_items(node, *, __key__=None):
-    with decompose_items.scoped():
-        yield from trees._pre_walk((__key__, node), _accelerated_item_children)
+    return trees._pre_walk((__key__, node), _accelerated_item_children)
 
 
 def _accelerated_post_walk_items(node, *, __key__=None):
-    with decompose_items.scoped():
-        yield from trees._post_walk((__key__, node), _accelerated_item_children)
+    return trees._post_walk((__key__, node), _accelerated_item_children)
 
 
-def _accelerated_main_bfs_walk(node, children, *, scope=None):
-    with scope or contextlib.nullcontext():
-        yield node
-        pending = children(node)
-        if not pending:
-            return
-        queue = collections.deque(pending)
-        while queue:
-            item = queue.popleft()
-            yield item
-            queue.extend(children(item))
+def _accelerated_main_bfs_walk(node, children):
+    yield node
+    pending = children(node)
+    if not pending:
+        return
+    queue = collections.deque(pending)
+    while queue:
+        item = queue.popleft()
+        yield item
+        queue.extend(children(item))
 
 
 def _accelerated_own_children_values(node):
@@ -160,9 +151,7 @@ def _accelerated_own_children_values(node):
 
 
 def _accelerated_bfs_walk_items(node, *, __key__=None):
-    return _accelerated_main_bfs_walk(
-        (__key__, node), _accelerated_item_children, scope=decompose_items.scoped()
-    )
+    return _accelerated_main_bfs_walk((__key__, node), _accelerated_item_children)
 
 
 def _accelerated_bfs_walk_values(node):
@@ -186,39 +175,13 @@ accelerated_bfs_walk_items = eve_utils.as_xiter(_accelerated_bfs_walk_items)
 accelerated_bfs_walk_values = eve_utils.as_xiter(_accelerated_bfs_walk_values)
 
 
-_TRANSLATION_SCOPE = contextvars.ContextVar("rebuttal_translation_scope", default=False)
-
-
-class _ScopedVisit(eve.NodeVisitor):
-    """Use one registry snapshot per outer visitor call, including trait-wrapped visits."""
-
-    def visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
-        if _TRANSLATION_SCOPE.get():
-            new_node = eve.NodeVisitor.visit(self, node, **kwargs)
-        else:
-            with decompose_values.scoped(), decompose_items.scoped():
-                token = _TRANSLATION_SCOPE.set(True)
-                try:
-                    new_node = eve.NodeVisitor.visit(self, node, **kwargs)
-                finally:
-                    _TRANSLATION_SCOPE.reset(token)
-        if (
-            isinstance(node, concepts.Node)
-            and isinstance(new_node, concepts.Node)
-            and self.PRESERVED_ANNEX_ATTRS
-            and getattr(node, "__node_annex__", None)
-        ):
-            self._preserve_annex(node, new_node)
-        return new_node
-
-
-class CodecTranslator(_ScopedVisit, eve.NodeTranslator):
+class CodecTranslator(eve.NodeTranslator):
     """Visitor façade specialized once from the shared decomposition/rebuild recipes."""
 
     generic_visit = tree_codec.make_translator_generic_visit()
 
 
-class MainAcceleratedTranslator(_ScopedVisit, eve.NodeTranslator):
+class MainAcceleratedTranslator(eve.NodeTranslator):
     """Main-derived translator with the same child lookup and exact main annex behavior."""
 
     def generic_visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
