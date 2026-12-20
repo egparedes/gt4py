@@ -1,0 +1,324 @@
+# GT4Py - GridTools Framework
+#
+# Copyright (c) 2014-2024, ETH Zurich
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
+"""Attempt-1 differential checks and paired interleaved timings."""
+
+from __future__ import annotations
+
+import dataclasses
+import datetime
+import gc
+import json
+import os
+import platform
+import statistics
+import sys
+import time
+import typing
+from pathlib import Path
+
+from gt4py import eve
+from gt4py.eve import trees
+
+# Keep imports consistent with the public GT4Py package used by the workload module.
+from gt4py.next import utils
+from gt4py.next.named_collections import tree_map_named_collection
+from gt4py.next.type_system import type_info, type_specifications as ts
+
+from . import consumers, workloads
+
+
+def increment(value):
+    return value + 1
+
+
+def identity(value):
+    return value
+
+
+def walk_signature(iterable, *, items):
+    if items:
+        return [(key, type(value).__name__, id(value)) for key, value in iterable]
+    return [(type(value).__name__, id(value)) for value in iterable]
+
+
+@dataclasses.dataclass
+class Inner:
+    a: float
+    b: float
+
+
+@dataclasses.dataclass
+class Outer:
+    x: Inner
+    y: tuple[float, Inner]
+    z: float
+
+
+class NT(typing.NamedTuple):
+    a: float
+    b: tuple[float, float]
+
+
+class Flat:
+    """Committee-style wide tree whose values and items walks both do real work."""
+
+    def __init__(self, size):
+        self.children = list(range(size))
+
+    def iter_children_values(self):
+        return iter(self.children)
+
+    def iter_children_items(self):
+        return enumerate(self.children)
+
+
+def tuple_type(width, depth):
+    scalar = ts.ScalarType(kind=ts.ScalarKind.FLOAT64)
+    if depth == 0:
+        return scalar
+    return ts.TupleType(types=[tuple_type(width, depth - 1) for _ in range(width)])
+
+
+def paired(operation, current, candidate, repeats):
+    current()
+    candidate()
+    current_samples = []
+    candidate_samples = []
+    ratios = []
+    differences = []
+    for pair in range(repeats):
+        callbacks = (("current", current), ("candidate", candidate))
+        if pair % 2:
+            callbacks = tuple(reversed(callbacks))
+        elapsed = {}
+        for name, callback in callbacks:
+            gc.collect()
+            start = time.perf_counter_ns()
+            callback()
+            elapsed[name] = time.perf_counter_ns() - start
+        current_ns = elapsed["current"]
+        candidate_ns = elapsed["candidate"]
+        current_samples.append(current_ns)
+        candidate_samples.append(candidate_ns)
+        ratios.append(candidate_ns / current_ns)
+        differences.append(candidate_ns - current_ns)
+
+    def pack(samples):
+        return {
+            "median_ms": statistics.median(samples) / 1e6,
+            "min_ms": min(samples) / 1e6,
+            "max_ms": max(samples) / 1e6,
+            "samples_ms": [sample / 1e6 for sample in samples],
+        }
+
+    return {
+        "operation": operation,
+        "pairs": repeats,
+        "current": pack(current_samples),
+        "candidate": pack(candidate_samples),
+        "paired_ratio_median": statistics.median(ratios),
+        "paired_ratio_min": min(ratios),
+        "paired_ratio_max": max(ratios),
+        "paired_difference_median_ms": statistics.median(differences) / 1e6,
+        "candidate_faster_pairs": sum(ratio < 1 for ratio in ratios),
+    }
+
+
+def differential(programs, value_cases):
+    checks = 0
+    for program in programs:
+        for name, current, candidate in (
+            ("pre-values", trees.pre_walk_values, consumers.pre_walk_values),
+            ("pre-items", trees.pre_walk_items, consumers.pre_walk_items),
+            ("post-items", trees.post_walk_items, consumers.post_walk_items),
+            ("post-values-legacy", trees.post_walk_values, consumers.post_walk_values),
+        ):
+            items = "items" in name
+            assert walk_signature(current(program), items=items) == walk_signature(
+                candidate(program), items=items
+            ), name
+            checks += 1
+
+        rebuilt = eve.NodeTranslator().visit(program)
+        codec_rebuilt = consumers.CodecTranslator().visit(program)
+        assert rebuilt == codec_rebuilt == program
+        checks += 1
+
+        class DeleteCurrent(eve.NodeTranslator):
+            def visit_Literal(self, node):
+                return eve.NOTHING
+
+        class DeleteCodec(consumers.CodecTranslator):
+            def visit_Literal(self, node):
+                return eve.NOTHING
+
+        deleted_current = DeleteCurrent().visit(program)
+        deleted_codec = DeleteCodec().visit(program)
+        assert deleted_current == deleted_codec
+        assert len(list(trees.pre_walk_values(deleted_codec))) < len(
+            list(trees.pre_walk_values(program))
+        )
+        checks += 1
+
+    for _, value in value_cases["bfs"]:
+        assert walk_signature(trees.bfs_walk_items(value), items=True) == walk_signature(
+            consumers.bfs_walk_items(value), items=True
+        )
+        assert walk_signature(trees.bfs_walk_values(value), items=False) == walk_signature(
+            consumers.bfs_walk_values(value), items=False
+        )
+        checks += 2
+
+    inc = increment
+    for _, value in value_cases["map"]:
+        assert consumers.tree_map(inc)(value) == utils.tree_map(inc)(value)
+        checks += 1
+        assert consumers.tree_map(lambda x, path: (x, path), with_path_arg=True)(
+            value
+        ) == utils.tree_map(lambda x, path: (x, path), with_path_arg=True)(value)
+        checks += 1
+        assert consumers.tree_map(lambda x: (x, x), unpack=True)(value) == utils.tree_map(
+            lambda x: (x, x), unpack=True
+        )(value)
+        checks += 1
+
+    for _, value in value_cases["type_map"]:
+        assert consumers.tree_map_type(lambda x: x)(value) == type_info.tree_map_type(lambda x: x)(
+            value
+        )
+        checks += 1
+
+    for _, value in value_cases["named_map"]:
+        assert consumers.tree_map_named_collection(inc)(value) == tree_map_named_collection(inc)(
+            value
+        )
+        checks += 1
+
+    return checks
+
+
+def main():
+    repeats_walk = int(os.environ.get("REBUTTAL_WALK_PAIRS", "7"))
+    repeats_value = int(os.environ.get("REBUTTAL_VALUE_PAIRS", "7"))
+    programs = [("small_gtir", workloads.small_gtir()), ("real_gtir", workloads.real_gtir())]
+    outer = Outer(Inner(1.0, 2.0), (3.0, Inner(4.0, 5.0)), 6.0)
+    value_cases = {
+        "map": [("three", ((1.0, 2.0), 3.0)), ("depth4", workloads.nested_tuple(3, 4))],
+        "type_map": [("type22", tuple_type(2, 2)), ("type34", tuple_type(3, 4))],
+        "named_map": [("dataclass", outer), ("namedtuple", NT(1.0, (2.0, 3.0)))],
+        "bfs": [("bfs250", Flat(250)), ("bfs900", Flat(900))],
+    }
+    started = datetime.datetime.now(datetime.UTC).isoformat()
+    result = {
+        "attempt": 1,
+        "python": sys.version,
+        "platform": platform.platform(),
+        "processor": platform.processor(),
+        "started_utc": started,
+        "loadavg_start": os.getloadavg(),
+        "workload_items": {
+            name: len(list(trees.pre_walk_values(program))) for name, program in programs
+        },
+        "differential_checks": differential(programs, value_cases),
+        "results": {},
+    }
+
+    for program_name, program in programs:
+        rows = []
+        for name, current, candidate in (
+            ("pre-values", trees.pre_walk_values, consumers.pre_walk_values),
+            ("pre-items", trees.pre_walk_items, consumers.pre_walk_items),
+            ("post-items", trees.post_walk_items, consumers.post_walk_items),
+            ("post-values-legacy", trees.post_walk_values, consumers.post_walk_values),
+        ):
+            rows.append(
+                paired(
+                    name,
+                    lambda current=current, program=program: list(current(program)),
+                    lambda candidate=candidate, program=program: list(candidate(program)),
+                    repeats_walk,
+                )
+            )
+        rows.append(
+            paired(
+                "identity-rebuild",
+                lambda program=program: eve.NodeTranslator().visit(program),
+                lambda program=program: consumers.CodecTranslator().visit(program),
+                repeats_walk,
+            )
+        )
+        result["results"][program_name] = rows
+
+    inc = increment
+    for case_name, value in value_cases["map"]:
+        result["results"][f"tree_map-{case_name}"] = [
+            paired(
+                "tree_map",
+                lambda value=value: utils.tree_map(inc)(value),
+                lambda value=value: consumers.tree_map(inc)(value),
+                repeats_value,
+            )
+        ]
+    for case_name, value in value_cases["type_map"]:
+        result["results"][f"tree_map_type-{case_name}"] = [
+            paired(
+                "tree_map_type",
+                lambda value=value: type_info.tree_map_type(identity)(value),
+                lambda value=value: consumers.tree_map_type(identity)(value),
+                repeats_value,
+            )
+        ]
+    for case_name, value in value_cases["named_map"]:
+        current_named = tree_map_named_collection(inc)
+        candidate_named = consumers.tree_map_named_collection(inc)
+        result["results"][f"tree_map_named_collection-{case_name}"] = [
+            paired(
+                "tree_map_named_collection",
+                lambda current_named=current_named, value=value: current_named(value),
+                lambda candidate_named=candidate_named, value=value: candidate_named(value),
+                repeats_value,
+            )
+        ]
+    for case_name, value in value_cases["bfs"]:
+        result["results"][case_name] = [
+            paired(
+                "bfs-items",
+                lambda value=value: list(trees.bfs_walk_items(value)),
+                lambda value=value: list(consumers.bfs_walk_items(value)),
+                repeats_value,
+            ),
+            paired(
+                "bfs-values",
+                lambda value=value: list(trees.bfs_walk_values(value)),
+                lambda value=value: list(consumers.bfs_walk_values(value)),
+                repeats_value,
+            ),
+        ]
+
+    result["loadavg_end"] = os.getloadavg()
+    result["finished_utc"] = datetime.datetime.now(datetime.UTC).isoformat()
+    output = Path(__file__).parent / "results" / "attempt1.json"
+    output.write_text(json.dumps(result, indent=2) + "\n")
+    print(f"Differential checks: {result['differential_checks']} passed")
+    print(f"Host load: {result['loadavg_start']} -> {result['loadavg_end']}")
+    for workload, rows in result["results"].items():
+        for row in rows:
+            print(
+                f"{workload:45s} {row['operation']:25s} "
+                f"current={row['current']['median_ms']:.4f}ms "
+                f"candidate={row['candidate']['median_ms']:.4f}ms "
+                f"ratio={row['paired_ratio_median']:.3f} "
+                f"[{row['paired_ratio_min']:.3f},{row['paired_ratio_max']:.3f}] "
+                f"pairs={row['pairs']}"
+            )
+    print(output)
+
+
+if __name__ == "__main__":
+    main()

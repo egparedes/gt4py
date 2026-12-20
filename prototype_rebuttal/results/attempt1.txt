@@ -1,0 +1,23 @@
+Differential checks: 26 passed
+Host load: (0.93701171875, 1.36865234375, 1.423828125) -> (1.466796875, 1.46435546875, 1.4541015625)
+small_gtir                                    pre-values                current=1.0068ms candidate=1.0204ms ratio=1.014 [0.968,1.058] pairs=7
+small_gtir                                    pre-items                 current=1.1478ms candidate=1.1691ms ratio=1.011 [0.983,1.070] pairs=7
+small_gtir                                    post-items                current=1.2301ms candidate=1.2443ms ratio=1.021 [0.978,1.108] pairs=7
+small_gtir                                    post-values-legacy        current=0.0201ms candidate=0.0194ms ratio=0.955 [0.932,1.031] pairs=7
+small_gtir                                    identity-rebuild          current=5.2687ms candidate=5.6975ms ratio=1.086 [1.065,1.130] pairs=7
+real_gtir                                     pre-values                current=1.3453ms candidate=1.3598ms ratio=1.015 [0.973,1.034] pairs=7
+real_gtir                                     pre-items                 current=1.5244ms candidate=1.5932ms ratio=1.021 [0.994,1.074] pairs=7
+real_gtir                                     post-items                current=1.6219ms candidate=1.6579ms ratio=1.016 [0.961,1.078] pairs=7
+real_gtir                                     post-values-legacy        current=0.0188ms candidate=0.0194ms ratio=1.023 [0.961,1.066] pairs=7
+real_gtir                                     identity-rebuild          current=6.8824ms candidate=7.4430ms ratio=1.082 [1.058,1.085] pairs=7
+tree_map-three                                tree_map                  current=0.0254ms candidate=0.0269ms ratio=1.041 [0.690,1.468] pairs=7
+tree_map-depth4                               tree_map                  current=0.0690ms candidate=0.0675ms ratio=0.976 [0.873,0.991] pairs=7
+tree_map_type-type22                          tree_map_type             current=0.0428ms candidate=0.0445ms ratio=1.040 [1.001,1.091] pairs=7
+tree_map_type-type34                          tree_map_type             current=0.1406ms candidate=0.1389ms ratio=0.985 [0.954,1.013] pairs=7
+tree_map_named_collection-dataclass           tree_map_named_collection current=0.0420ms candidate=0.0419ms ratio=1.002 [0.945,1.092] pairs=7
+tree_map_named_collection-namedtuple          tree_map_named_collection current=0.0373ms candidate=0.0373ms ratio=0.996 [0.975,1.029] pairs=7
+bfs250                                        bfs-items                 current=0.4555ms candidate=0.1011ms ratio=0.231 [0.208,0.251] pairs=7
+bfs250                                        bfs-values                current=0.3649ms candidate=0.0456ms ratio=0.125 [0.117,0.132] pairs=7
+bfs900                                        bfs-items                 current=4.4135ms candidate=0.3150ms ratio=0.071 [0.068,0.074] pairs=7
+bfs900                                        bfs-values                current=3.9977ms candidate=0.0989ms ratio=0.025 [0.024,0.025] pairs=7
+/home/enriqueg/.paseo/worktrees/1lhtrnps/tu-kimi-author-rebuttal/prototype_rebuttal/results/attempt1.json
