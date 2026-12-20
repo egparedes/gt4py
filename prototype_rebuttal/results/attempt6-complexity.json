@@ -1,0 +1,30 @@
+{
+  "attempt6-codec": {
+    "physical": 127,
+    "code": 88
+  },
+  "attempt6-consumers": {
+    "physical": 170,
+    "code": 123
+  },
+  "attempt5-codec": {
+    "physical": 215,
+    "code": 143
+  },
+  "attempt5-consumers": {
+    "physical": 330,
+    "code": 242
+  },
+  "attempt6-total": {
+    "physical": 297,
+    "code": 211
+  },
+  "attempt5-total": {
+    "physical": 545,
+    "code": 385
+  },
+  "main-equivalent": {
+    "physical": 270,
+    "code": 185
+  }
+}

@@ -102,3 +102,34 @@ PYTHONDONTWRITEBYTECODE=1 nice -n 10 uv run python -m prototype_rebuttal.tiny
 The pooled run uses six fresh processes × 20 ABBA pairs for each identity/deletion cell. Tiny walks
 and rebuilds use 60 interleaved pairs at 1–64 leaves. Full raw results are under
 `prototype_rebuttal/results/attempt5*.json`.
+
+## Attempt 6
+
+Phase 2 removes the parallel generic callable/rebuild API and benchmark-only accelerated clones.
+Unchanged pre/post walks are direct aliases of `trees` functions. One `RebuildRecipe.expression`
+per structural kind specializes translator source; the collection recipe binds the existing value-map
+constructor once at mapper creation, with no per-occurrence helper call or policy allocation.
+Translator child dispatch reads `trees.iter_children_*` attributes at call time, preserving
+`mock.patch` behavior. Generated source is registered with `linecache` and has a real generated
+filename for tracebacks, coverage, and `inspect.getsource`. BFS retains its iterative deque algorithm
+and restores the original annotations and private keyword/queue behavior.
+
+The full benchmark writes `attempt6.json`; the tiny and pooled protocols write the corresponding
+`attempt6-*.json` files. A new F2-style control compiles byte-identical main walker source into a
+fresh namespace in six subprocesses, measuring both copy-vs-main and same-object cells:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 uv run python -m prototype_rebuttal.measurement_floor
+```
+
+This floor control is benchmark-only and is not a candidate consumer or an accelerated-clone control.
+The two noisy in-process tiny sweeps are preserved separately. A further fresh-process ABBA check
+covers exactly the 4- and 16-node walk/rebuild cells with 120 measurements per cell:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 uv run python -m prototype_rebuttal.pooled_tiny
+```
+
+Attempt-6 core code is 297 physical/211 code lines, versus 545/385 in attempt 5 and 270/185 for the
+main-equivalent regions. Thus attempt 6 removes 248 physical/174 code lines but still has 27/26 more
+lines than main-equivalent; production integration and production lines removed remain zero.

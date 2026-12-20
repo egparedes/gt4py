@@ -1,0 +1,12 @@
+worker 1 complete; load=4.579
+worker 2 complete; load=4.542
+worker 3 complete; load=4.438
+worker 4 complete; load=4.519
+worker 5 complete; load=4.606
+worker 6 complete; load=4.529
+small-copy-values            n=120 median=1.00477 CI95=[0.9995432502806909, 1.0089227541008738]
+small-copy-items             n=120 median=1.00127 CI95=[0.9944520047859513, 1.0065781755521328]
+real-copy-values             n=120 median=1.00040 CI95=[0.9974238494245433, 1.0063138828062683]
+real-copy-items              n=120 median=0.99843 CI95=[0.9952515347597224, 1.0015816694751716]
+real-same-object-values      n=120 median=1.00151 CI95=[0.9980622043643506, 1.0051738672744275]
+real-same-object-items       n=120 median=0.99943 CI95=[0.9956639946911822, 1.0037928882937215]

@@ -83,6 +83,7 @@ def measure(current, candidate, inner):
 
 
 def main():
+    loadavg_start = os.getloadavg()
     rows = []
     operations = (
         ("pre-values", trees.pre_walk_values, consumers.pre_walk_values, True),
@@ -111,10 +112,18 @@ def main():
                     return consumers.CodecTranslator().visit(tree)
 
             cells = measure(current, candidate, inner)
-            print(f"leaves={leaves:2d} nodes={nodes:3d} {name:18s} mean-ratio {cells['ratio']:.3f}")
+            print(
+                f"leaves={leaves:2d} nodes={nodes:3d} {name:18s} median-ratio {cells['ratio']:.3f}"
+            )
             rows.append({"leaves": leaves, "nodes": nodes, "operation": name, **cells})
-    output = Path(__file__).parent / "results" / "attempt5-tiny.json"
-    output.write_text(json.dumps({"loadavg": os.getloadavg(), "cells": rows}, indent=2) + "\n")
+    output = Path(__file__).parent / "results" / "attempt6-tiny.json"
+    output.write_text(
+        json.dumps(
+            {"loadavg_start": loadavg_start, "loadavg_end": os.getloadavg(), "cells": rows},
+            indent=2,
+        )
+        + "\n"
+    )
     print(output)
 
 

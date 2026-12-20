@@ -11,233 +11,80 @@
 from __future__ import annotations
 
 import collections
-import collections.abc
-import copy
 import functools
-from collections.abc import Callable
-from typing import Any, Optional
+from collections.abc import Callable, Iterable, Iterator
+from typing import Any, Optional, TypeVar
 
 from gt4py import eve
-from gt4py.eve import concepts, tree_codec, trees, utils as eve_utils
-from gt4py.eve.type_definitions import NOTHING
+from gt4py.eve import tree_codec, trees, utils as eve_utils
 from gt4py.next import named_collections as nc
 from gt4py.next.type_system import type_info, type_specifications as ts
 
 
-decompose_values = tree_codec.decompose_values
-decompose_items = tree_codec.decompose_items
-decompose_collection = tree_codec.decompose_collection
-COLLECTION_KIND = tree_codec.StructureKind.COLLECTION
+_ROOT_KEY = Optional[trees.TreeKey]
+_T = TypeVar("_T")
 
 
-def _item_children(item):
-    return decompose_items(item[1])
+# Unchanged consumers are aliases, not alternate walk implementations.
+pre_walk_values = trees.pre_walk_values
+pre_walk_items = trees.pre_walk_items
+post_walk_items = trees.post_walk_items
+post_walk_values = trees.post_walk_values
 
 
-def _pre_walk(node, children):
-    yield node
-    stack = [iter(children(node))]
-    while stack:
-        for item in stack[-1]:
-            yield item
-            stack.append(iter(children(item)))
-            break
-        else:
-            stack.pop()
+def _item_children(item: tuple[_ROOT_KEY, Any]) -> Iterable[tuple[trees.TreeKey, Any]]:
+    return trees.iter_children_items(item[1])
 
 
-def _post_walk(node, children):
-    stack = [(node, iter(children(node)))]
-    while stack:
-        item, item_children = stack[-1]
-        for child in item_children:
-            stack.append((child, iter(children(child))))
-            break
-        else:
-            stack.pop()
-            yield item
-
-
-def _bfs_walk(node, children):
+def _bfs_walk(
+    node: _T, children: Callable[[_T], Iterable[_T]], *, __queue__: Optional[list] = None
+) -> Iterator[_T]:
     yield node
     pending = children(node)
-    if not pending:
+    if not pending and not __queue__:
         return
-    queue = collections.deque(pending)
+    queue = __queue__ or collections.deque(pending)
+    if __queue__:
+        queue.extend(pending)
+    pop_item = queue.popleft if isinstance(queue, collections.deque) else lambda: queue.pop(0)
     while queue:
-        item = queue.popleft()
+        item = pop_item()
         yield item
         queue.extend(children(item))
 
 
-def _pre_walk_values(node):
-    return _pre_walk(node, decompose_values)
+def _bfs_walk_items(
+    node: trees.TreeLike, *, __key__: _ROOT_KEY = None, __queue__: Optional[list] = None
+) -> Iterable[tuple[_ROOT_KEY, Any]]:
+    return _bfs_walk((__key__, node), _item_children, __queue__=__queue__)
 
 
-def _pre_walk_items(node, *, __key__=None):
-    return _pre_walk((__key__, node), _item_children)
-
-
-def _post_walk_items(node, *, __key__=None):
-    return _post_walk((__key__, node), _item_children)
-
-
-def _own_children_values(node):
-    children = getattr(node, "iter_children_values", None)
-    return () if children is None else children()
-
-
-def _post_walk_values(node):
-    return trees._post_walk(node, _own_children_values)
-
-
-def _bfs_walk_items(node, *, __key__=None):
-    return _bfs_walk((__key__, node), _item_children)
-
-
-def _bfs_walk_values(node):
+def _bfs_walk_values(node: trees.TreeLike, *, __queue__: Optional[list] = None) -> Iterable[Any]:
     yield node
     child_values = getattr(node, "iter_children_values", None)
-    if child_values is None:
+    if child_values is None and not __queue__:
         return
-    queue = collections.deque(child_values())
+    pending = () if child_values is None else child_values()
+    queue = __queue__ or collections.deque(pending)
+    if __queue__:
+        queue.extend(pending)
+    pop_item = queue.popleft if isinstance(queue, collections.deque) else lambda: queue.pop(0)
     while queue:
-        item = queue.popleft()
+        item = pop_item()
         yield item
         child_values = getattr(item, "iter_children_values", None)
         if child_values is not None:
             queue.extend(child_values())
 
 
-pre_walk_values = eve_utils.as_xiter(_pre_walk_values)
-pre_walk_items = eve_utils.as_xiter(_pre_walk_items)
-post_walk_items = eve_utils.as_xiter(_post_walk_items)
-post_walk_values = eve_utils.as_xiter(_post_walk_values)
 bfs_walk_items = eve_utils.as_xiter(_bfs_walk_items)
 bfs_walk_values = eve_utils.as_xiter(_bfs_walk_values)
 
 
-def _accelerated_pre_walk_values(node):
-    return trees._pre_walk(node, decompose_values)
-
-
-def _accelerated_item_children(item):
-    return decompose_items(item[1])
-
-
-def _accelerated_pre_walk_items(node, *, __key__=None):
-    return trees._pre_walk((__key__, node), _accelerated_item_children)
-
-
-def _accelerated_post_walk_items(node, *, __key__=None):
-    return trees._post_walk((__key__, node), _accelerated_item_children)
-
-
-def _accelerated_main_bfs_walk(node, children):
-    yield node
-    pending = children(node)
-    if not pending:
-        return
-    queue = collections.deque(pending)
-    while queue:
-        item = queue.popleft()
-        yield item
-        queue.extend(children(item))
-
-
-def _accelerated_own_children_values(node):
-    child_values = getattr(node, "iter_children_values", None)
-    return () if child_values is None else child_values()
-
-
-def _accelerated_bfs_walk_items(node, *, __key__=None):
-    return _accelerated_main_bfs_walk((__key__, node), _accelerated_item_children)
-
-
-def _accelerated_bfs_walk_values(node):
-    yield node
-    child_values = getattr(node, "iter_children_values", None)
-    if child_values is None:
-        return
-    queue = collections.deque(child_values())
-    while queue:
-        item = queue.popleft()
-        yield item
-        child_values = getattr(item, "iter_children_values", None)
-        if child_values is not None:
-            queue.extend(child_values())
-
-
-accelerated_pre_walk_values = eve_utils.as_xiter(_accelerated_pre_walk_values)
-accelerated_pre_walk_items = eve_utils.as_xiter(_accelerated_pre_walk_items)
-accelerated_post_walk_items = eve_utils.as_xiter(_accelerated_post_walk_items)
-accelerated_bfs_walk_items = eve_utils.as_xiter(_accelerated_bfs_walk_items)
-accelerated_bfs_walk_values = eve_utils.as_xiter(_accelerated_bfs_walk_values)
-
-
 class CodecTranslator(eve.NodeTranslator):
-    """Visitor façade specialized once from the shared decomposition/rebuild recipes."""
+    """Visitor façade specialized once from the shared reconstruction specifications."""
 
     generic_visit = tree_codec.make_translator_generic_visit()
-
-
-class MainAcceleratedTranslator(eve.NodeTranslator):
-    """Main-derived translator with the same child lookup and exact main annex behavior."""
-
-    def generic_visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
-        memo = kwargs.get("__memo__", None)
-
-        if isinstance(node, concepts.Node):
-            visitor_names = self.__class__._node_visitor_cache_ or {}
-            new_node = node.__class__(
-                **{
-                    name: new_child
-                    for name, child in node.iter_children_items()
-                    if (
-                        new_child := child
-                        if visitor_names.get(child.__class__) == "_visit_leaf"
-                        else self.visit(child, **kwargs)
-                    )
-                    is not NOTHING
-                }
-            )
-            if self.PRESERVED_ANNEX_ATTRS and getattr(node, "__node_annex__", None):
-                self._preserve_annex(node, new_node)
-            return new_node
-        elif isinstance(node, self.IMMUTABLE_LEAF_TYPES):
-            return node
-        elif isinstance(node, (list, set, collections.abc.Set, collections.abc.Sequence)):
-            return node.__class__(
-                new_child
-                for child in decompose_values(node)
-                if (new_child := self.visit(child, **kwargs)) is not NOTHING
-            )
-        elif isinstance(node, (dict, collections.abc.Mapping)):
-            return node.__class__(
-                {
-                    name: new_child
-                    for name, child in decompose_items(node)
-                    if (new_child := self.visit(child, **kwargs)) is not NOTHING
-                }
-            )
-        return copy.deepcopy(node, memo=memo)
-
-
-class _ValuePolicy:
-    __slots__ = ("result_collection_constructor",)
-
-    PRESERVED_ANNEX_ATTRS = ()
-    IMMUTABLE_LEAF_TYPES = ()
-
-    def __init__(self, result_collection_constructor):
-        self.result_collection_constructor = result_collection_constructor
-
-    def _preserve_annex(self, original, rebuilt):
-        raise AssertionError("value collections do not have an Eve annex")
-
-
-_DEFAULT_VALUE_POLICY = _ValuePolicy(lambda _, elements: tuple(elements))
-_TYPE_VALUE_POLICY = _ValuePolicy(type_info.tree_map_type_constructor)
 
 
 def tree_map(
@@ -248,8 +95,7 @@ def tree_map(
     unpack: bool = False,
     with_path_arg: bool = False,
 ):
-    """Current tree_map API using the shared collection decomposition and rebuild operations."""
-    using_default_constructor = result_collection_constructor is None
+    """Map values with the canonical decomposition and reconstruction specification."""
     if result_collection_constructor is None:
         if isinstance(collection_type, tuple):
             raise TypeError(
@@ -259,14 +105,8 @@ def tree_map(
         def result_collection_constructor(_, elts):
             return collection_type(elts)
 
-    if result_collection_constructor is type_info.tree_map_type_constructor:
-        policy = _TYPE_VALUE_POLICY
-    elif using_default_constructor and collection_type is tuple:
-        policy = _DEFAULT_VALUE_POLICY
-    else:
-        policy = _ValuePolicy(result_collection_constructor)
     if fun:
-        constructor = COLLECTION_KIND.specialize(policy)
+        constructor = tree_codec.StructureKind.COLLECTION.specialize(result_collection_constructor)
 
         @functools.wraps(fun)
         def impl(*args):
@@ -281,7 +121,7 @@ def tree_map(
                 assert all(isinstance(arg, collection_type) for arg in non_path_args)
                 assert all(len(first_arg) == len(arg) for arg in non_path_args)
 
-                mapped = [impl(*arg) for arg in zip(*decompose_collection(args))]
+                mapped = [impl(*arg) for arg in zip(*args)]
                 if unpack:
                     return tuple(constructor(first_arg, elts) for elts in zip(*mapped))
                 return constructor(first_arg, mapped)

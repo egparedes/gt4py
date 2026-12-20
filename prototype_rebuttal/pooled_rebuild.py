@@ -83,8 +83,9 @@ print(json.dumps(out))
 def main() -> None:
     cells = ["small-identity", "real-identity", "small-deletion", "real-deletion"]
     pooled = {cell: [] for cell in cells}
-    output = Path(__file__).parent / "results" / "attempt5-pooled-rebuild.json"
+    output = Path(__file__).parent / "results" / "attempt6-pooled-rebuild.json"
     output.parent.mkdir(exist_ok=True)
+    loadavgs = [os.getloadavg()]
     for process in range(int(os.environ.get("REBUTTAL_REBUILD_WORKERS", "6"))):
         completed = subprocess.run(
             [sys.executable, "-c", WORKER],
@@ -98,7 +99,8 @@ def main() -> None:
         result = json.loads(completed.stdout.strip().splitlines()[-1])
         for cell in cells:
             pooled[cell].extend(result[cell])
-        print(f"worker {process + 1} complete; load={os.getloadavg()[0]:.3f}", file=sys.stderr)
+        loadavgs.append(os.getloadavg())
+        print(f"worker {process + 1} complete; load={loadavgs[-1][0]:.3f}", file=sys.stderr)
 
     results = {}
     for cell, ratios in pooled.items():
@@ -125,7 +127,7 @@ def main() -> None:
             f"{cell:16s} n={n:3d} median={results[cell]['median']:.4f} "
             f"CI95={results[cell]['ci95']} faster={faster}/{n} p={sign_p:.4f}"
         )
-    output.write_text(json.dumps({"loadavg": os.getloadavg(), "cells": results}, indent=2))
+    output.write_text(json.dumps({"loadavgs": loadavgs, "cells": results}, indent=2) + "\n")
 
 
 if __name__ == "__main__":
