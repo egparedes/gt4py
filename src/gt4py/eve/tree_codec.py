@@ -18,17 +18,23 @@ consumer that already knows its structural branch invokes the corresponding reci
 from __future__ import annotations
 
 import abc
+import contextlib
+import contextvars
 import copy
 import functools
+import operator
+import types
 import weakref
-from collections.abc import Callable
-from typing import Any, Protocol
+from collections.abc import Callable, Iterator
+from typing import Any, Protocol, Union, get_args, get_origin
 
 from . import concepts, trees
 from .type_definitions import NOTHING
 
 
-def memoize_dispatch(sd: Callable[..., Any]) -> Callable[[Any], Any]:
+def memoize_dispatch(
+    sd: Callable[..., Any], *, protocol_method: str | None = None
+) -> Callable[[Any], Any]:
     """Memoize an existing singledispatch function while preserving its complete contract.
 
     This is the corrected committee wrapper: dispatch fills through `sd.dispatch`, late virtual-ABC
@@ -37,46 +43,94 @@ def memoize_dispatch(sd: Callable[..., Any]) -> Callable[[Any], Any]:
     """
     memo: dict[int, Callable[..., Any]] = {}
     refs: dict[int, weakref.ref] = {}
+    methodcallers: dict[int, Callable[[Any], Any]] = {}
+    registry_contents = [dict(sd.registry)]  # type: ignore[attr-defined]
+    in_scope = contextvars.ContextVar(f"tree_registry_{id(sd)}_active", default=False)
+    default_implementation = sd.dispatch(object)  # type: ignore[attr-defined]
     token = [abc.get_cache_token()]
 
     def clear() -> None:
         memo.clear()
         refs.clear()
+        methodcallers.clear()
+        registry_contents[0] = dict(sd.registry)  # type: ignore[attr-defined]
 
     original_register = sd.register  # type: ignore[attr-defined]
+
+    def is_valid_dispatch_target(cls: Any) -> bool:
+        if isinstance(cls, type):
+            return True
+        return get_origin(cls) in {Union, types.UnionType} and all(
+            isinstance(arg, type) for arg in get_args(cls)
+        )
 
     @functools.wraps(original_register)
     def register(cls: Any, func: Any = None) -> Any:
         result = original_register(cls, func)
-        if func is None and isinstance(cls, type):
-
+        if func is None and is_valid_dispatch_target(cls):
+            # Stdlib returns a decorator here, including union forms. Invalidate after the
+            # decorated function has actually been registered, not just before returning it.
             def decorator(f: Any, _inner: Any = result) -> Any:
                 out = _inner(f)
                 clear()
                 return out
 
             return decorator
+        # Positional and annotation-only registrations have already completed.
         clear()
         return result
 
     sd.register = register  # type: ignore[attr-defined]
 
-    def lookup(node: Any) -> Any:
-        cls = node.__class__
+    @contextlib.contextmanager
+    def scoped() -> Iterator[None]:
+        """Validate one operation boundary, then reuse that stable registry snapshot."""
         current = abc.get_cache_token()
         if current != token[0]:
             clear()
             token[0] = current
-        key = id(cls)
+        if sd.registry != registry_contents[0]:  # type: ignore[attr-defined]
+            clear()
+        scope_token = in_scope.set(True)
         try:
-            implementation = memo[key]
-        except KeyError:
+            yield
+        finally:
+            in_scope.reset(scope_token)
+
+    def lookup(node: Any) -> Any:
+        cls = node.__class__
+        if not in_scope.get():
+            current = abc.get_cache_token()
+            if current != token[0]:
+                clear()
+                token[0] = current
+            if sd.registry != registry_contents[0]:  # type: ignore[attr-defined]
+                # Outside a traversal, every lookup checks for pre-captured alias changes.
+                clear()
+        key = id(cls)
+        if (
+            protocol_method is not None
+            and (call_protocol := methodcallers.get(key)) is not None
+            and hasattr(node, protocol_method)
+        ):
+            # sd.dispatch selected the ordinary object protocol at fill time; this cached C-level
+            # caller avoids repeating the default wrapper's extra Python function/hasattr work.
+            return call_protocol(node)
+        implementation = memo.get(key)
+        if implementation is None:
             implementation = sd.dispatch(cls)  # type: ignore[attr-defined]
             memo[key] = implementation
+            if (
+                implementation is default_implementation
+                and protocol_method is not None
+                and callable(getattr(node, protocol_method, None))
+            ):
+                methodcallers[key] = operator.methodcaller(protocol_method)
 
             def on_class_collected(_reference: weakref.ref, key: int = key) -> None:
                 memo.pop(key, None)
                 refs.pop(key, None)
+                methodcallers.pop(key, None)
 
             refs[key] = weakref.ref(cls, on_class_collected)
         return implementation(node)
@@ -86,14 +140,15 @@ def memoize_dispatch(sd: Callable[..., Any]) -> Callable[[Any], Any]:
     lookup.registry = sd.registry  # type: ignore[attr-defined]
     lookup.clear = clear  # type: ignore[attr-defined]
     lookup.memo = memo  # type: ignore[attr-defined]
+    lookup.scoped = scoped  # type: ignore[attr-defined]
     return lookup
 
 
 # Raw singledispatchers remain available to build a main+memo comparison and to test equivalence.
 raw_decompose_values = trees.iter_children_values
 raw_decompose_items = trees.iter_children_items
-decompose_values = memoize_dispatch(raw_decompose_values)
-decompose_items = memoize_dispatch(raw_decompose_items)
+decompose_values = memoize_dispatch(raw_decompose_values, protocol_method="iter_children_values")
+decompose_items = memoize_dispatch(raw_decompose_items, protocol_method="iter_children_items")
 decompose_collection = iter
 
 
@@ -167,6 +222,12 @@ class RebuildRecipe:
     def __init__(self, function: Callable[..., Any], expression: str) -> None:
         self.function = function
         self.expression = expression
+
+    def specialize(self, policy: RebuildPolicy) -> Callable[..., Any]:
+        """Bind this recipe once while preserving `rebuild` semantics."""
+        if self is not StructureKind.COLLECTION:
+            raise TypeError("Only collection recipes support constructor specialization")
+        return policy.result_collection_constructor  # type: ignore[attr-defined]
 
 
 class StructureKind:
@@ -269,4 +330,5 @@ def make_translator_generic_visit() -> Callable[..., Any]:
     exec(source, namespace)
     generic_visit = namespace["generic_visit"]
     assert callable(generic_visit)
+    generic_visit.__module__ = __name__
     return generic_visit

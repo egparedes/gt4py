@@ -50,3 +50,31 @@ translator controls use separate main-derived implementations, while the both-me
 explicit same-deque-algorithm noise calibration, not an independent algorithmic contrast. Outputs use
 `attempt3.json` and `attempt3.txt`. BFS/deque and memoization gains are reported separately from
 recipe overhead.
+
+## Attempt 4
+
+Collection recipes are specialized once at mapper creation, avoiding the recursive generic rebuild
+call chain, and default tuple/type-map policy objects use bounded static instances. The implementation
+is explicitly a **contract-derived specialization**: checked recipes specify generic rebuild behavior
+that hot paths specialize into efficient code, sometimes matching current main's algorithm.
+
+Walker APIs now match main's `node=` keyword. Unguarded direct dispatcher calls validate the registry
+on every lookup. Traversals and outer translator visits instead validate once at entry and carry a `ContextVar`-scoped
+registry and ABC-token snapshot so nested occurrences avoid repeated validation. Registration and
+pre-captured alias changes clear state at operation boundaries; mutation during an active traversal
+is outside the supported contract, and no thread-safe dynamic-registration claim is made. Scoped
+visitor calls preserve the original frame count and annex behavior by invoking `NodeVisitor.visit`
+directly and applying its annex rule once.
+
+Focused ABBA benchmarks add fresh/persistent tiny maps, `unpack=True` (81 and 729 leaves), small named
+maps, a larger type map and shallow BFS values with inner repeats and bootstrap CIs. Both-algorithm
+and both-accelerated results remain distinct from contract-specialization gains. Run the swapped
+contract corpus with:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. uv run pytest -p prototype_rebuttal.swap_plugin -q \
+  tests/eve_tests/unit_tests/test_tree_contracts.py \
+  tests/next_tests/unit_tests/test_tree_contracts_next.py
+```
+
+Only known BFS golden changes should differ; no keyword shim is required.

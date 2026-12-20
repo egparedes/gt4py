@@ -6,12 +6,14 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Attempt-1 consumers sharing the thin decomposition and original-aware rebuild contract."""
+"""Contract-specialized consumers for the tree utility rebuttal."""
 
 from __future__ import annotations
 
 import collections
 import collections.abc
+import contextlib
+import contextvars
 import copy
 import functools
 from collections.abc import Callable
@@ -34,48 +36,55 @@ def _item_children(item):
     return decompose_items(item[1])
 
 
-def _pre_walk(root, children):
-    yield root
-    stack = [iter(children(root))]
-    while stack:
-        for item in stack[-1]:
+def _pre_walk(node, children, *, scope=None):
+    with scope or contextlib.nullcontext():
+        yield node
+        stack = [iter(children(node))]
+        while stack:
+            for item in stack[-1]:
+                yield item
+                stack.append(iter(children(item)))
+                break
+            else:
+                stack.pop()
+
+
+def _post_walk(node, children, *, scope=None):
+    with scope or contextlib.nullcontext():
+        stack = [(node, iter(children(node)))]
+        while stack:
+            item, item_children = stack[-1]
+            for child in item_children:
+                stack.append((child, iter(children(child))))
+                break
+            else:
+                stack.pop()
+                yield item
+
+
+def _bfs_walk(node, children, *, scope=None):
+    with scope or contextlib.nullcontext():
+        yield node
+        pending = children(node)
+        if not pending:
+            return
+        queue = collections.deque(pending)
+        while queue:
+            item = queue.popleft()
             yield item
-            stack.append(iter(children(item)))
-            break
-        else:
-            stack.pop()
+            queue.extend(children(item))
 
 
-def _post_walk(root, children):
-    stack = [(root, iter(children(root)))]
-    while stack:
-        item, item_children = stack[-1]
-        for child in item_children:
-            stack.append((child, iter(children(child))))
-            break
-        else:
-            stack.pop()
-            yield item
+def _pre_walk_values(node):
+    return _pre_walk(node, decompose_values, scope=decompose_values.scoped())
 
 
-def _bfs_walk(root, children):
-    queue = collections.deque([root])
-    while queue:
-        item = queue.popleft()
-        yield item
-        queue.extend(children(item))
+def _pre_walk_items(node, *, __key__=None):
+    return _pre_walk((__key__, node), _item_children, scope=decompose_items.scoped())
 
 
-def _pre_walk_values(root):
-    return _pre_walk(root, decompose_values)
-
-
-def _pre_walk_items(root, *, __key__=None):
-    return _pre_walk((__key__, root), _item_children)
-
-
-def _post_walk_items(root, *, __key__=None):
-    return _post_walk((__key__, root), _item_children)
+def _post_walk_items(node, *, __key__=None):
+    return _post_walk((__key__, node), _item_children, scope=decompose_items.scoped())
 
 
 def _own_children_values(node):
@@ -83,16 +92,26 @@ def _own_children_values(node):
     return () if children is None else children()
 
 
-def _post_walk_values(root):
-    return _post_walk(root, _own_children_values)
+def _post_walk_values(node):
+    return trees._post_walk(node, _own_children_values)
 
 
-def _bfs_walk_items(root, *, __key__=None):
-    return _bfs_walk((__key__, root), _item_children)
+def _bfs_walk_items(node, *, __key__=None):
+    return _bfs_walk((__key__, node), _item_children, scope=decompose_items.scoped())
 
 
-def _bfs_walk_values(root):
-    return _bfs_walk(root, _own_children_values)
+def _bfs_walk_values(node):
+    yield node
+    child_values = getattr(node, "iter_children_values", None)
+    if child_values is None:
+        return
+    queue = collections.deque(child_values())
+    while queue:
+        item = queue.popleft()
+        yield item
+        child_values = getattr(item, "iter_children_values", None)
+        if child_values is not None:
+            queue.extend(child_values())
 
 
 pre_walk_values = eve_utils.as_xiter(_pre_walk_values)
@@ -103,30 +122,36 @@ bfs_walk_items = eve_utils.as_xiter(_bfs_walk_items)
 bfs_walk_values = eve_utils.as_xiter(_bfs_walk_values)
 
 
-def _accelerated_pre_walk_values(root):
-    return trees._pre_walk(root, decompose_values)
+def _accelerated_pre_walk_values(node):
+    with decompose_values.scoped():
+        yield from trees._pre_walk(node, decompose_values)
 
 
 def _accelerated_item_children(item):
     return decompose_items(item[1])
 
 
-def _accelerated_pre_walk_items(root, *, __key__=None):
-    return trees._pre_walk((__key__, root), _accelerated_item_children)
+def _accelerated_pre_walk_items(node, *, __key__=None):
+    with decompose_items.scoped():
+        yield from trees._pre_walk((__key__, node), _accelerated_item_children)
 
 
-def _accelerated_post_walk_items(root, *, __key__=None):
-    return trees._post_walk((__key__, root), _accelerated_item_children)
+def _accelerated_post_walk_items(node, *, __key__=None):
+    with decompose_items.scoped():
+        yield from trees._post_walk((__key__, node), _accelerated_item_children)
 
 
-def _accelerated_main_bfs_walk(root, children):
-    queue = collections.deque()
-    yield root
-    queue.extend(children(root))
-    while queue:
-        item = queue.popleft()
-        yield item
-        queue.extend(children(item))
+def _accelerated_main_bfs_walk(node, children, *, scope=None):
+    with scope or contextlib.nullcontext():
+        yield node
+        pending = children(node)
+        if not pending:
+            return
+        queue = collections.deque(pending)
+        while queue:
+            item = queue.popleft()
+            yield item
+            queue.extend(children(item))
 
 
 def _accelerated_own_children_values(node):
@@ -134,12 +159,24 @@ def _accelerated_own_children_values(node):
     return () if child_values is None else child_values()
 
 
-def _accelerated_bfs_walk_items(root, *, __key__=None):
-    return _accelerated_main_bfs_walk((__key__, root), _accelerated_item_children)
+def _accelerated_bfs_walk_items(node, *, __key__=None):
+    return _accelerated_main_bfs_walk(
+        (__key__, node), _accelerated_item_children, scope=decompose_items.scoped()
+    )
 
 
-def _accelerated_bfs_walk_values(root):
-    return _accelerated_main_bfs_walk(root, _accelerated_own_children_values)
+def _accelerated_bfs_walk_values(node):
+    yield node
+    child_values = getattr(node, "iter_children_values", None)
+    if child_values is None:
+        return
+    queue = collections.deque(child_values())
+    while queue:
+        item = queue.popleft()
+        yield item
+        child_values = getattr(item, "iter_children_values", None)
+        if child_values is not None:
+            queue.extend(child_values())
 
 
 accelerated_pre_walk_values = eve_utils.as_xiter(_accelerated_pre_walk_values)
@@ -149,13 +186,39 @@ accelerated_bfs_walk_items = eve_utils.as_xiter(_accelerated_bfs_walk_items)
 accelerated_bfs_walk_values = eve_utils.as_xiter(_accelerated_bfs_walk_values)
 
 
-class CodecTranslator(eve.NodeTranslator):
+_TRANSLATION_SCOPE = contextvars.ContextVar("rebuttal_translation_scope", default=False)
+
+
+class _ScopedVisit(eve.NodeVisitor):
+    """Use one registry snapshot per outer visitor call, including trait-wrapped visits."""
+
+    def visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
+        if _TRANSLATION_SCOPE.get():
+            new_node = eve.NodeVisitor.visit(self, node, **kwargs)
+        else:
+            with decompose_values.scoped(), decompose_items.scoped():
+                token = _TRANSLATION_SCOPE.set(True)
+                try:
+                    new_node = eve.NodeVisitor.visit(self, node, **kwargs)
+                finally:
+                    _TRANSLATION_SCOPE.reset(token)
+        if (
+            isinstance(node, concepts.Node)
+            and isinstance(new_node, concepts.Node)
+            and self.PRESERVED_ANNEX_ATTRS
+            and getattr(node, "__node_annex__", None)
+        ):
+            self._preserve_annex(node, new_node)
+        return new_node
+
+
+class CodecTranslator(_ScopedVisit, eve.NodeTranslator):
     """Visitor façade specialized once from the shared decomposition/rebuild recipes."""
 
     generic_visit = tree_codec.make_translator_generic_visit()
 
 
-class MainAcceleratedTranslator(eve.NodeTranslator):
+class MainAcceleratedTranslator(_ScopedVisit, eve.NodeTranslator):
     """Main-derived translator with the same child lookup and exact main annex behavior."""
 
     def generic_visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
@@ -198,6 +261,8 @@ class MainAcceleratedTranslator(eve.NodeTranslator):
 
 
 class _ValuePolicy:
+    __slots__ = ("result_collection_constructor",)
+
     PRESERVED_ANNEX_ATTRS = ()
     IMMUTABLE_LEAF_TYPES = ()
 
@@ -206,6 +271,10 @@ class _ValuePolicy:
 
     def _preserve_annex(self, original, rebuilt):
         raise AssertionError("value collections do not have an Eve annex")
+
+
+_DEFAULT_VALUE_POLICY = _ValuePolicy(lambda _, elements: tuple(elements))
+_TYPE_VALUE_POLICY = _ValuePolicy(type_info.tree_map_type_constructor)
 
 
 def tree_map(
@@ -217,6 +286,7 @@ def tree_map(
     with_path_arg: bool = False,
 ):
     """Current tree_map API using the shared collection decomposition and rebuild operations."""
+    using_default_constructor = result_collection_constructor is None
     if result_collection_constructor is None:
         if isinstance(collection_type, tuple):
             raise TypeError(
@@ -226,9 +296,14 @@ def tree_map(
         def result_collection_constructor(_, elts):
             return collection_type(elts)
 
-    policy = _ValuePolicy(result_collection_constructor)
+    if result_collection_constructor is type_info.tree_map_type_constructor:
+        policy = _TYPE_VALUE_POLICY
+    elif using_default_constructor and collection_type is tuple:
+        policy = _DEFAULT_VALUE_POLICY
+    else:
+        policy = _ValuePolicy(result_collection_constructor)
     if fun:
-        constructor = tree_codec.rebuild
+        constructor = COLLECTION_KIND.specialize(policy)
 
         @functools.wraps(fun)
         def impl(*args):
@@ -245,11 +320,8 @@ def tree_map(
 
                 mapped = [impl(*arg) for arg in zip(*decompose_collection(args))]
                 if unpack:
-                    return tuple(
-                        constructor(first_arg, COLLECTION_KIND, elts, policy)
-                        for elts in zip(*mapped)
-                    )
-                return constructor(first_arg, COLLECTION_KIND, mapped, policy)
+                    return tuple(constructor(first_arg, elts) for elts in zip(*mapped))
+                return constructor(first_arg, mapped)
 
             return fun(*args)
 

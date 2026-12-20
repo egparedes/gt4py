@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import abc
 import collections
+import collections.abc
 import dataclasses
 import datetime
 import functools
@@ -42,6 +43,10 @@ def increment(value):
 
 def identity(value):
     return value
+
+
+def duplicate(value):
+    return (value, value)
 
 
 def walk_signature(iterable, *, items):
@@ -148,6 +153,61 @@ def dispatch_contract_checks():
     VirtualBase.register(VirtualChild)
     assert virtual(child) == "virtual"
     checks += 2
+
+    @functools.singledispatch
+    def union_fallback(node):
+        return "default"
+
+    union_dispatch = tree_codec.memoize_dispatch(union_fallback)
+
+    class UnionA:
+        pass
+
+    class UnionB:
+        pass
+
+    union_a, union_b = UnionA(), UnionB()
+    assert union_dispatch(union_a) == union_dispatch(union_b) == "default"
+
+    @union_dispatch.register(UnionA | UnionB)
+    def visit_union(node):
+        return "union"
+
+    assert union_dispatch(union_a) == union_dispatch(union_b) == "union"
+    checks += 2
+
+    @functools.singledispatch
+    def alias_fallback(node):
+        return "default"
+
+    original_alias = alias_fallback.register
+    alias_dispatch = tree_codec.memoize_dispatch(alias_fallback)
+
+    class AliasType:
+        pass
+
+    aliased = AliasType()
+    assert alias_dispatch(aliased) == "default"
+    original_alias(AliasType)(lambda node: "alias")
+    assert alias_dispatch(aliased) == "alias"
+    original_alias(AliasType)(lambda node: "replacement")
+    assert alias_dispatch(aliased) == "replacement"
+    checks += 3
+
+    @functools.singledispatch
+    def sequence_fallback(node):
+        return "default"
+
+    @sequence_fallback.register(collections.abc.Sequence)
+    def sequence_alias(node):
+        return "old"
+
+    original_sequence_alias = sequence_fallback.register
+    sequence_dispatch = tree_codec.memoize_dispatch(sequence_fallback)
+    assert sequence_dispatch([1]) == "old"
+    original_sequence_alias(collections.abc.Sequence)(lambda node: "new")
+    assert sequence_dispatch([1]) == "new"
+    checks += 2
     return checks
 
 
@@ -196,6 +256,58 @@ def paired(operation, current, candidate, repeats):
     }
 
 
+def focused_paired(operation, current, candidate, repeats, inner):
+    for _ in range(3):
+        current()
+        candidate()
+    ratios = []
+    current_per_call = []
+    candidate_per_call = []
+    for pair in range(repeats):
+        order = [current, candidate] if pair % 2 == 0 else [candidate, current]
+        elapsed = []
+        for callback in order + order[::-1]:
+            gc.collect()
+            gc.disable()
+            start = time.perf_counter_ns()
+            for _ in range(inner):
+                callback()
+            elapsed.append(time.perf_counter_ns() - start)
+            gc.enable()
+        if pair % 2 == 0:
+            current_total = elapsed[0] + elapsed[3]
+            candidate_total = elapsed[1] + elapsed[2]
+        else:
+            candidate_total = elapsed[0] + elapsed[3]
+            current_total = elapsed[1] + elapsed[2]
+        ratios.append(candidate_total / current_total)
+        current_per_call.append(current_total / (2 * inner))
+        candidate_per_call.append(candidate_total / (2 * inner))
+
+    import random
+
+    rng = random.Random(999)
+    bootstrap_medians = sorted(
+        statistics.median([rng.choice(ratios) for _ in ratios]) for _ in range(2000)
+    )
+    return {
+        "operation": operation,
+        "pairs": repeats,
+        "inner_calls": inner,
+        "median_ratio": statistics.median(ratios),
+        "min_ratio": min(ratios),
+        "max_ratio": max(ratios),
+        "ci95": [
+            bootstrap_medians[round(0.025 * len(bootstrap_medians))],
+            bootstrap_medians[round(0.975 * len(bootstrap_medians)) - 1],
+        ],
+        "candidate_faster_pairs": sum(ratio < 1 for ratio in ratios),
+        "current_per_call_ms_median": statistics.median(current_per_call) / 1e6,
+        "candidate_per_call_ms_median": statistics.median(candidate_per_call) / 1e6,
+        "ratios": ratios,
+    }
+
+
 def differential(programs, value_cases):
     checks = 0
     for program in programs:
@@ -225,6 +337,21 @@ def differential(programs, value_cases):
                 candidate(program), items=items
             ), name
             checks += 1
+
+        for name, current, candidate in (
+            ("pre-values", trees.pre_walk_values, consumers.pre_walk_values),
+            ("pre-items", trees.pre_walk_items, consumers.pre_walk_items),
+            ("post-items", trees.post_walk_items, consumers.post_walk_items),
+            ("post-values", trees.post_walk_values, consumers.post_walk_values),
+        ):
+            assert walk_signature(current(program), items="items" in name) == walk_signature(
+                candidate(node=program), items="items" in name
+            )
+            checks += 1
+
+        assert len(list(consumers.bfs_walk_items(node=Flat(3)))) == 4
+        assert len(list(consumers.bfs_walk_values(node=Flat(3)))) == 4
+        checks += 2
 
         rebuilt = eve.NodeTranslator().visit(program)
         codec_rebuilt = consumers.CodecTranslator().visit(program)
@@ -271,6 +398,12 @@ def differential(programs, value_cases):
             value
         ) == utils.tree_map(lambda x, path: (x, path), with_path_arg=True)(value)
         checks += 1
+        assert consumers.tree_map(lambda x: (x, x), unpack=True)(value) == utils.tree_map(
+            lambda x: (x, x), unpack=True
+        )(value)
+        checks += 1
+
+    for _, value in value_cases["unpack_map"]:
         assert consumers.tree_map(lambda x: (x, x), unpack=True)(value) == utils.tree_map(
             lambda x: (x, x), unpack=True
         )(value)
@@ -402,6 +535,17 @@ def differential(programs, value_cases):
     assert tree_codec.rebuild(
         (1, 2), tree_codec.StructureKind.COLLECTION, [2, 3], value_policy
     ) == (2, 3)
+    specialized_collection = tree_codec.StructureKind.COLLECTION.specialize(value_policy)
+    assert specialized_collection((1, 2), [2, 3]) == tree_codec.rebuild(
+        (1, 2), tree_codec.StructureKind.COLLECTION, [2, 3], value_policy
+    )
+    try:
+        tree_codec.StructureKind.NODE.specialize(eve.NodeTranslator())
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("non-collection specialization unexpectedly succeeded")
+    checks += 2
     opaque_original = Opaque(payload=[1])
     opaque_copy = tree_codec.rebuild(
         opaque_original, tree_codec.StructureKind.OPAQUE, (), eve.NodeTranslator()
@@ -428,17 +572,27 @@ def differential(programs, value_cases):
 def main():
     repeats_walk = int(os.environ.get("REBUTTAL_WALK_PAIRS", "15"))
     repeats_value = int(os.environ.get("REBUTTAL_VALUE_PAIRS", "15"))
+    focused_repeats = int(os.environ.get("REBUTTAL_FOCUSED_PAIRS", "30"))
     programs = [("small_gtir", workloads.small_gtir()), ("real_gtir", workloads.real_gtir())]
     outer = Outer(Inner(1.0, 2.0), (3.0, Inner(4.0, 5.0)), 6.0)
     value_cases = {
         "map": [("three", ((1.0, 2.0), 3.0)), ("depth4", workloads.nested_tuple(3, 4))],
-        "type_map": [("type22", tuple_type(2, 2)), ("type34", tuple_type(3, 4))],
+        "type_map": [
+            ("type22", tuple_type(2, 2)),
+            ("type34", tuple_type(3, 4)),
+            ("type26", tuple_type(2, 6)),
+        ],
         "named_map": [("dataclass", outer), ("namedtuple", NT(1.0, (2.0, 3.0)))],
+        "unpack_map": [
+            ("depth4", workloads.nested_tuple(3, 4)),
+            ("depth6", workloads.nested_tuple(3, 6)),
+        ],
         "bfs": [("bfs250", Flat(250)), ("bfs900", Flat(900))],
+        "bfs_values_shallow": [("tuple-leaf", (1.0, 2.0, 3.0))],
     }
     started = datetime.datetime.now(datetime.UTC).isoformat()
     result = {
-        "attempt": 3,
+        "attempt": 4,
         "python": sys.version,
         "platform": platform.platform(),
         "processor": platform.processor(),
@@ -521,31 +675,74 @@ def main():
     inc = increment
     for case_name, value in value_cases["map"]:
         result["results"][f"tree_map-{case_name}"] = [
-            paired(
-                "tree_map",
+            focused_paired(
+                "tree_map/fresh",
                 lambda value=value: utils.tree_map(inc)(value),
                 lambda value=value: consumers.tree_map(inc)(value),
-                repeats_value,
+                focused_repeats,
+                200,
+            )
+        ]
+        current_map = utils.tree_map(inc)
+        candidate_map = consumers.tree_map(inc)
+        result["results"][f"tree_map_persistent-{case_name}"] = [
+            focused_paired(
+                "tree_map/persistent",
+                lambda current_map=current_map, value=value: current_map(value),
+                lambda candidate_map=candidate_map, value=value: candidate_map(value),
+                focused_repeats,
+                200,
             )
         ]
     for case_name, value in value_cases["type_map"]:
         result["results"][f"tree_map_type-{case_name}"] = [
-            paired(
-                "tree_map_type",
+            focused_paired(
+                "tree_map_type/fresh",
                 lambda value=value: type_info.tree_map_type(identity)(value),
                 lambda value=value: consumers.tree_map_type(identity)(value),
-                repeats_value,
+                focused_repeats,
+                200,
             )
         ]
     for case_name, value in value_cases["named_map"]:
         current_named = tree_map_named_collection(inc)
         candidate_named = consumers.tree_map_named_collection(inc)
         result["results"][f"tree_map_named_collection-{case_name}"] = [
-            paired(
-                "tree_map_named_collection",
+            focused_paired(
+                "tree_map_named_collection/persistent",
                 lambda current_named=current_named, value=value: current_named(value),
                 lambda candidate_named=candidate_named, value=value: candidate_named(value),
-                repeats_value,
+                focused_repeats,
+                200,
+            )
+        ]
+        result["results"][f"tree_map_named_collection-fresh-{case_name}"] = [
+            focused_paired(
+                "tree_map_named_collection/fresh",
+                lambda value=value: tree_map_named_collection(inc)(value),
+                lambda value=value: consumers.tree_map_named_collection(inc)(value),
+                focused_repeats,
+                200,
+            )
+        ]
+    for case_name, value in value_cases["unpack_map"]:
+        result["results"][f"tree_map-unpack-{case_name}"] = [
+            focused_paired(
+                "tree_map(unpack=True)/fresh",
+                lambda value=value: utils.tree_map(duplicate, unpack=True)(value),
+                lambda value=value: consumers.tree_map(duplicate, unpack=True)(value),
+                focused_repeats,
+                20,
+            )
+        ]
+    for case_name, value in value_cases["bfs_values_shallow"]:
+        result["results"][f"bfs-values-{case_name}"] = [
+            focused_paired(
+                "bfs-values/shallow",
+                lambda value=value: list(trees.bfs_walk_values(value)),
+                lambda value=value: list(consumers.bfs_walk_values(value)),
+                focused_repeats,
+                200,
             )
         ]
     for case_name, value in value_cases["bfs"]:
@@ -580,12 +777,21 @@ def main():
 
     result["loadavg_end"] = os.getloadavg()
     result["finished_utc"] = datetime.datetime.now(datetime.UTC).isoformat()
-    output = Path(__file__).parent / "results" / "attempt3.json"
+    output = Path(__file__).parent / "results" / "attempt4.json"
     output.write_text(json.dumps(result, indent=2) + "\n")
     print(f"Differential checks: {result['differential_checks']} passed")
     print(f"Host load: {result['loadavg_start']} -> {result['loadavg_end']}")
     for workload, rows in result["results"].items():
         for row in rows:
+            if "median_ratio" in row:
+                print(
+                    f"{workload:45s} {row['operation']:29s} "
+                    f"current={row['current_per_call_ms_median']:.6f}ms "
+                    f"candidate={row['candidate_per_call_ms_median']:.6f}ms "
+                    f"ratio={row['median_ratio']:.3f} CI95={row['ci95']} "
+                    f"pairs={row['pairs']} inner={row['inner_calls']}"
+                )
+                continue
             print(
                 f"{workload:45s} {row['operation']:25s} "
                 f"current={row['current']['median_ms']:.4f}ms "
