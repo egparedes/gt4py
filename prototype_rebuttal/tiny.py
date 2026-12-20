@@ -116,7 +116,11 @@ def main():
                 f"leaves={leaves:2d} nodes={nodes:3d} {name:18s} median-ratio {cells['ratio']:.3f}"
             )
             rows.append({"leaves": leaves, "nodes": nodes, "operation": name, **cells})
-    output = Path(__file__).parent / "results" / "attempt6-tiny.json"
+    output = (
+        Path(__file__).parent
+        / "results"
+        / f"attempt{os.environ.get('REBUTTAL_ATTEMPT', '6')}-tiny.json"
+    )
     output.write_text(
         json.dumps(
             {"loadavg_start": loadavg_start, "loadavg_end": os.getloadavg(), "cells": rows},

@@ -1,0 +1,10 @@
+worker 1 complete; load=2.428
+worker 2 complete; load=2.305
+worker 3 complete; load=2.385
+worker 4 complete; load=2.355
+worker 5 complete; load=2.054
+worker 6 complete; load=1.816
+small-identity   n=120 median=1.0011 CI95=[0.9996124618936277, 1.0026795956917192] faster=54/120 p=0.3153
+real-identity    n=120 median=1.0013 CI95=[1.0005062194697127, 1.002347704107631] faster=46/120 p=0.0134
+small-deletion   n=120 median=1.0001 CI95=[0.9976440702272757, 1.0017016791795421] faster=59/120 p=0.9273
+real-deletion    n=120 median=1.0000 CI95=[0.9985207677745567, 1.0016088397503518] faster=60/120 p=1.0000

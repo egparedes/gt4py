@@ -1,0 +1,14 @@
+worker 1 complete; load=2.403
+worker 2 complete; load=2.312
+worker 3 complete; load=2.428
+worker 4 complete; load=2.417
+worker 5 complete; load=2.819
+worker 6 complete; load=2.616
+4-pre-values             n=120 median=1.00194 CI95=[0.9947074115337684, 1.0073191283471685]
+4-pre-items              n=120 median=0.99592 CI95=[0.9938489468560953, 1.0005595214662715]
+4-post-items             n=120 median=1.00626 CI95=[0.9992898757119926, 1.0102338113845613]
+4-identity-rebuild       n=120 median=1.00587 CI95=[1.002648375402973, 1.0122083928055465]
+16-pre-values            n=120 median=1.00253 CI95=[0.9968024123941118, 1.0054270434761576]
+16-pre-items             n=120 median=0.99990 CI95=[0.9957530865588948, 1.0027413225464143]
+16-post-items            n=120 median=0.99725 CI95=[0.9898089747878038, 1.0056010650717084]
+16-identity-rebuild      n=120 median=1.00554 CI95=[1.0029625558798536, 1.0099610573080284]

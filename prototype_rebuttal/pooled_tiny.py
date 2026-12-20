@@ -114,7 +114,11 @@ def main() -> None:
             f"{cell:24s} n={len(ratios):3d} median={results[cell]['median']:.5f} "
             f"CI95={results[cell]['ci95']}"
         )
-    output = Path(__file__).parent / "results" / "attempt6-pooled-tiny.json"
+    output = (
+        Path(__file__).parent
+        / "results"
+        / f"attempt{os.environ.get('REBUTTAL_ATTEMPT', '6')}-pooled-tiny.json"
+    )
     output.write_text(json.dumps({"loadavgs": loadavgs, "cells": results}, indent=2) + "\n")
 
 

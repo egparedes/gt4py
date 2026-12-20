@@ -133,3 +133,22 @@ PYTHONDONTWRITEBYTECODE=1 nice -n 10 uv run python -m prototype_rebuttal.pooled_
 Attempt-6 core code is 297 physical/211 code lines, versus 545/385 in attempt 5 and 270/185 for the
 main-equivalent regions. Thus attempt 6 removes 248 physical/174 code lines but still has 27/26 more
 lines than main-equivalent; production integration and production lines removed remain zero.
+
+## Attempt 7 — structural plateau
+
+The single-use generic BFS-items helper and duplicate item-children adapter were inlined. Cold-reader
+module docstrings now explain which specifications drive translator generation and value-map binding,
+and why decomposition remains with Eve's stdlib dispatchers. BFS docstrings distinguish own-children
+and supplied-queue behavior. Generated translator annotations now match main exactly; an explicit
+`Any` namespace binding supports evaluated annotation introspection.
+
+Final core totals are **291 physical/203 code lines**, 6/8 fewer than attempt 6 and 254/182 fewer than
+attempt 5. The verifier's main-equivalent is 270/185. The remaining code gap includes 17 import
+statements and one explicit annotation namespace binding. Excluding the import statements alone gives
+186 code lines; excluding the annotation namespace binding too gives 185, the comparator's functional
+code total. This is explanatory accounting, not a replacement headline metric.
+
+Set `REBUTTAL_ATTEMPT=7` on any benchmark command to write attempt-7 outputs without overwriting the
+attempt-6 evidence. The attempt-7 report records the remaining tiny/real-identity directional timing
+residuals and the same-source floor controls. No custom memoization was reintroduced: literal stdlib
+registration behavior and unmodified visitor MRO are preferred to the optional walk speedup.

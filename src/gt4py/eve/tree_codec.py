@@ -6,12 +6,12 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Original-aware structural specifications for tree consumers.
+"""Shared reconstruction specifications for tree translators and value maps.
 
-One-level decomposition uses Eve's existing singledispatchers directly. Reconstruction uses one
-checked specification per structural kind, which both binds value constructors and emits specialized
-translator code. No parallel callable callback mechanism, alternate registry or memoization policy
-exists.
+Expressions in `StructureKind` are the single implementation: four constructor expressions are
+substituted into a static translator, while COLLECTION binds a value-map constructor once at mapper
+creation. Decomposition stays with Eve's stdlib dispatchers; there is no runtime rebuild callable,
+parallel registry or memoization policy. Generated source is registered with `linecache`.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from .type_definitions import NOTHING
 
 
 class RebuildRecipe:
-    """A single structural expression used for constructor binding and source generation."""
+    """Original-constructor expression; `{value}` is substituted during source generation."""
 
     def __init__(self, expression: str) -> None:
         self.expression = expression
@@ -50,7 +50,7 @@ class StructureKind:
 
 
 _TRANSLATOR_SOURCE = """
-def generic_visit(self, node, **kwargs):
+def generic_visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
     memo = kwargs.get("__memo__", None)
     if isinstance(node, concepts.Node):
         visitor_names = self.__class__._node_visitor_cache_ or {}
@@ -115,6 +115,7 @@ def make_translator_generic_visit() -> Callable[..., Any]:
     )
     code = compile(source, _GENERATED_FILENAME, "exec")
     namespace = {
+        "Any": Any,
         "collections": collections,
         "concepts": concepts,
         "copy": copy,

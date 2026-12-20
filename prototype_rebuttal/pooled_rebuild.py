@@ -83,7 +83,11 @@ print(json.dumps(out))
 def main() -> None:
     cells = ["small-identity", "real-identity", "small-deletion", "real-deletion"]
     pooled = {cell: [] for cell in cells}
-    output = Path(__file__).parent / "results" / "attempt6-pooled-rebuild.json"
+    output = (
+        Path(__file__).parent
+        / "results"
+        / f"attempt{os.environ.get('REBUTTAL_ATTEMPT', '6')}-pooled-rebuild.json"
+    )
     output.parent.mkdir(exist_ok=True)
     loadavgs = [os.getloadavg()]
     for process in range(int(os.environ.get("REBUTTAL_REBUILD_WORKERS", "6"))):

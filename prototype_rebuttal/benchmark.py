@@ -6,7 +6,7 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Attempt-6 differential checks and paired interleaved timings."""
+"""Differential checks and paired interleaved timings."""
 
 from __future__ import annotations
 
@@ -519,7 +519,7 @@ def main():
     }
     started = datetime.datetime.now(datetime.UTC).isoformat()
     result = {
-        "attempt": 6,
+        "attempt": int(os.environ.get("REBUTTAL_ATTEMPT", "6")),
         "python": sys.version,
         "platform": platform.platform(),
         "processor": platform.processor(),
@@ -651,7 +651,9 @@ def main():
 
     result["loadavg_end"] = os.getloadavg()
     result["finished_utc"] = datetime.datetime.now(datetime.UTC).isoformat()
-    output = Path(__file__).parent / "results" / "attempt6.json"
+    output = (
+        Path(__file__).parent / "results" / f"attempt{os.environ.get('REBUTTAL_ATTEMPT', '6')}.json"
+    )
     output.write_text(json.dumps(result, indent=2) + "\n")
     print(f"Differential checks: {result['differential_checks']} passed")
     print(f"Host load: {result['loadavg_start']} -> {result['loadavg_end']}")

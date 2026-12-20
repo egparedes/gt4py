@@ -1,0 +1,31 @@
+Differential checks: 82 passed
+Host load: (1.484375, 2.0576171875, 2.5185546875) -> (2.2275390625, 2.140625, 2.4970703125)
+small_gtir                                    pre-values                current=1.0006ms candidate=1.0031ms ratio=1.018 [0.919,1.093] pairs=15
+small_gtir                                    pre-items                 current=1.1633ms candidate=1.1687ms ratio=0.985 [0.957,1.093] pairs=15
+small_gtir                                    post-items                current=1.2417ms candidate=1.2421ms ratio=1.015 [0.956,1.034] pairs=15
+small_gtir                                    post-values-legacy        current=0.0189ms candidate=0.0186ms ratio=0.995 [0.827,1.095] pairs=15
+small_gtir                                    identity-rebuild          current=5.2995ms candidate=5.2911ms ratio=0.997 [0.986,1.019] pairs=15
+real_gtir                                     pre-values                current=1.3137ms candidate=1.3215ms ratio=1.001 [0.986,1.059] pairs=15
+real_gtir                                     pre-items                 current=1.5401ms candidate=1.5472ms ratio=1.012 [0.965,1.047] pairs=15
+real_gtir                                     post-items                current=1.6607ms candidate=1.6442ms ratio=0.987 [0.945,1.049] pairs=15
+real_gtir                                     post-values-legacy        current=0.0190ms candidate=0.0192ms ratio=1.013 [0.910,1.104] pairs=15
+real_gtir                                     identity-rebuild          current=6.9605ms candidate=6.9748ms ratio=1.003 [0.991,1.013] pairs=15
+tree_map-three                                tree_map/fresh                current=0.002687ms candidate=0.002445ms ratio=0.914 CI95=[0.8862069322782358, 0.9351599674400982] pairs=30 inner=200
+tree_map_persistent-three                     tree_map/persistent           current=0.001832ms candidate=0.001485ms ratio=0.812 CI95=[0.8053949903660886, 0.8202527016161569] pairs=30 inner=200
+tree_map-depth4                               tree_map/fresh                current=0.031831ms candidate=0.025934ms ratio=0.797 CI95=[0.7951756503640861, 0.8005125798698385] pairs=30 inner=200
+tree_map_persistent-depth4                    tree_map/persistent           current=0.032664ms candidate=0.025603ms ratio=0.786 CI95=[0.7806359505205758, 0.7920659843503861] pairs=30 inner=200
+tree_map_type-type22                          tree_map_type/fresh           current=0.006648ms candidate=0.006308ms ratio=0.949 CI95=[0.942128613774204, 0.9537764130256448] pairs=30 inner=200
+tree_map_type-type34                          tree_map_type/fresh           current=0.077588ms candidate=0.070918ms ratio=0.915 CI95=[0.9134507945778231, 0.9171180375451328] pairs=30 inner=200
+tree_map_type-type26                          tree_map_type/fresh           current=0.100887ms candidate=0.093454ms ratio=0.926 CI95=[0.9249511670655723, 0.9277637635743543] pairs=30 inner=200
+tree_map_named_collection-dataclass           tree_map_named_collection/persistent current=0.005689ms candidate=0.005100ms ratio=0.901 CI95=[0.8902553112695231, 0.9062286546983442] pairs=30 inner=200
+tree_map_named_collection-fresh-dataclass     tree_map_named_collection/fresh current=0.005723ms candidate=0.005155ms ratio=0.898 CI95=[0.8918156413551563, 0.9088601683973321] pairs=30 inner=200
+tree_map_named_collection-namedtuple          tree_map_named_collection/persistent current=0.003699ms candidate=0.003500ms ratio=0.949 CI95=[0.9264992145178235, 0.95888611340775] pairs=30 inner=200
+tree_map_named_collection-fresh-namedtuple    tree_map_named_collection/fresh current=0.003760ms candidate=0.003536ms ratio=0.948 CI95=[0.9382543708285493, 0.9548901598828672] pairs=30 inner=200
+tree_map-unpack-depth4                        tree_map(unpack=True)/fresh   current=0.047849ms candidate=0.043195ms ratio=0.901 CI95=[0.893006476503817, 0.9113783749132378] pairs=30 inner=20
+tree_map-unpack-depth6                        tree_map(unpack=True)/fresh   current=0.375100ms candidate=0.337832ms ratio=0.900 CI95=[0.897272735404806, 0.9040085738846051] pairs=30 inner=20
+bfs-values-tuple-leaf                         bfs-values/shallow            current=0.000440ms candidate=0.000437ms ratio=0.995 CI95=[0.9813834037839416, 1.0036160640982144] pairs=30 inner=200
+bfs250                                        bfs-items                 current=0.4692ms candidate=0.1063ms ratio=0.229 [0.199,0.251] pairs=15
+bfs250                                        bfs-values                current=0.3614ms candidate=0.0336ms ratio=0.093 [0.083,0.101] pairs=15
+bfs900                                        bfs-items                 current=4.3860ms candidate=0.3284ms ratio=0.075 [0.069,0.080] pairs=15
+bfs900                                        bfs-values                current=4.0116ms candidate=0.0663ms ratio=0.017 [0.016,0.017] pairs=15
+/home/enriqueg/.paseo/worktrees/1lhtrnps/tu-kimi-author-rebuttal/prototype_rebuttal/results/attempt7.json

@@ -6,14 +6,18 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Contract-specialized consumers for the tree utility rebuttal."""
+"""Consumers sharing `tree_codec` reconstruction specifications.
+
+Unchanged pre/post walks are direct aliases; only BFS and value collections have specialized bodies.
+`CodecTranslator` preserves the ordinary `NodeTranslator` MRO and trait behavior.
+"""
 
 from __future__ import annotations
 
 import collections
 import functools
-from collections.abc import Callable, Iterable, Iterator
-from typing import Any, Optional, TypeVar
+from collections.abc import Callable, Iterable
+from typing import Any, Optional
 
 from gt4py import eve
 from gt4py.eve import tree_codec, trees, utils as eve_utils
@@ -22,7 +26,6 @@ from gt4py.next.type_system import type_info, type_specifications as ts
 
 
 _ROOT_KEY = Optional[trees.TreeKey]
-_T = TypeVar("_T")
 
 
 # Unchanged consumers are aliases, not alternate walk implementations.
@@ -32,34 +35,24 @@ post_walk_items = trees.post_walk_items
 post_walk_values = trees.post_walk_values
 
 
-def _item_children(item: tuple[_ROOT_KEY, Any]) -> Iterable[tuple[trees.TreeKey, Any]]:
-    return trees.iter_children_items(item[1])
-
-
-def _bfs_walk(
-    node: _T, children: Callable[[_T], Iterable[_T]], *, __queue__: Optional[list] = None
-) -> Iterator[_T]:
-    yield node
-    pending = children(node)
-    if not pending and not __queue__:
-        return
+def _bfs_walk_items(
+    node: trees.TreeLike, *, __key__: _ROOT_KEY = None, __queue__: Optional[list] = None
+) -> Iterable[tuple[_ROOT_KEY, Any]]:
+    """Yield `(key, value)` pairs breadth first, preserving supplied-queue semantics."""
+    yield __key__, node
+    pending = trees.iter_children_items(node)
     queue = __queue__ or collections.deque(pending)
     if __queue__:
         queue.extend(pending)
     pop_item = queue.popleft if isinstance(queue, collections.deque) else lambda: queue.pop(0)
     while queue:
-        item = pop_item()
-        yield item
-        queue.extend(children(item))
-
-
-def _bfs_walk_items(
-    node: trees.TreeLike, *, __key__: _ROOT_KEY = None, __queue__: Optional[list] = None
-) -> Iterable[tuple[_ROOT_KEY, Any]]:
-    return _bfs_walk((__key__, node), _item_children, __queue__=__queue__)
+        key, item = pop_item()
+        yield key, item
+        queue.extend(trees.iter_children_items(item))
 
 
 def _bfs_walk_values(node: trees.TreeLike, *, __queue__: Optional[list] = None) -> Iterable[Any]:
+    """Yield values breadth first, preserving supplied-queue and own-children behavior."""
     yield node
     child_values = getattr(node, "iter_children_values", None)
     if child_values is None and not __queue__:
@@ -95,7 +88,7 @@ def tree_map(
     unpack: bool = False,
     with_path_arg: bool = False,
 ):
-    """Map values with the canonical decomposition and reconstruction specification."""
+    """Recursively map non-collection values and rebuild each visited collection once."""
     if result_collection_constructor is None:
         if isinstance(collection_type, tuple):
             raise TypeError(

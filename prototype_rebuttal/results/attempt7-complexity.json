@@ -1,0 +1,41 @@
+{
+  "attempt7_codec": {
+    "physical": 128,
+    "code": 89,
+    "imports": 8
+  },
+  "attempt7_consumers": {
+    "physical": 163,
+    "code": 114,
+    "imports": 9
+  },
+  "attempt7_total": {
+    "physical": 291,
+    "code": 203,
+    "imports": 17
+  },
+  "attempt6_total": {
+    "physical": 297,
+    "code": 211
+  },
+  "attempt5_total": {
+    "physical": 545,
+    "code": 385
+  },
+  "main_equivalent": {
+    "physical": 270,
+    "code": 185
+  },
+  "code_excluding_attempt7_import_statements": 186,
+  "translator_ast_equal": true,
+  "dequickened_instruction_operations_equal": true,
+  "raw_byte_difference_positions": [
+    687,
+    697,
+    853,
+    863,
+    997,
+    1007
+  ],
+  "translator_annotations_equal": true
+}
