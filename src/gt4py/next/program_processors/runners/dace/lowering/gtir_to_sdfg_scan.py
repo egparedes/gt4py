@@ -173,11 +173,8 @@ def _lower_lambda_to_nested_sdfg(
             *field_shape[scan_dim_index + 1 :],
         ]
 
-    if isinstance(init_data, tuple):
-        lambda_result_shape = gtx_utils.tree_map(get_scan_output_shape)(init_data)
-    else:
-        assert init_data is not None
-        lambda_result_shape = get_scan_output_shape(init_data)
+    assert init_data is not None
+    lambda_result_shape = gtx_utils.tree_map(get_scan_output_shape)(init_data)
 
     # Create a loop region over the vertical dimension corresponding to the scan column
     if scan_forward:
@@ -254,10 +251,7 @@ def _lower_lambda_to_nested_sdfg(
             lambda_ctx.sdfg.make_array_memlet(input_scan_carry_dataname),
         )
 
-    if isinstance(scan_carry_input, tuple):
-        gtx_utils.tree_map(init_scan_carry)(scan_carry_input)
-    else:
-        init_scan_carry(scan_carry_input)
+    gtx_utils.tree_map(init_scan_carry)(scan_carry_input)
 
     def connect_scan_output(
         scan_output_edge: gtir_to_sdfg_lambda.DataflowOutputEdge,

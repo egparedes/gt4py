@@ -384,17 +384,15 @@ def get_tuple_type(
     """
     Compute the `ts.TupleType` corresponding to the tuple structure of input data expressions.
     """
-    data_types: list[ts.DataType] = []
-    for dataitem in data:
-        if isinstance(dataitem, tuple):
-            data_types.append(get_tuple_type(dataitem))
-        elif isinstance(dataitem, IteratorExpr):
-            data_types.append(dataitem.get_field_type())
-        elif isinstance(dataitem, MemletExpr):
-            data_types.append(dataitem.gt_dtype)
-        else:
-            data_types.append(dataitem.gt_dtype)
-    return ts.TupleType(data_types)
+
+    def get_leaf_type(dataitem: IteratorExpr | MemletExpr | ValueExpr) -> ts.DataType:
+        if isinstance(dataitem, IteratorExpr):
+            return dataitem.get_field_type()
+        return dataitem.gt_dtype
+
+    return gtx_utils.tree_map(  # type: ignore[return-value]  # `tree_map` result is not narrowed
+        get_leaf_type, result_collection_constructor=lambda _, types: ts.TupleType(list(types))
+    )(data)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1045,11 +1043,7 @@ class LambdaToDataflow(eve.NodeVisitor):
                 conn,
             )
 
-        return (
-            gtx_utils.tree_map(write_output_of_nested_sdfg_to_temporary)(result)
-            if isinstance(result, tuple)
-            else write_output_of_nested_sdfg_to_temporary(result)
-        )
+        return gtx_utils.tree_map(write_output_of_nested_sdfg_to_temporary)(result)
 
     def _visit_neighbors(self, node: gtir.FunCall) -> ValueExpr:
         assert isinstance(node.type, ts.ListType)
@@ -1894,11 +1888,7 @@ class LambdaToDataflow(eve.NodeVisitor):
         ):
             result = self._broadcast_const_list(result, node.expr.type)
 
-        return (
-            gtx_utils.tree_map(_visit_Lambda_impl)(result)
-            if isinstance(result, tuple)
-            else _visit_Lambda_impl(result)
-        )
+        return gtx_utils.tree_map(_visit_Lambda_impl)(result)
 
     def visit_Literal(self, node: gtir.Literal) -> SymbolExpr:
         dc_dtype = gtx_dace_args.as_dace_type(node.type)
