@@ -1,0 +1,385 @@
+
+## copy
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## divides int32
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → divides(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[-3, 3, 3, -3]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## floordiv int32
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → floordiv(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[-4, 3, 3, -4]]   <- roundtrip, rt_notransf, gtir, dace, dace_noopt
+   ERR  CompilationError: See attached compilation log.   <- gtfn, gtfn_notransf
+
+## mod int32
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → mod(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[1, 1, -1, -1]]   <- roundtrip, rt_notransf, gtir
+   ok   [[-1, 1, -1, 1]]   <- gtfn, gtfn_notransf, dace, dace_noopt
+
+## mod float64
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → mod(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[1.0, 1.0, -1.0, -1.0]]   <- roundtrip, rt_notransf, gtir
+   ERR  CompilationError: See attached compilation log.   <- gtfn, gtfn_notransf
+   ok   [[-1.0, 1.0, -1.0, 1.0]]   <- dace, dace_noopt
+
+## fmod float64
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → fmod(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[-1.0, 1.0, -1.0, 1.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## maximum float64
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → maximum(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[nan, nan, 2.0, 2.0]]   <- roundtrip, rt_notransf, gtir
+   ok   [[nan, 1.0, 2.0, 2.0]]   <- gtfn, gtfn_notransf
+   ok   [[1.0, nan, 2.0, 2.0]]   <- dace, dace_noopt
+
+## minimum float64
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → minimum(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[nan, nan, 1.0, 1.0]]   <- roundtrip, rt_notransf, gtir
+   ok   [[nan, 1.0, 1.0, 1.0]]   <- gtfn, gtfn_notransf
+   ok   [[1.0, nan, 1.0, 1.0]]   <- dace, dace_noopt
+
+## power int32
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → power(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[8, -8, 9, 1]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## xor_ bool
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → xor_(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[False, True, True, False]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## plus int32
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → plus(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[-2147483648, 2, 2, 2]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## not_eq int32
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → not_eq(·x, ·y), c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[False, True, False, True]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## (divides) x y then multiplies y, int32
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → ·x / ·y × ·y, c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[-7, 7, -7, 7]]   <- roundtrip, rt_notransf, gtir
+   ok   [[-6, 6, -6, 6]]   <- gtfn, gtfn_notransf, dace, dace_noopt
+
+## alias shifted self-assign
+   p(a) { a @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·⟪IDimₕ→IDimₕ, -1⟫(x), c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[9.0, 9.0, 1.0, 2.0, 3.0]]   <- roundtrip, rt_notransf, gtir
+   ok   [[9.0, 9.0, 9.0, 9.0, 9.0]]   <- gtfn
+   ok   [[9.0, 9.0, 1.0, 1.0, 1.0]]   <- gtfn_notransf
+   ok   [[9.0, 1.0, 2.0, 3.0, 4.0]]   <- dace, dace_noopt
+
+## sequential statements
+   p(a, b) { b @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x + 1.0, c⟨ IDimₕ: [0, 4[ ⟩)(a); b @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x × 2.0, c⟨ IDimₕ: [0, 4[ ⟩)(b); }
+   ok   [[4.0, 6.0, 8.0, 10.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## tuple swap a,b <- b,a (prints b)
+   p(a, b) { {a, b} @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → {·y, ·x}, c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf
+   ERR  AssertionError:    <- dace, dace_noopt
+
+## tuple swap a,b <- b,a (prints a)
+   p(b, a) { {a, b} @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → {·y, ·x}, c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[5.0, 6.0, 7.0, 8.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf
+   ERR  AssertionError:    <- dace, dace_noopt
+
+## out of bounds read
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·⟪IDimₕ→IDimₕ, 1⟫(x), c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ERR  TypeError: Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined' to a 'Field': assign a 'Field' or a s   <- roundtrip, rt_notransf, gtir
+   ok   [[2.0, 3.0, 4.0, 0.0]]   <- gtfn, gtfn_notransf, dace
+   ok   [[2.0, 3.0, 4.0, 6.3496499355155e-310]]   <- dace_noopt
+
+## guarded out of bounds via if_ on index
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, i) → if ·i < 3:i32 then ·⟪IDimₕ→IDimₕ, 1⟫(x) else 0.0, c⟨ IDimₕ: [0, 4[ ⟩)(a, index(IDimₕ)); }
+   ok   [[2.0, 3.0, 4.0, 0.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## domain smaller than out
+   p(a, out) { out @ c⟨ IDimₕ: [1, 3[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [1, 3[ ⟩)(a); }
+   ok   [[-1.0, 2.0, 3.0, -1.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## empty domain
+   p(a, out) { out @ c⟨ IDimₕ: [2, 2[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [2, 2[ ⟩)(a); }
+   ERR  StopIteration:    <- roundtrip, rt_notransf, gtir
+   ok   [[-1.0, -1.0, -1.0, -1.0]]   <- gtfn, gtfn_notransf, dace, dace_noopt
+
+## negative-extent domain
+   p(a, out) { out @ c⟨ IDimₕ: [3, 1[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [3, 1[ ⟩)(a); }
+   ERR  StopIteration:    <- roundtrip, rt_notransf, gtir
+   ok   [[-1.0, -1.0, -1.0, -1.0]]   <- gtfn, gtfn_notransf
+   ERR  InvalidSDFGEdgeError: `subset` of an AccessNode to AccessNode Memlet contains a negative size; the size was [-2] (at state stmt_0, e   <- dace, dace_noopt
+
+## inner domain smaller than set_at
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [1, 3[ ⟩)(a); }
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- roundtrip, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+   ERR  IndexOutOfBounds: Out of bounds: slicing Domain(IDim[horizontal]=(1:3)) with index `Domain(IDim[horizontal]=(0:4))`, `IDim[horiz   <- rt_notransf
+
+## no inner domain
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x)(a); }
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- roundtrip, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+   ERR  TypeError: as_fieldop() missing 1 required positional argument: 'domain'   <- rt_notransf
+
+## target is wider tuple prefix (expr longer)
+   p(a, out) { {out} @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → {·x, ·x + 1.0}, c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ERR  AssertionError:    <- roundtrip, rt_notransf, gtir, dace, dace_noopt
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- gtfn, gtfn_notransf
+
+## scalar argument to as_fieldop
+   p(s, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(s); }
+   ok   [[3.0, 3.0, 3.0, 3.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf
+   ERR  AssertionError:    <- dace, dace_noopt
+
+## direct field copy
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← a; }
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## if stmt
+   p(c, a, out) { if (c) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { } }
+   ok   [[-1.0, -1.0, -1.0, -1.0]]   <- roundtrip, rt_notransf, gtir, gtfn_notransf
+   ERR  AssertionError:    <- gtfn
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- dace, dace_noopt
+
+## scan fwd
+   p(a, out) { out @ c⟨ KDimᵥ: [0, 4[ ⟩ ← as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ), c⟨ KDimᵥ: [0, 4[ ⟩)(a); }
+   ok   [[1.0, 3.0, 6.0, 10.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## scan bwd
+   p(a, out) { out @ c⟨ KDimᵥ: [0, 4[ ⟩ ← as_fieldop(scan(λ(c, x) → c + ·x, False, 0.0, KDimᵥ), c⟨ KDimᵥ: [0, 4[ ⟩)(a); }
+   ok   [[10.0, 9.0, 7.0, 4.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## scan partial domain
+   p(a, out) { out @ c⟨ KDimᵥ: [1, 3[ ⟩ ← as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ), c⟨ KDimᵥ: [1, 3[ ⟩)(a); }
+   ok   [[0.0, 2.0, 5.0, 0.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## scan init is param
+   p(s, a, out) { out @ c⟨ KDimᵥ: [0, 4[ ⟩ ← as_fieldop(scan(λ(c, x) → c + ·x, True, s, KDimᵥ), c⟨ KDimᵥ: [0, 4[ ⟩)(a); }
+   ERR  ValueError: Undefined symbol s   <- roundtrip, gtir, gtfn, dace, dace_noopt
+   ok   [[11.0, 13.0, 16.0, 20.0]]   <- rt_notransf, gtfn_notransf
+
+## scan arg shifted in K
+   p(a, out) { out @ c⟨ KDimᵥ: [0, 4[ ⟩ ← as_fieldop(scan(λ(c, x) → c + ·⟪KDimᵥ→KDimᵥ, 1⟫(x), True, 0.0, KDimᵥ), c⟨ KDimᵥ: [0, 4[ ⟩)(a); }
+   ok   [[2.0, 5.0, 9.0, 14.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf
+   ERR  AssertionError:    <- dace, dace_noopt
+
+## scan int init float body
+   p(a, out) { out @ c⟨ KDimᵥ: [0, 4[ ⟩ ← as_fieldop(scan(λ(c, x) → c + ·x, True, 0, KDimᵥ), c⟨ KDimᵥ: [0, 4[ ⟩)(a); }
+   ERR  AssertionError:    <- roundtrip, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+   ok   [[1.0, 3.0, 6.0, 10.0]]   <- rt_notransf
+
+## cast f64->i32
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → cast_(·x, int32), c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[1, -1, 2, -2]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## neg i32
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → neg(·x), c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[-1, 2, -3, 0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## abs int min
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → abs(·x), c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[-2147483648, 1, 0, 1]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## trunc/floor f64
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → floor(·x) + trunc(·x), c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[2.0, -3.0, 0.0, -1.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## power f64,i32
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → power(·x, 2), c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[2.25, 2.25, 0.04000000000000001, 0.04000000000000001]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## int division by zero, not selected
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → if ·x == 0 then 0 else 10 / ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[0, 10, 5, 2]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## and_ short circuit
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → if (·x > 0 ∧ 10 / ·x > 4) then 1 else 0, c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[0, 1, 1, 0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf
+   CRASH exit=-8    <- dace, dace_noopt
+
+## let shadowing builtin name
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → (λ(plus) → plus)(·x), c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## concat_where
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← concat_where(IDimₕ < 2, a, b); }
+   ok   [[1.0, 2.0, 7.0, 8.0]]   <- roundtrip, gtfn, dace, dace_noopt
+   ERR  NotImplementedError: To be implemented in frontend embedded.   <- rt_notransf
+   ERR  NameError: name 'InfinityLiteral' is not defined   <- gtir
+   ERR  AssertionError: concat_where(IDimₕ < 2, a, b)   <- gtfn_notransf
+
+## concat_where partial fields
+   p(a, b, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← concat_where(IDimₕ < 2, a, b); }
+   ok   [[1.0, 2.0, 7.0, 8.0]]   <- roundtrip, gtfn, dace, dace_noopt
+   ERR  NotImplementedError: To be implemented in frontend embedded.   <- rt_notransf
+   ERR  NameError: name 'InfinityLiteral' is not defined   <- gtir
+   ERR  AssertionError: concat_where(IDimₕ < 2, a, b)   <- gtfn_notransf
+
+## get_domain_range
+   p(a, out) { out @ c⟨ IDimₕ: [get_domain_range(out, IDimₕ)[0], get_domain_range(out, IDimₕ)[1][ ⟩ ← as_fieldop(λ(x) → ·x)(a); }
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- roundtrip, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+   ERR  TypeError: as_fieldop() missing 1 required positional argument: 'domain'   <- rt_notransf
+
+## reduce full
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → reduce(plus, 0.0)(neighbors(V2Eₒ, x)), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[3.0, 6.0, 5.0]]   <- roundtrip, rt_notransf, gtir, gtfn, dace, dace_noopt
+   ERR  EveValueError: Symbols {SymbolRef('reduce'), SymbolRef('neighbors')} not found.   <- gtfn_notransf
+
+## reduce skip
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → reduce(plus, 0.0)(neighbors(V2Eₒ, x)), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[3.0, 2.0, 0.0]]   <- roundtrip, rt_notransf, gtir, gtfn, dace, dace_noopt
+   ERR  EveValueError: Symbols {SymbolRef('reduce'), SymbolRef('neighbors')} not found.   <- gtfn_notransf
+
+## reduce nonzero init, skip
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → reduce(plus, 10.0)(neighbors(V2Eₒ, x)), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[13.0, 12.0, 10.0]]   <- roundtrip, rt_notransf, gtir, gtfn, dace, dace_noopt
+   ERR  EveValueError: Symbols {SymbolRef('reduce'), SymbolRef('neighbors')} not found.   <- gtfn_notransf
+
+## reduce non-commutative lambda
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → reduce(λ(acc, y) → acc × 10.0 + y, 0.0)(neighbors(V2Eₒ, x)), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[12.0, 24.0, 41.0]]   <- roundtrip, rt_notransf, gtir, gtfn
+   ERR  EveValueError: Symbols {SymbolRef('reduce'), SymbolRef('neighbors')} not found.   <- gtfn_notransf
+   ERR  AssertionError:    <- dace, dace_noopt
+
+## reduce map const list
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → reduce(plus, 0.0)(map_list(multiplies)(neighbors(V2Eₒ, x), make_const_list(2.0))), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[6.0, 4.0, 0.0]]   <- roundtrip, rt_notransf, gtir, gtfn, dace, dace_noopt
+   ERR  EveValueError: Symbols {SymbolRef('reduce'), SymbolRef('neighbors'), SymbolRef('make_const_list'), SymbolRef('map_list')} not   <- gtfn_notransf
+
+## shift neighbor
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → ·⟪V2Eₒ, 1⟫(x), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[2.0, 4.0, 1.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## shift to skip
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → ·⟪V2Eₒ, 1⟫(x), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ERR  TypeError: Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined' to a 'Field': assign a 'Field' or a s   <- roundtrip, rt_notransf, gtir
+   ok   [[2.0, 0.0, 0.0]]   <- gtfn, gtfn_notransf, dace
+   ok   [[2.0, 1.1042948e-316, 1.1042948e-316]]   <- dace_noopt
+
+## can_deref guard
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → if can_deref(⟪V2Eₒ, 1⟫(x)) then ·⟪V2Eₒ, 1⟫(x) else -1.0, u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[2.0, -1.0, -1.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf
+   ERR  AssertionError:    <- dace, dace_noopt
+
+## list_get
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → list_get(1, neighbors(V2Eₒ, x)), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[2.0, 4.0, 1.0]]   <- roundtrip, rt_notransf, gtir, gtfn, dace_noopt
+   ERR  EveValueError: Symbols {SymbolRef('neighbors')} not found.   <- gtfn_notransf
+   ERR  ValueError: Can only remove Map-Scopes on the top level.   <- dace
+
+## list_get on skip (compaction?)
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → list_get(0, neighbors(V2Eₒ, x)), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ERR  AssertionError: Stencil contains an Out-Of-Bound access.   <- roundtrip
+   ok   [[2.0, 2.0, 4.0]]   <- rt_notransf, gtir
+   ok   [[7.36e-322, 2.0, 4.0]]   <- gtfn
+   ERR  EveValueError: Symbols {SymbolRef('neighbors')} not found.   <- gtfn_notransf
+   ERR  ValueError: Can only remove Map-Scopes on the top level.   <- dace
+   ok   [[nan, 2.0, 4.0]]   <- dace_noopt
+
+## lift applied to a call (ill-formed: lift binds looser than call)
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → ·⟪V2Eₒ, 0⟫(↑(λ(y) → ·y + 1.0)(x)), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ERR  AssertionError:    <- roundtrip, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+   ERR  IndexError: Iterator position doesn't point to valid location for its field.   <- rt_notransf
+
+## sparse field reduce only
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → reduce(plus, 0.0)(·x), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[3.0, 7.0, 11.0]]   <- roundtrip, rt_notransf, gtir, gtfn, dace, dace_noopt
+   ERR  EveValueError: Symbols {SymbolRef('reduce')} not found.   <- gtfn_notransf
+
+## sparse field with neighbors
+   p(s, a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(y, x) → reduce(λ(c, u, v) → c + u × v, 0.0)(·y, neighbors(V2Eₒ, x)), u⟨ Vertexₕ: [0, 3[ ⟩)(s, a); }
+   ok   [[5.0, 22.0, 26.0]]   <- roundtrip, rt_notransf, gtir, gtfn
+   ERR  EveValueError: Symbols {SymbolRef('reduce'), SymbolRef('neighbors')} not found.   <- gtfn_notransf
+   ERR  AssertionError:    <- dace, dace_noopt
+
+## if bool True, both branches
+   p(c, a, b, out) { if (c) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(b); } }
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- gtir
+   ERR  AssertionError:    <- gtfn
+   ok   [[5.0, 6.0, 7.0, 8.0]]   <- dace, dace_noopt
+
+## if bool True, both branches
+   p(c, a, b, out) { if (c) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(b); } }
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- gtir
+   ERR  AssertionError:    <- gtfn
+   ok   [[5.0, 6.0, 7.0, 8.0]]   <- dace, dace_noopt
+
+## if bool False, both branches
+   p(c, a, b, out) { if (c) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(b); } }
+   ok   [[5.0, 6.0, 7.0, 8.0]]   <- gtir, dace, dace_noopt
+   ERR  AssertionError:    <- gtfn
+
+## if bool False, both branches
+   p(c, a, b, out) { if (c) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(b); } }
+   ok   [[5.0, 6.0, 7.0, 8.0]]   <- gtir, dace, dace_noopt
+   ERR  AssertionError:    <- gtfn
+
+## if False, empty else
+   p(c, a, out) { if (c) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { } }
+   ERR  AssertionError:    <- gtfn
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- dace, dace_noopt
+
+## if on comparison, else empty
+   p(n, a, out) { if (n > 3) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { } }
+   ok   [[-1.0, -1.0, -1.0, -1.0]]   <- gtir
+   ERR  AssertionError:    <- gtfn
+   ok   [[1.0, 2.0, 3.0, 4.0]]   <- dace, dace_noopt
+
+## lift (fixed)
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → ·⟪V2Eₒ, 0⟫((↑(λ(y) → ·y + 1.0))(x)), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[2.0, 3.0, 5.0]]   <- roundtrip, rt_notransf, gtir, gtfn
+   ERR  EveValueError: Symbols {SymbolRef('lift')} not found.   <- gtfn_notransf
+   ERR  NotImplementedError: Invalid 'FunCall' node: (↑(λ(y) → ·y + 1.0))(x).   <- dace, dace_noopt
+
+## neighbors of lift
+   p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → reduce(plus, 0.0)(neighbors(V2Eₒ, (↑(λ(y) → ·y + 1.0))(x))), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
+   ok   [[5.0, 8.0, 7.0]]   <- roundtrip, rt_notransf, gtir, gtfn
+   ERR  EveValueError: Symbols {SymbolRef('reduce'), SymbolRef('neighbors'), SymbolRef('lift')} not found.   <- gtfn_notransf
+   ERR  NotImplementedError: Invalid 'FunCall' node: (↑(λ(y) → ·y + 1.0))(x).   <- dace, dace_noopt
+
+## tuple swap (print both)
+   p(a, b, dummy) { {a, b} @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, y) → {·y, ·x}, c⟨ IDimₕ: [0, 4[ ⟩)(a, b); }
+   ok   [[5.0, 6.0, 7.0, 8.0], [1.0, 2.0, 3.0, 4.0]]   <- roundtrip
+
+## alias same point
+   p(a) { a @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x + 1.0, c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[2.0, 3.0, 4.0, 5.0]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+
+## no-transform gtfn: extra domain dim (broadcast)
+   p(a, out) { out @ c⟨ IDimₕ: [0, 2[, KDimᵥ: [0, 2[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 2[, KDimᵥ: [0, 2[ ⟩)(a); }
+   ok   [[[1.0, 1.0], [2.0, 2.0]]]   <- roundtrip, rt_notransf, gtir, gtfn, gtfn_notransf
+   ERR  AssertionError:    <- dace, dace_noopt
+
+## domain dims reordered vs out
+   p(a, out) { out @ c⟨ KDimᵥ: [0, 2[, IDimₕ: [0, 2[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ KDimᵥ: [0, 2[, IDimₕ: [0, 2[ ⟩)(a); }
+   ERR  ValueError: Dimensions 'KDim[vertical], IDim[horizontal]' are not ordered correctly, expected 'IDim[horizontal], KDim[vert   <- roundtrip, gtir, gtfn, gtfn_notransf, dace, dace_noopt
+   ERR  ValueError: Incompatible 'Domain' in assignment. Source domain = 'Domain(KDim[vertical]=(0:2), IDim[horizontal]=(0:2))', t   <- rt_notransf
+
+## and_ guards int division
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → if (·x > 0 ∧ 10 / ·x > 4) then 1 else 0, c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[0, 1, 1, 0]]   <- roundtrip, gtfn
+   CRASH exit=-8    <- dace, dace_noopt
+
+## and_ no zero
+   p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → if (·x > 0 ∧ 10 / ·x > 4) then 1 else 0, c⟨ IDimₕ: [0, 4[ ⟩)(a); }
+   ok   [[0, 1, 1, 0]]   <- dace, dace_noopt
+
+## domainless scan, consumer shifted by +1
+   p(a, out) { out @ c⟨ KDimᵥ: [0, 3[ ⟩ ← as_fieldop(λ(s) → ·⟪KDimᵥ→KDimᵥ, 1⟫(s))((as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ))(a))); }
+   ok   [[2.0, 5.0, 9.0, 0.0]]   <- roundtrip, gtir, gtfn, dace, dace_noopt
+   ERR  TypeError: as_fieldop() missing 1 required positional argument: 'domain'   <- rt_notransf
+
+## scan with explicit [0,4[, consumer shifted by +1
+   p(a, out) { out @ c⟨ KDimᵥ: [0, 3[ ⟩ ← as_fieldop(λ(s) → ·⟪KDimᵥ→KDimᵥ, 1⟫(s), c⟨ KDimᵥ: [0, 3[ ⟩)((as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ), c⟨ KDimᵥ: [0, 4[ ⟩)(a))); }
+   ok   [[2.0, 5.0, 9.0, 0.0]]   <- roundtrip, gtir, gtfn, dace, dace_noopt
+   ok   [[3.0, 6.0, 10.0, 0.0]]   <- rt_notransf
+
+## let-shared domainless scan, used at 0 and +1
+   p(a, out) { out @ c⟨ KDimᵥ: [0, 3[ ⟩ ← (λ(q) → as_fieldop(λ(s) → ·s × 100.0 + ·⟪KDimᵥ→KDimᵥ, 1⟫(s))(q))((as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ))(a))); }
+   ok   [[103.0, 306.0, 610.0, 0.0]]   <- roundtrip, gtir, gtfn, dace, dace_noopt
+   ERR  TypeError: as_fieldop() missing 1 required positional argument: 'domain'   <- rt_notransf
+
+## domainless scan, target starts at 2
+   p(a, out) { out @ c⟨ KDimᵥ: [2, 4[ ⟩ ← (as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ))(a)); }
+   ok   [[0.0, 0.0, 3.0, 7.0]]   <- roundtrip, gtir, gtfn, dace, dace_noopt
+   ERR  TypeError: as_fieldop() missing 1 required positional argument: 'domain'   <- rt_notransf
+
+## scan explicit [0,4[, target starts at 2
+   p(a, out) { out @ c⟨ KDimᵥ: [2, 4[ ⟩ ← (as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ), c⟨ KDimᵥ: [0, 4[ ⟩)(a)); }
+   ok   [[0.0, 0.0, 3.0, 7.0]]   <- roundtrip, gtir, gtfn, dace, dace_noopt
+   ok   [[0.0, 0.0, 6.0, 10.0]]   <- rt_notransf
