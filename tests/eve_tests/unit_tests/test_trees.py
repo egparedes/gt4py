@@ -419,7 +419,7 @@ class TestFold:
         def combine(obj, branch, results):
             reduced.append(obj)
 
-        CONTAINER_TREE.fold([cyclic, shared, (shared,)], combine, on_cycle=lambda levels: None)
+        CONTAINER_TREE.fold([cyclic, [shared], (shared,)], combine, on_cycle=lambda levels: None)
         assert sum(obj is shared for obj in reduced) == 1
 
     def test_children_can_be_any_sequence(self):
