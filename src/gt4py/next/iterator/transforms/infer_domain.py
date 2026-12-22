@@ -13,7 +13,7 @@ from collections.abc import Callable
 from typing import Optional, TypeAlias, TypeVar, Unpack
 
 from gt4py import eve
-from gt4py.eve import utils as eve_utils
+from gt4py.eve import trees, utils as eve_utils
 from gt4py.next import common, utils as gtx_utils
 from gt4py.next.iterator import builtins, ir as itir
 from gt4py.next.iterator.ir_utils import (
@@ -26,7 +26,6 @@ from gt4py.next.iterator.ir_utils.domain_utils import SymbolicDomain
 from gt4py.next.iterator.transforms import constant_folding, trace_shifts
 from gt4py.next.iterator.type_system import inference as itir_type_inference
 from gt4py.next.type_system import type_info, type_specifications as ts
-from gt4py.next.utils import flatten_nested_tuple, tree_map
 
 
 class DomainAccessDescriptor(eve.StrEnum):
@@ -121,7 +120,7 @@ def _merge_domains(
             domain,
             fill_value=DomainAccessDescriptor.NEVER,
         )
-        new_domains[key] = tree_map(_domain_union)(original_domain, domain)
+        new_domains[key] = trees.TUPLE_TREE.map(_domain_union)(original_domain, domain)
 
     return new_domains
 
@@ -198,7 +197,7 @@ def _infer_as_fieldop(
 
     # FIXME[#1582](tehrengruber): Temporary solution for `tuple_get` on scan result. See `test_solve_triag`.
     if isinstance(target_domain, tuple):
-        target_domain = _domain_union(*flatten_nested_tuple(target_domain))  # type: ignore[arg-type]  # mypy not smart enough
+        target_domain = _domain_union(*trees.TUPLE_TREE.leaves(target_domain))
     assert isinstance(target_domain, (domain_utils.SymbolicDomain, DomainAccessDescriptor))
 
     # `as_fieldop(stencil)(inputs...)`
@@ -371,7 +370,7 @@ def _infer_concat_where(
 
     for arg, selected_domain in ((true_field, symbolic_cond), (false_field, cond_complement)):
 
-        @tree_map
+        @trees.TUPLE_TREE.map
         def mapper(d: NonTupleDomainAccess):
             if isinstance(d, DomainAccessDescriptor):
                 return d
@@ -486,9 +485,7 @@ def infer_expr(
         expr, offset_provider_type=common.offset_provider_to_type(offset_provider)
     )
     el_types, domain = gtx_utils.equalize_tuple_structure(
-        gtx_utils.tree_map(
-            collection_type=ts.TupleType, result_collection_constructor=lambda _, elts: tuple(elts)
-        )(lambda x: x)(expr.type),
+        type_info.TYPE_TREE.map(lambda x: x, rebuild=lambda _, elts: tuple(elts))(expr.type),
         domain,
         fill_value=DomainAccessDescriptor.NEVER,
         # el_types already has the right structure, we only want to change domain
@@ -499,15 +496,15 @@ def infer_expr(
         axis_literal = expr.fun.args[0].args[3]
         assert isinstance(axis_literal, itir.AxisLiteral)
         axis = ir_misc.dim_from_axis_literal(axis_literal)
-        additional_dims = gtx_utils.tree_map(
+        additional_dims = trees.TUPLE_TREE.map(
             lambda d: (
                 _extract_scan_axis(d, axis) if isinstance(d, domain_utils.SymbolicDomain) else {}
             )
         )(domain)
     else:
-        additional_dims = gtx_utils.tree_map(lambda d: {})(domain)
+        additional_dims = trees.TUPLE_TREE.map(lambda d: {})(domain)
 
-    domain = gtx_utils.tree_map(
+    domain = trees.TUPLE_TREE.map(
         lambda d, t, a: (
             _filter_domain_dimensions(
                 d,

@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import copy
 import re
-from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, Any, ClassVar, Final, Generic, Optional, TypeVar, Union
+from collections.abc import Callable, Mapping, Sequence, Set
+from typing import Any, ClassVar, Final, Generic, Optional, TypeVar, Union
 
 from . import datamodels, exceptions, trees, utils, xtyping
 from .datamodels import validators as _validators
@@ -141,6 +141,57 @@ class AnnexManager:
 register_annex_user = AnnexManager.register_user
 
 
+# -- Walks in `NODE_TREE`, also used as methods of `Node` --
+def walk_values(
+    node: Any, traversal_order: trees.TraversalOrder = trees.TraversalOrder.PRE_ORDER
+) -> utils.XIterable[Any]:
+    """Iterate over a node, or a collection of nodes, and all the objects below it."""
+    return NODE_TREE.walk_values(node, traversal_order)
+
+
+def walk_items(
+    node: Any, traversal_order: trees.TraversalOrder = trees.TraversalOrder.PRE_ORDER
+) -> utils.XIterable[tuple[Any, Any]]:
+    """Iterate like `walk_values()`, over `(key, object)` pairs. The key of the root is `None`."""
+    return NODE_TREE.walk_items(node, traversal_order)
+
+
+def pre_walk_values(node: Any) -> utils.XIterable[Any]:
+    """Iterate like `walk_values()`, each object before its children."""
+    return NODE_TREE.walk_values(node, trees.TraversalOrder.PRE_ORDER)
+
+
+def pre_walk_items(node: Any) -> utils.XIterable[tuple[Any, Any]]:
+    """Iterate like `walk_items()`, each object before its children."""
+    return NODE_TREE.walk_items(node, trees.TraversalOrder.PRE_ORDER)
+
+
+def post_walk_values(node: Any) -> utils.XIterable[Any]:
+    """Iterate like `walk_values()`, each object after its children."""
+    return NODE_TREE.walk_values(node, trees.TraversalOrder.POST_ORDER)
+
+
+def post_walk_items(node: Any) -> utils.XIterable[tuple[Any, Any]]:
+    """Iterate like `walk_items()`, each object after its children."""
+    return NODE_TREE.walk_items(node, trees.TraversalOrder.POST_ORDER)
+
+
+def bfs_walk_values(node: Any) -> utils.XIterable[Any]:
+    """Iterate like `walk_values()`, by levels (breadth-first search)."""
+    return NODE_TREE.walk_values(node, trees.TraversalOrder.BFS_ORDER)
+
+
+def bfs_walk_items(node: Any) -> utils.XIterable[tuple[Any, Any]]:
+    """Iterate like `walk_items()`, by levels (breadth-first search)."""
+    return NODE_TREE.walk_items(node, trees.TraversalOrder.BFS_ORDER)
+
+
+def is_strict_datamodel(cls: type) -> bool:
+    """Check if a class is a `frozen="strict"` datamodel, whose objects are fully immutable."""
+    params = getattr(cls, datamodels.MODEL_PARAM_DEFINITIONS_ATTR, None)
+    return params is not None and params.strict_frozen is True
+
+
 _NodeParamsT = TypeVar("_NodeParamsT")
 
 
@@ -176,12 +227,7 @@ class Node(datamodels.DataModel, Generic[_NodeParamsT], kw_only=True):  # type: 
     def __init_subclass__(cls, /, **kwargs: Any) -> None:
         # The mutable annex of a node is not a field, so a node can never be
         # fully immutable (and instances of strict datamodels are not copied).
-        if kwargs.get("frozen") == "strict" or any(
-            getattr(
-                getattr(base, datamodels.MODEL_PARAM_DEFINITIONS_ATTR, None), "strict_frozen", False
-            )
-            for base in cls.__mro__[1:]
-        ):
+        if kwargs.get("frozen") == "strict" or any(map(is_strict_datamodel, cls.__mro__[1:])):
             raise exceptions.EveTypeError(
                 f"Node '{cls.__name__}' cannot be (or derive from) a 'frozen=\"strict\"' datamodel."
             )
@@ -193,25 +239,14 @@ class Node(datamodels.DataModel, Generic[_NodeParamsT], kw_only=True):  # type: 
             object.__setattr__(self, "__node_annex__", utils.Namespace())
         return self.__node_annex__  # type: ignore[attr-defined]  # __node_annex__ added dynamically
 
-    def iter_children_values(self) -> Iterable:
-        for name in self.__datamodel_fields__.keys():
-            yield getattr(self, name)
-
-    def iter_children_items(self) -> Iterable[tuple[trees.TreeKey, Any]]:
-        for name in self.__datamodel_fields__.keys():
-            yield name, getattr(self, name)
-
-    pre_walk_items = trees.pre_walk_items
-    pre_walk_values = trees.pre_walk_values
-
-    post_walk_items = trees.post_walk_items
-    post_walk_values = trees.post_walk_values
-
-    bfs_walk_items = trees.bfs_walk_items
-    bfs_walk_values = trees.bfs_walk_values
-
-    walk_items = trees.walk_items
-    walk_values = trees.walk_values
+    walk_values = walk_values
+    walk_items = walk_items
+    pre_walk_values = pre_walk_values
+    pre_walk_items = pre_walk_items
+    post_walk_values = post_walk_values
+    post_walk_items = post_walk_items
+    bfs_walk_values = bfs_walk_values
+    bfs_walk_items = bfs_walk_items
 
     def copy(self: _T, update: dict[str, Any]) -> _T:
         new_node = copy.deepcopy(self)
@@ -220,8 +255,18 @@ class Node(datamodels.DataModel, Generic[_NodeParamsT], kw_only=True):  # type: 
         return new_node
 
 
-if TYPE_CHECKING:
-    _node_implements_tree: type[trees.Tree] = Node
+def _collection_branch(cls: type) -> trees.Branch | None:
+    return trees.LEAF if is_strict_datamodel(cls) else trees.CONTAINER_TREE.branches[cls]
+
+
+#: Trees of nodes and collections, whose children are the fields of the nodes. Strict datamodels
+#: are immutable values, and therefore leaves, also if they are collections.
+NODE_TREE: Final = trees.CONTAINER_TREE.extended(
+    {
+        **dict.fromkeys((tuple, list, Sequence, Set, Mapping), _collection_branch),
+        Node: lambda cls: trees.fields_branch(cls, vars(cls.__datamodel_fields__)),  # type: ignore[attr-defined] # subclass of `Node`
+    }
+)
 
 
 NodeT = TypeVar("NodeT", bound="Node")

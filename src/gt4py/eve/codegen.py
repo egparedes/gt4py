@@ -568,14 +568,11 @@ class TemplatedGenerator(NodeVisitor):
                         node=node,
                     ) from e.__cause__
 
-        if isinstance(node, (list, tuple, collections.abc.Set)) or (
-            isinstance(node, collections.abc.Sequence) and not isinstance(node, (str, bytes))
-        ):
-            return [self.visit(value, **kwargs) for value in node]
-        elif isinstance(node, (dict, collections.abc.Mapping)):
-            return {key: self.visit(value, **kwargs) for key, value in node.items()}
-
-        return self.generic_dump(node, **kwargs)
+        branch = self.tree_definition.branches[type(node)]
+        if branch is None or isinstance(node, Node) or (children := branch.children(node)) is None:
+            return self.generic_dump(node, **kwargs)
+        rendered = [self.visit(child, **kwargs) for child in children]
+        return rendered if branch.keys is None else dict(zip(branch.keys(node), rendered))
 
     def get_template(self, node: RootNode) -> tuple[Optional[Template], Optional[str]]:
         """Get a template for a node instance (see class documentation)."""
@@ -609,7 +606,10 @@ class TemplatedGenerator(NodeVisitor):
         )
 
     def transform_children(self, node: Node, **kwargs: Any) -> dict[str, Any]:
-        return {key: self.visit(value, **kwargs) for key, value in node.iter_children_items()}  # type: ignore[misc]
+        return {
+            name: self.visit(child, **kwargs)
+            for name, child in self.tree_definition.child_items(node) or ()
+        }
 
     def transform_annexed_items(self, node: Node, **kwargs: Any) -> dict[str, Any]:
         return {key: self.visit(value, **kwargs) for key, value in node.annex.items()}

@@ -18,13 +18,14 @@ from typing import (
     Final,
     NoReturn,
     ParamSpec,
+    Protocol,
     Self,
     TypeAlias,
     TypeVar,
+    runtime_checkable,
 )
 
 import numpy as np
-from typing_extensions import Protocol, runtime_checkable
 
 from gt4py._core import definitions as core_defs
 from gt4py.eve import xtyping

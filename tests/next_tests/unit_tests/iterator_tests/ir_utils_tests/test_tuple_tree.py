@@ -25,12 +25,12 @@ unrelated_call = im.call("plus")(a, b)
     ],
 )
 def test_map_make_tuple_tree(expr, expected):
-    assert tuple_tree.map_make_tuple_tree(expr, str) == expected
+    assert tuple_tree.MAKE_TUPLE_TREE.map(str)(expr) == expected
 
 
 @pytest.mark.parametrize("leaf_expr", [unrelated_call, im.tuple_get(0, im.make_tuple(a))])
 def test_map_only_make_tuple_is_a_container(leaf_expr):
-    (result,) = tuple_tree.map_make_tuple_tree(im.make_tuple(leaf_expr), lambda e: e)
+    (result,) = tuple_tree.MAKE_TUPLE_TREE.map(lambda e: e)(im.make_tuple(leaf_expr))
     assert result is leaf_expr
 
 

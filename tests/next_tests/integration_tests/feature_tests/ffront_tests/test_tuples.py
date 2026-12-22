@@ -9,6 +9,7 @@
 import numpy as np
 import pytest
 
+from gt4py.eve import trees
 import gt4py.next as gtx
 from gt4py.next import (
     broadcast,
@@ -80,7 +81,7 @@ def test_zero_dim_tuple_arg(unstructured_case):
         return broadcast(a[0] + 2 * a[1][0] + 3 * a[1][1], (Vertex,))
 
     def ref(a):
-        a = gt_utils.tree_map(lambda x: x[()])(a)  # unwrap 0d field
+        a = trees.TUPLE_TREE.map(lambda x: x[()])(a)  # unwrap 0d field
         return np.full(
             [unstructured_case.default_sizes[Vertex]], a[0] + 2 * a[1][0] + 3 * a[1][1], dtype=int32
         )

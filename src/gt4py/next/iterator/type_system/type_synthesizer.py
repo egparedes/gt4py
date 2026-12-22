@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterable
 from typing import Literal, Optional, TypeVar, Union, cast, overload
 
 from gt4py.eve import utils as eve_utils
-from gt4py.next import common, utils
+from gt4py.next import common
 from gt4py.next.iterator import builtins, ir as itir
 from gt4py.next.iterator.ir_utils import misc as ir_misc
 from gt4py.next.iterator.type_system import type_specifications as it_ts
@@ -202,10 +202,7 @@ def if_(
     pred: ts.ScalarType | ts.DeferredType, true_branch: ts.DataType, false_branch: ts.DataType
 ) -> ts.DataType:
     if isinstance(true_branch, ts.TupleType) and isinstance(false_branch, ts.TupleType):
-        return utils.tree_map(
-            collection_type=ts.TupleType,
-            result_collection_constructor=lambda _, elts: ts.TupleType(types=[*elts]),
-        )(functools.partial(if_, pred))(true_branch, false_branch)
+        return type_info.TYPE_TREE.map(functools.partial(if_, pred))(true_branch, false_branch)
 
     assert not isinstance(true_branch, ts.TupleType) and not isinstance(false_branch, ts.TupleType)
     assert isinstance(pred, ts.DeferredType) or (
@@ -270,10 +267,7 @@ def concat_where(
     if isinstance(true_field, ts.DeferredType) or isinstance(false_field, ts.DeferredType):
         return ts.DeferredType(constraint=None)
 
-    @utils.tree_map(
-        collection_type=ts.TupleType,
-        result_collection_constructor=lambda _, elts: ts.TupleType(types=list(elts)),
-    )
+    @type_info.TYPE_TREE.map
     def deduce_return_type(tb: ts.FieldType | ts.ScalarType, fb: ts.FieldType | ts.ScalarType):
         if any(isinstance(b, ts.DeferredType) for b in [tb, fb]):
             return ts.DeferredType(constraint=ts.FieldType)
@@ -357,11 +351,9 @@ def _collect_and_check_dimensions(input_: ts.TypeSpec) -> list[common.Dimension]
     Extracts dimensions from non-zero-dimensional field inputs and ensures they match.
     """
     all_input_dims = (
-        type_info.primitive_constituents(input_)
-        .if_isinstance(ts.FieldType)
-        .getattr("dims")
-        .filter(lambda dims: len(dims) > 0)
-        .to_list()
+        type_.dims
+        for type_ in type_info.TYPE_TREE.leaves(input_)
+        if isinstance(type_, ts.FieldType) and len(type_.dims) > 0
     )
     return common.promote_dims(*all_input_dims)
 
@@ -373,7 +365,7 @@ def _convert_as_fieldop_input_to_iterator(
     Convert a field operation input into an iterator type, preserving its dimensions and data type.
     """
     input_dims = _collect_and_check_dimensions(input_)
-    element_type: ts.DataType = type_info.tree_map_type(type_info.extract_dtype)(input_)
+    element_type: ts.DataType = type_info.TYPE_TREE.map(type_info.extract_dtype)(input_)
 
     return it_ts.IteratorType(
         position_dims=domain.dims, defined_dims=input_dims, element_type=element_type
@@ -425,7 +417,7 @@ def _canonicalize_nb_fields(
             )
         case ts.FieldType():
             input_dims = _collect_and_check_dimensions(input_)
-            element_type: ts.DataType = type_info.tree_map_type(type_info.extract_dtype)(input_)
+            element_type: ts.DataType = type_info.TYPE_TREE.map(type_info.extract_dtype)(input_)
             defined_dims = []
             neighbor_dim = None
             for dim in input_dims:
@@ -567,9 +559,7 @@ def as_fieldop(
         scan_axis: common.Dimension | None = None,
     ) -> ts.FieldType | ts.TupleType | ts.DeferredType:
         if any(
-            isinstance(el, ts.DeferredType)
-            for f in fields
-            for el in type_info.primitive_constituents(f)
+            isinstance(el, ts.DeferredType) for f in fields for el in type_info.TYPE_TREE.leaves(f)
         ):
             return ts.DeferredType(constraint=None)
         nonlocal domain
@@ -583,7 +573,7 @@ def as_fieldop(
                 for field, shift_sequences in zip(
                     new_fields, shift_sequences_per_param, strict=True
                 ):
-                    for el in type_info.primitive_constituents(field):
+                    for el in type_info.TYPE_TREE.leaves(field):
                         input_dims = type_info.extract_dims(el)
                         for shift_sequence in shift_sequences:
                             output_dims = common.promote_dims(
@@ -613,7 +603,7 @@ def as_fieldop(
 
         assert isinstance(stencil_return, ts.DataType)
 
-        result = type_info.tree_map_type(
+        result = type_info.TYPE_TREE.map(
             lambda el_type: ts.FieldType(dims=domain.dims, dtype=el_type)
         )(stencil_return)
         assert isinstance(result, (ts.FieldType, ts.TupleType))
@@ -688,11 +678,7 @@ def _make_tuple_map_synthesizer(
             bound_op = functools.partial(op, offset_provider_type=offset_provider_type)
 
             if recursive:
-                return utils.tree_map(  # type: ignore[return-value]
-                    bound_op,
-                    collection_type=ts.TupleType,
-                    result_collection_constructor=lambda _, elts: ts.TupleType(types=[*elts]),
-                )(arg)
+                return type_info.TYPE_TREE.map(bound_op)(arg)
 
             # Non-recursive: apply `op` once per top-level element.
             return ts.TupleType(types=[bound_op(el) for el in arg.types])

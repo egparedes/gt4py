@@ -12,8 +12,8 @@ from typing import Any, Callable, Generic, Optional, ParamSpec, Sequence, TypeVa
 from typing_extensions import TypeIs
 
 from gt4py._core import definitions as core_defs
-from gt4py.eve import xtyping
-from gt4py.next import common, errors, field_utils, named_collections, utils
+from gt4py.eve import trees, xtyping
+from gt4py.next import common, errors, field_utils, named_collections
 from gt4py.next.embedded import array_ops, common as embedded_common, context as embedded_context
 from gt4py.next.otf import arguments
 from gt4py.next.type_system import type_specifications as ts, type_translation
@@ -101,9 +101,7 @@ class ScanOperator(EmbeddedOperator[xtyping.MaybeNestedInTuple[core_defs.ScalarT
 
 
 def _get_out_domain(out: xtyping.MaybeNestedInTuple[common.MutableField]) -> common.Domain:
-    return embedded_common.domain_intersection(
-        *[f.domain for f in utils.flatten_nested_tuple((out,))]
-    )
+    return embedded_common.domain_intersection(*[f.domain for f in trees.TUPLE_TREE.leaves(out)])
 
 
 def field_operator_call(op: EmbeddedOperator[_R, _P], args: Any, kwargs: Any) -> Optional[_R]:
@@ -134,7 +132,7 @@ def field_operator_call(op: EmbeddedOperator[_R, _P], args: Any, kwargs: Any) ->
             common.MutableField,  # type: ignore[type-abstract]  # MutableField is abstract/generic
         )
         out_domain = (
-            utils.tree_map(common.domain)(domain)
+            trees.TUPLE_TREE.map(common.domain)(domain)
             if domain is not None
             else _get_out_domain(container_extracted_out)
         )
@@ -159,7 +157,7 @@ def _get_vertical_ranges(
 ) -> tuple[common.IndexRange, ...]:
     ranges: dict[common.Dimension, common.IndexRange] = {}
     ambiguous: set[common.Dimension] = set()
-    for d in utils.flatten_nested_tuple((domain,)):
+    for d in trees.TUPLE_TREE.leaves(domain):
         for nr in d:
             if nr.dim.kind == common.DimensionKind.VERTICAL and ranges.setdefault(nr.dim, nr) != nr:
                 ambiguous.add(nr.dim)
@@ -171,7 +169,7 @@ def _tuple_assign_field(
     source: xtyping.MaybeNestedInTuple[common.Field],
     domain: xtyping.MaybeNestedInTuple[common.Domain],
 ) -> None:
-    @named_collections.tree_map_named_collection
+    @named_collections.NAMED_COLLECTION_TREE.map
     def impl(target: common.MutableField, source: common.Field, domain: common.Domain) -> None:
         if isinstance(source, common.Field):
             target[domain] = source[domain]
@@ -180,7 +178,7 @@ def _tuple_assign_field(
             target[domain] = source
 
     if not isinstance(domain, tuple):
-        domain = named_collections.tree_map_named_collection(lambda _: domain)(target)  # type: ignore[assignment] # typing not precise enough
+        domain = named_collections.NAMED_COLLECTION_TREE.map(lambda _: domain)(target)
     impl(target, source, domain)
 
 
@@ -188,7 +186,7 @@ def _intersect_scan_args(
     *args: xtyping.MaybeNestedInTuple[core_defs.Scalar | common.Field],
 ) -> common.Domain:
     return embedded_common.domain_intersection(
-        *[arg.domain for arg in utils.flatten_nested_tuple(args) if isinstance(arg, common.Field)]
+        *[arg.domain for arg in trees.TUPLE_TREE.leaves(args) if isinstance(arg, common.Field)]
     )
 
 
@@ -196,7 +194,7 @@ def _is_maybe_nested_in_tuple_of_scalars(
     value: object,
 ) -> TypeIs[xtyping.MaybeNestedInTuple[array_ops.NDValue]]:
     """Scalars or 0-d arrays, or (nested) tuples of them."""
-    return all(array_ops.is_scalar_like(v) for v in utils.flatten_nested_tuple((value,)))
+    return all(array_ops.is_scalar_like(v) for v in trees.TUPLE_TREE.leaves(value))
 
 
 def _tuple_assign_value(
@@ -204,7 +202,7 @@ def _tuple_assign_value(
     target: xtyping.MaybeNestedInTuple[common.MutableField],
     source: xtyping.MaybeNestedInTuple[array_ops.NDValue],
 ) -> None:
-    @utils.tree_map
+    @trees.TUPLE_TREE.map
     def impl(target: common.MutableField, source: array_ops.NDValue) -> None:
         target[pos] = source
 
@@ -215,10 +213,10 @@ def _tuple_at(
     pos: Sequence[common.Index],
     field: xtyping.MaybeNestedInTuple[common.Field | array_ops.NDValue],
 ) -> array_ops.NDValue | tuple[array_ops.NDValue | tuple, ...]:
-    @named_collections.tree_map_named_collection
+    @named_collections.NAMED_COLLECTION_TREE.map
     def impl(field: common.Field | array_ops.NDValue) -> array_ops.NDValue:
         res = field[pos].as_scalar() if isinstance(field, common.Field) else field
         assert array_ops.is_scalar_like(res)
         return res
 
-    return impl(field)  # type: ignore[return-value]
+    return impl(field)

@@ -12,8 +12,8 @@ from typing import Callable, Iterable, TypeVar
 
 from gt4py import eve
 from gt4py._core import definitions as core_defs
-from gt4py.eve import utils as eve_utils
-from gt4py.next import common, utils
+from gt4py.eve import trees, utils as eve_utils
+from gt4py.next import common
 from gt4py.next.iterator import embedded, ir as itir
 from gt4py.next.iterator.ir_utils import common_pattern_matcher as cpm, ir_makers as im, tuple_tree
 from gt4py.next.iterator.transforms import inline_lambdas
@@ -243,8 +243,8 @@ def grid_type_from_program(program: itir.Program) -> common.GridType:
     grid_types = {
         grid_type
         for domain_expr in domain_exprs
-        for grid_type in utils.tree_leaves(
-            tuple_tree.map_make_tuple_tree(domain_expr, grid_type_from_domain)
+        for grid_type in trees.TUPLE_TREE.leaves(
+            tuple_tree.MAKE_TUPLE_TREE.map(grid_type_from_domain)(domain_expr)
         )
     }
     if len(grid_types) != 1:

@@ -13,9 +13,17 @@ import abc
 import dataclasses
 import functools
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, Final, Never, Optional, TypeGuard, cast
-
-from typing_extensions import Protocol, runtime_checkable
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Final,
+    Never,
+    Optional,
+    Protocol,
+    TypeGuard,
+    cast,
+    runtime_checkable,
+)
 
 from gt4py._core import definitions as core_defs
 from gt4py.next.common import dimensions, domains, fields, ranges

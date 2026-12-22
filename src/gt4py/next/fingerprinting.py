@@ -806,7 +806,7 @@ def skipping_fields_node_deconstructor(*skipped_fields: str) -> NodeDeconstructo
             type(node),
             (
                 (name, child)
-                for name, child in node.iter_children_items()
+                for name, child in concepts.NODE_TREE.child_items(node) or ()
                 if name not in _skipped_fields_set
             ),
         )

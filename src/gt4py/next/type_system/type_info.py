@@ -7,16 +7,17 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 import functools
+import operator
 import types
-from collections.abc import Callable, Collection, Iterable, Iterator
-from typing import Any, Final, Literal, Sequence, Type, TypeGuard, TypeVar, overload
+from collections.abc import Collection, Iterator
+from typing import Any, Final, Sequence, Type, TypeGuard
 
 import numpy as np
 import typing_extensions
 
 from gt4py._core import definitions as core_defs
-from gt4py.eve import utils
-from gt4py.next import common, utils as next_utils
+from gt4py.eve import trees
+from gt4py.next import common
 from gt4py.next.iterator.type_system import type_specifications as it_ts
 from gt4py.next.type_system import type_specifications as ts
 
@@ -83,92 +84,20 @@ def type_class(symbol_type: ts.TypeSpec) -> Type[ts.TypeSpec]:
     )
 
 
-@overload
-def primitive_constituents(
-    symbol_type: ts.TypeSpec, with_path_arg: Literal[False] = False
-) -> utils.XIterable[ts.TypeSpec]: ...
-
-
-@overload
-def primitive_constituents(
-    symbol_type: ts.TypeSpec, with_path_arg: Literal[True]
-) -> utils.XIterable[tuple[ts.TypeSpec, tuple[int, ...]]]: ...
-
-
-def primitive_constituents(
-    symbol_type: ts.TypeSpec, with_path_arg: bool = False
-) -> utils.XIterable[ts.TypeSpec] | utils.XIterable[tuple[ts.TypeSpec, tuple[int, ...]]]:
-    """
-    Return the primitive types contained in a composite type.
-
-    >>> from gt4py.next import common
-    >>> I = common.Dimension(value="I")
-    >>> int_type = ts.ScalarType(kind=ts.ScalarKind.INT64)
-    >>> field_type = ts.FieldType(dims=[I], dtype=int_type)
-
-    >>> tuple_type = ts.TupleType(types=[int_type, field_type])
-    >>> primitive_constituents(tuple_type).to_list()  # doctest: +ELLIPSIS
-    [ScalarType(...), FieldType(...)]
-
-    >>> nested_tuple = ts.TupleType(types=[field_type, tuple_type])
-    >>> primitive_constituents(nested_tuple).to_list()  # doctest: +ELLIPSIS
-    [FieldType(...), ScalarType(...), FieldType(...)]
-    """
-
-    return utils.xiter(
-        next_utils.tree_leaves(
-            symbol_type, collection_type=ts.COLLECTION_TYPE_SPECS, with_path_arg=with_path_arg
-        )  # type: ignore[call-overload] # `with_path_arg` is not a literal here
-    )
-
-
-_T = TypeVar("_T")
-_C = TypeVar("_C")
-
-
-def tree_map_type_constructor(
-    value: ts.CollectionTypeSpecT,
-    elems: Iterable[ts.DataType | ts.DimensionType | ts.DeferredType],
-) -> ts.CollectionTypeSpecT:
-    return (
-        ts.NamedCollectionType(
-            keys=value.keys, original_python_type=value.original_python_type, types=tuple(elems)
-        )
-        if isinstance(value, ts.NamedCollectionType)
-        else ts.TupleType(types=tuple(elems))  # type: ignore[return-value]
-    )
-
-
-@overload
-def tree_map_type(
-    fun: Callable[..., _T], *, with_path_arg: bool = ..., unpack: bool = ...
-) -> Callable[..., _T | ts.CollectionTypeSpec]: ...
-
-
-@overload
-def tree_map_type(
-    fun: Callable[..., _T],
-    *,
-    result_collection_constructor: Callable[..., _C],
-    with_path_arg: bool = ...,
-    unpack: bool = ...,
-) -> Callable[..., _T | _C]: ...
-
-
-def tree_map_type(
-    fun: Callable[..., _T],
-    *,
-    result_collection_constructor: Callable[..., Any] = tree_map_type_constructor,
-    with_path_arg: bool = False,
-    unpack: bool = False,
-) -> Callable[..., Any]:
-    return next_utils.tree_map(
-        fun,
-        collection_type=ts.COLLECTION_TYPE_SPECS,
-        result_collection_constructor=result_collection_constructor,
-        with_path_arg=with_path_arg,
-        unpack=unpack,
-    )
+#: Trees of tuple types and named collection types.
+TYPE_TREE: Final = trees.TreeDefinition(
+    {
+        ts.TupleType: trees.Branch(
+            operator.attrgetter("types"), rebuild=lambda _, types: ts.TupleType(types=types)
+        ),
+        ts.NamedCollectionType: trees.Branch(
+            operator.attrgetter("types"),
+            rebuild=lambda type_, types: ts.NamedCollectionType(
+                types=types, keys=type_.keys, original_python_type=type_.original_python_type
+            ),
+        ),
+    }
+)
 
 
 def extract_dtype(symbol_type: ts.TypeSpec) -> ts.ScalarType | ts.ListType:
@@ -350,7 +279,7 @@ def is_type_or_tuple_of_type(type_: ts.TypeSpec, expected_type: type | tuple) ->
         >>> is_type_or_tuple_of_type(ts.TupleType(types=[scalar_type, field_type]), ts.FieldType)
         False
     """
-    return all(isinstance(t, expected_type) for t in primitive_constituents(type_))
+    return all(isinstance(t, expected_type) for t in TYPE_TREE.leaves(type_))
 
 
 def is_tuple_of_type(type_: ts.TypeSpec, expected_type: type | tuple) -> TypeGuard[ts.TupleType]:
@@ -414,9 +343,7 @@ def is_local_field(type_: ts.FieldType) -> bool:
 
 def contains_local_field(type_: ts.TypeSpec) -> bool:
     """Return if primitive constitutens of `type_` contains a field defined on a local dimension."""
-    return any(
-        isinstance(t, ts.FieldType) and is_local_field(t) for t in primitive_constituents(type_)
-    )
+    return any(isinstance(t, ts.FieldType) and is_local_field(t) for t in TYPE_TREE.leaves(type_))
 
 
 # TODO(tehrengruber): This function has specializations on Iterator types, which are not part of

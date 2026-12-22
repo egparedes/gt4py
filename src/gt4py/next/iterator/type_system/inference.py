@@ -22,7 +22,6 @@ from gt4py.next.iterator.ir_utils.common_pattern_matcher import is_applied_as_fi
 from gt4py.next.iterator.transforms import symbol_ref_utils, trace_shifts
 from gt4py.next.iterator.type_system import type_specifications as it_ts, type_synthesizer
 from gt4py.next.type_system import type_info, type_specifications as ts
-from gt4py.next.type_system.type_info import primitive_constituents
 
 
 def _set_node_type(node: itir.Node, type_: ts.TypeSpec) -> None:
@@ -417,7 +416,7 @@ class ITIRTypeInference(eve.NodeTranslator):
         assert isinstance(domain, ts.DomainType)
         assert domain.dims != "unknown"
         assert node.dtype
-        result = type_info.tree_map_type(lambda dtype: ts.FieldType(dims=domain.dims, dtype=dtype))(
+        result = type_info.TYPE_TREE.map(lambda dtype: ts.FieldType(dims=domain.dims, dtype=dtype))(
             node.dtype
         )
         assert isinstance(result, (ts.FieldType, ts.TupleType))
@@ -434,12 +433,12 @@ class ITIRTypeInference(eve.NodeTranslator):
         self.visit(node.domain, ctx=ctx)
         self.visit(node.target, ctx=ctx)
         assert node.target.type is not None and node.expr.type is not None
-        for target_type, path in primitive_constituents(node.target.type, with_path_arg=True):
+        for target_type, path in type_info.TYPE_TREE.leaves(node.target.type, with_path=True):
             # the target can have fewer elements than the expr in which case the output from the
             # expression is simply discarded.
             expr_type = functools.reduce(
                 lambda tuple_type, i: (
-                    tuple_type.types[i]  # type: ignore[attr-defined]  # format ensured by primitive_constituents
+                    tuple_type.types[i]  # type: ignore[attr-defined]  # format ensured by `TYPE_TREE`
                     # `ts.DeferredType` only occurs for scans returning a tuple
                     if not isinstance(tuple_type, ts.DeferredType)
                     else ts.DeferredType(constraint=None)

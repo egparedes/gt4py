@@ -266,7 +266,7 @@ def symbolic_domain_from_expr(expr: itir.Node) -> MaybeNestedInTuple[SymbolicDom
     The result has the structure of the `make_tuple` calls. Anything else, including a
     `tuple_get`, has to be a domain expression, see `SymbolicDomain.from_expr`.
     """
-    return tuple_tree.map_make_tuple_tree(expr, SymbolicDomain.from_expr)
+    return tuple_tree.MAKE_TUPLE_TREE.map(SymbolicDomain.from_expr)(expr)
 
 
 def _reduce_ranges(

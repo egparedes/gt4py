@@ -4,10 +4,12 @@ tags: [general]
 
 # Tree Traversal and Reconstruction
 
-- **Status**: valid
+- **Status**: superseded
 - **Authors**: Enrique González Paredes (@egparedes)
 - **Created**: 2026-12-22
 - **Updated**: 2026-12-22
+
+**This document is superseded by** [0033 - Tree Definitions](0033-Tree_Definitions.md).
 
 In the context of walking and rebuilding trees in `gt4py.eve` and `gt4py.next`, facing many hand-written recursions that each decide on their own what a container is, we decided to keep two views of a tree (IR trees, and value and type trees), each with one definition of the children of an object, and to share one mapper (`tree_map`) and one function to read leaves (`tree_leaves`) for value and type trees. We considered one generic layer for both views and accept that walks, visitors and `tree_map` stay separate.
 

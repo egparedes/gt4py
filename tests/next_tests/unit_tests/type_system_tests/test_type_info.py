@@ -494,8 +494,8 @@ _nested_tuple = ts.TupleType(
 )
 
 
-def test_tree_map_type_maps_leaves_and_preserves_collection_kinds():
-    to_float = type_info.tree_map_type(lambda t: _float)
+def test_type_tree_maps_leaves_and_preserves_collection_kinds():
+    to_float = type_info.TYPE_TREE.map(lambda t: _float)
 
     assert to_float(_int) == _float
     assert to_float(ts.TupleType(types=[])) == ts.TupleType(types=[])
@@ -509,24 +509,15 @@ def test_tree_map_type_maps_leaves_and_preserves_collection_kinds():
     )
 
 
-def test_tree_map_type_with_path_arg_and_custom_constructor():
-    testee = type_info.tree_map_type(
+def test_type_tree_map_with_path_and_custom_constructor():
+    testee = type_info.TYPE_TREE.map(
         lambda t, path: (path, t),
-        with_path_arg=True,
-        result_collection_constructor=lambda _, elems: list(elems),
+        with_path=True,
+        rebuild=lambda _, elems: elems,
     )
 
     assert testee(_int) == ((), _int)
     assert testee(_named) == [((0,), _int), [((1, 0), _float), ((1, 1), _field)]]
-
-
-def test_tree_map_type_unpack():
-    tuple_type = ts.TupleType(types=[_int, ts.TupleType(types=[_float, _field])])
-
-    first, second = type_info.tree_map_type(lambda t: (t, _int), unpack=True)(tuple_type)
-
-    assert first == tuple_type
-    assert second == type_info.tree_map_type(lambda t: _int)(tuple_type)
 
 
 @pytest.mark.parametrize(
@@ -539,6 +530,6 @@ def test_tree_map_type_unpack():
     ],
     ids=["scalar", "empty-tuple", "nested-tuple", "named-collection"],
 )
-def test_primitive_constituents(type_, expected):
-    assert type_info.primitive_constituents(type_, with_path_arg=True).to_list() == expected
-    assert type_info.primitive_constituents(type_).to_list() == [t for t, _ in expected]
+def test_type_tree_leaves(type_, expected):
+    assert type_info.TYPE_TREE.leaves(type_, with_path=True) == expected
+    assert type_info.TYPE_TREE.leaves(type_) == [t for t, _ in expected]

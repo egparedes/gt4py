@@ -80,7 +80,7 @@ def _collect_tag_definitions(
     dims: OrderedSet[common.Dimension] = OrderedSet()
     for param in node.params:
         if param.type is not None:
-            for type_ in type_info.primitive_constituents(param.type):
+            for type_ in type_info.TYPE_TREE.leaves(param.type):
                 if isinstance(type_, ts.FieldType):
                     dims.update(type_.dims)
     dims.update(
@@ -197,10 +197,10 @@ def _process_elements(
         )
         return process_func(el, el_type)
 
-    return type_info.tree_map_type(
+    return type_info.TYPE_TREE.map(
         _gen_constituent_expr,
-        result_collection_constructor=tuple_constructor,
-        with_path_arg=True,
+        rebuild=tuple_constructor,
+        with_path=True,
     )(type_)
 
 

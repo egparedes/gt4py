@@ -7,12 +7,12 @@
 # SPDX-License-Identifier: BSD-3-Clause
 import functools
 import inspect
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from typing import Any, Iterator, Optional, Sequence, cast
 
 import gt4py.next.ffront.type_specifications as ts_ffront
 import gt4py.next.type_system.type_specifications as ts
-from gt4py.eve import SourceLocation, datamodels
+from gt4py.eve import SourceLocation
 from gt4py.next import common, errors, utils
 from gt4py.next.ffront.type_specifications import ProgramType
 from gt4py.next.type_system import type_info
@@ -50,10 +50,7 @@ def tuple_element_type(
 
 named_collections_to_tuple_types = cast(
     Callable[..., ts.TupleType],
-    type_info.tree_map_type(
-        lambda x: x,
-        result_collection_constructor=lambda _, elems: ts.TupleType(types=tuple(elems)),
-    ),
+    type_info.TYPE_TREE.map(lambda x: x, rebuild=lambda _, types: ts.TupleType(types=types)),
 )
 
 
@@ -90,7 +87,7 @@ def promote_zero_dims(
                     raise ValueError(f"'{arg_el}' is not compatible with '{param_el}'.")
             return arg_el
 
-        res = type_info.tree_map_type(_as_field, with_path_arg=True)(arg)
+        res = type_info.TYPE_TREE.map(_as_field, with_path=True)(arg)
         assert isinstance(res, ts.TypeSpec)
         return res
 
@@ -182,14 +179,15 @@ def function_signature_incompatibilities_fieldop(
     )
 
 
-def _tree_map_type_constructor_drop_python_type(
-    value: ts.CollectionTypeSpecT,
-    elems: Iterable[ts.DataType | ts.DimensionType | ts.DeferredType],
-) -> ts.CollectionTypeSpecT:
-    result = type_info.tree_map_type_constructor(value, elems)
-    if isinstance(value, ts.NamedCollectionType):
-        result = datamodels.evolve(result, original_python_type=ts.ANY_PYTHON_TYPE_NAME)
-    return result
+def _rebuild_without_python_type(
+    type_: ts.CollectionTypeSpec,
+    types: list[ts.DataType | ts.DimensionType | ts.DeferredType],
+) -> ts.CollectionTypeSpec:
+    if isinstance(type_, ts.NamedCollectionType):
+        return ts.NamedCollectionType(
+            types=types, keys=type_.keys, original_python_type=ts.ANY_PYTHON_TYPE_NAME
+        )
+    return ts.TupleType(types=types)
 
 
 def _scan_param_promotion(
@@ -233,10 +231,10 @@ def _scan_param_promotion(
     # the original python type in NamedCollections as we want to be able to express compatibility
     # between named collections of scalars and their structurally equivalent collection of fields.
     # Once we support generic named collections, this special case will disappear.
-    res = type_info.tree_map_type(
+    res = type_info.TYPE_TREE.map(
         _as_field,
-        result_collection_constructor=_tree_map_type_constructor_drop_python_type,
-        with_path_arg=True,
+        rebuild=_rebuild_without_python_type,
+        with_path=True,
     )(param)
     assert isinstance(res, (ts.FieldType, ts.TupleType, ts.NamedCollectionType))
     return res
@@ -277,7 +275,7 @@ def function_signature_incompatibilities_scanop(
     arg_dims = [
         type_info.extract_dims(el)
         for arg in [*cargs, *ckwargs.values()]
-        for el in type_info.primitive_constituents(arg)
+        for el in type_info.TYPE_TREE.leaves(arg)
     ]
     try:
         common.promote_dims(*arg_dims)
@@ -347,7 +345,7 @@ def return_type_scanop(
         *(
             type_info.extract_dims(el)
             for arg in with_args + list(with_kwargs.values())
-            for el in type_info.primitive_constituents(arg)
+            for el in type_info.TYPE_TREE.leaves(arg)
         ),
         # the vertical axis is always added to the dimension of the returned
         #  field
@@ -355,7 +353,7 @@ def return_type_scanop(
     )
     return cast(
         ts.TypeSpec,
-        type_info.tree_map_type(lambda arg: ts.FieldType(dims=promoted_dims, dtype=arg))(
+        type_info.TYPE_TREE.map(lambda arg: ts.FieldType(dims=promoted_dims, dtype=arg))(
             carry_dtype
         ),
     )
@@ -394,7 +392,7 @@ def type_in_program_context(callable_type: ts.CallableType) -> ProgramType | ts.
             )
         )
     elif isinstance(callable_type, ts_ffront.ScanOperatorType):
-        as_deferred_type_with_same_structure = type_info.tree_map_type(
+        as_deferred_type_with_same_structure = type_info.TYPE_TREE.map(
             lambda _: ts.DeferredType(constraint=None)
         )
         scan_pass_type = callable_type.definition

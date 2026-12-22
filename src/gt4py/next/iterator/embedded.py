@@ -24,6 +24,7 @@ from typing import (
     Literal,
     NoReturn,
     Optional,
+    Protocol,
     Self,
     SupportsFloat,
     SupportsInt,
@@ -33,16 +34,16 @@ from typing import (
     Union,
     cast,
     overload,
+    runtime_checkable,
 )
 
 import numpy as np
 import numpy.typing as npt
-from typing_extensions import Protocol, runtime_checkable
 
 from gt4py import eve
 from gt4py._core import definitions as core_defs, types as core_types
-from gt4py.eve import xtyping
-from gt4py.next import common, field_utils, utils
+from gt4py.eve import trees, xtyping
+from gt4py.next import common, field_utils
 from gt4py.next.embedded import (
     context as embedded_context,
     exceptions as embedded_exceptions,
@@ -696,7 +697,7 @@ def _get_axes(
         return field_or_tuple.dims
 
     axes: Sequence[common.Dimension] | None = None
-    for leaf in utils.tree_leaves(field_or_tuple):
+    for leaf in trees.TUPLE_TREE.leaves(field_or_tuple):
         if ignore_zero_dims and len(leaf.dims) == 0:
             continue
         if axes is None:
@@ -1505,7 +1506,7 @@ def is_mutable_located_field(field: Any) -> TypeGuard[MutableLocatedField]:
 
 def is_tuple_of_field(field) -> bool:
     return isinstance(field, tuple) and all(
-        isinstance(f, common.Field) for f in utils.tree_leaves(field)
+        isinstance(f, common.Field) for f in trees.TUPLE_TREE.leaves(field)
     )
 
 
@@ -1611,7 +1612,7 @@ def set_at(
     domain_like: xtyping.MaybeNestedInTuple[common.DomainLike],
     target: common.MutableField,
 ) -> None:
-    domain = utils.tree_map(common.domain)(domain_like)
+    domain = trees.TUPLE_TREE.map(common.domain)(domain_like)
     operators._tuple_assign_field(target, expr, domain)
 
 

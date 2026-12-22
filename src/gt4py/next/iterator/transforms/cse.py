@@ -490,7 +490,7 @@ class CommonSubexpressionElimination(PreserveLocationVisitor, NodeTranslator):
                     assert isinstance(subexpr.type, ts.TypeSpec)
                     if all(
                         isinstance(stype, ts.FieldType)
-                        for stype in type_info.primitive_constituents(subexpr.type)
+                        for stype in type_info.TYPE_TREE.leaves(subexpr.type)
                     ) and not tuple_tree.is_ref_or_literal_tuple_expr(subexpr):
                         return True
             return False

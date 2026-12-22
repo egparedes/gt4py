@@ -13,6 +13,7 @@ from typing import Iterable, Literal, Optional
 import numpy as np
 import pytest
 
+from gt4py.eve import trees
 from gt4py import eve
 from gt4py.next import common, constructors, utils
 from gt4py.next.common import Dimension
@@ -161,7 +162,7 @@ def constant_fold_accessed_domains(
             return domain
         return constant_fold_domain_exprs(domain.as_expr())
 
-    return {k: utils.tree_map(fold_domain)(v) for k, v in domains.items()}
+    return {k: trees.TUPLE_TREE.map(fold_domain)(v) for k, v in domains.items()}
 
 
 def translate_domain(

@@ -607,7 +607,7 @@ def _map(
     if all(
         isinstance(t, (ts.ScalarType, ts.DimensionType, ts.DomainType))
         for arg_type in original_arg_types
-        for t in type_info.primitive_constituents(arg_type)
+        for t in type_info.TYPE_TREE.leaves(arg_type)
     ):
         return im.call(op)(*lowered_args)  # scalar operation
     if any(type_info.contains_local_field(arg_type) for arg_type in original_arg_types):

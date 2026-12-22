@@ -220,7 +220,7 @@ def _check_scan_args(
         )
     if not all(
         type_info.is_arithmetic(type_) or type_info.is_logical(type_)
-        for type_ in type_info.primitive_constituents(init_type)
+        for type_ in type_info.TYPE_TREE.leaves(init_type)
     ):
         raise errors.DSLError(
             location,
@@ -249,7 +249,7 @@ def _check_scan_args(
     if not all(
         isinstance(t, ts.ScalarType)
         for param in [*pass_type.pos_or_kw_args.values(), pass_type.returns]
-        for t in type_info.primitive_constituents(param)
+        for t in type_info.TYPE_TREE.leaves(param)
     ):
         raise errors.DSLError(
             location, f"Scan operator '{name}' must take and return scalars or tuples of scalars."
@@ -890,7 +890,7 @@ class FieldOperatorTypeDeduction(traits.VisitorWithSymbolTableTrait, NodeTransla
             if not any(
                 isinstance(t, ts.FieldType)
                 for arg in (*new_args, *new_kwargs.values())
-                for t in type_info.primitive_constituents(arg.type)
+                for t in type_info.TYPE_TREE.leaves(arg.type)
             ):
                 raise errors.DSLError(
                     node.location,
@@ -1115,7 +1115,7 @@ class FieldOperatorTypeDeduction(traits.VisitorWithSymbolTableTrait, NodeTransla
 
         new_type = new_type_constructor.type.definition.returns
 
-        return_type = type_info.tree_map_type(
+        return_type = type_info.TYPE_TREE.map(
             lambda primitive_type: with_altered_scalar_kind(primitive_type, new_type.kind)
         )(value.type)
         assert isinstance(return_type, (ts.TupleType, ts.ScalarType, ts.FieldType))
@@ -1172,12 +1172,12 @@ class FieldOperatorTypeDeduction(traits.VisitorWithSymbolTableTrait, NodeTransla
         assert all(
             isinstance(el, (ts.FieldType, ts.ScalarType))
             for arg in (true_branch, false_branch)
-            for el in type_info.primitive_constituents(arg)
+            for el in type_info.TYPE_TREE.leaves(arg)
         )
 
         # replace all primitive constituents by the same type, `ts.DeferredType()` for convenience,
         # to capture the structure of the two branches
-        extract_structure = type_info.tree_map_type(lambda x: ts.DeferredType(constraint=None))
+        extract_structure = type_info.TYPE_TREE.map(lambda x: ts.DeferredType(constraint=None))
         tb_structure = extract_structure(true_branch)
         fb_structure = extract_structure(false_branch)
 
@@ -1191,7 +1191,7 @@ class FieldOperatorTypeDeduction(traits.VisitorWithSymbolTableTrait, NodeTransla
                 ),
             )
 
-        @type_info.tree_map_type
+        @type_info.TYPE_TREE.map
         def deduce_return_type(
             tb: ts.FieldType | ts.ScalarType, fb: ts.FieldType | ts.ScalarType
         ) -> ts.FieldType:

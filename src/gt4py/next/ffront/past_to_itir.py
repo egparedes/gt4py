@@ -14,8 +14,8 @@ from typing import Any, Optional, Sequence, cast
 
 import devtools
 
-from gt4py.eve import NodeTranslator, traits
-from gt4py.next import common, config, errors, utils
+from gt4py.eve import NodeTranslator, traits, trees
+from gt4py.next import common, config, errors
 from gt4py.next.ffront import (
     fbuiltins,
     gtcallable,
@@ -99,14 +99,14 @@ def past_to_gtir(inp: ConcretePASTProgramDef) -> stages.CompilableProgramDef:
         static_arg_descriptors = inp.args.argument_descriptor_contexts[arguments.StaticArg]
         if not all(
             isinstance(arg_descriptor, arguments.StaticArg)
-            or all(el is None for el in utils.flatten_nested_tuple(arg_descriptor))  # type: ignore[arg-type]
+            or all(el is None for el in trees.TUPLE_TREE.leaves(arg_descriptor))
             for arg_descriptor in static_arg_descriptors.values()
         ):
             raise NotImplementedError("Only top-level arguments can be static.")
         static_args = {
             name: im.literal_from_tuple_value(descr.value)  # type: ignore[union-attr]  # type checked above
             for name, descr in static_arg_descriptors.items()
-            if not any(el is None for el in utils.flatten_nested_tuple(descr))  # type: ignore[arg-type]
+            if not any(el is None for el in trees.TUPLE_TREE.leaves(descr))
         }
         body = remap_symbols.RemapSymbolRefs().visit(itir_program.body, symbol_map=static_args)
         itir_program = itir.Program(
@@ -120,7 +120,7 @@ def past_to_gtir(inp: ConcretePASTProgramDef) -> stages.CompilableProgramDef:
     # TODO(tehrengruber): Put this in a dedicated transformation step.
     if context := inp.args.argument_descriptor_contexts.get(arguments.FieldDomainDescriptor, None):
         field_domains = {
-            param: utils.tree_map(lambda x: x.domain if x is not None else x)(v)
+            param: trees.TUPLE_TREE.map(lambda x: x.domain if x is not None else x)(v)
             for param, v in context.items()
         }
         itir_program = (
@@ -407,13 +407,9 @@ class ProgramLowering(
             "Unexpected 'out' argument. Must be a 'past.Subscript', 'past.Name' or 'past.TupleExpr' node."
         )
 
-        @utils.tree_map(
-            collection_type=ts.COLLECTION_TYPE_SPECS,
-            with_path_arg=True,
-            unpack=True,
-            result_collection_constructor=lambda _, elts: im.make_tuple(*elts),
-        )
-        def impl(out_type: ts.FieldType, path: tuple[int, ...]) -> tuple[itir.Expr, itir.Expr]:
+        def lower_field(
+            out_type: ts.FieldType, path: tuple[int, ...]
+        ) -> tuple[itir.Expr, itir.Expr]:
             out_field, path_remainder = _unwrap_tuple_expr(out_arg, path)
 
             assert isinstance(out_field, (past.Name, past.Subscript))
@@ -434,7 +430,12 @@ class ProgramLowering(
             )
             return lowered_out_field, lowered_domain
 
-        return impl(out_arg.type)
+        return type_info.TYPE_TREE.map(
+            lower_field,
+            # from the pairs of the elements to a pair of tuples
+            rebuild=lambda _, pairs: tuple(im.make_tuple(*exprs) for exprs in zip(*pairs)),
+            with_path=True,
+        )(out_arg.type)
 
     def visit_Constant(self, node: past.Constant, **kwargs: Any) -> itir.Literal:
         if isinstance(node.type, ts.ScalarType) and node.type.shape is None:

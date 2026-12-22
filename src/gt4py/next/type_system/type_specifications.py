@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import typing
-from typing import Final, Iterator, Optional, TypeVar
+from typing import Final, Iterator, Optional
 
 import frozendict
 
@@ -206,7 +206,6 @@ class NamedCollectionType(DataType):
         return len(self.types)
 
 
-CollectionTypeSpecT = TypeVar("CollectionTypeSpecT", TupleType, NamedCollectionType)
 CollectionTypeSpec = TupleType | NamedCollectionType
 COLLECTION_TYPE_SPECS: Final[tuple[type[CollectionTypeSpec], ...]] = typing.get_args(
     CollectionTypeSpec

@@ -17,8 +17,9 @@ from typing import Any, Generic, Hashable, Self, TypeAlias, TypeVar, cast, final
 from typing_extensions import TypeIs
 
 from gt4py._core import definitions as core_defs
+from gt4py.eve import trees
 from gt4py.eve.xtyping import MaybeNestedInTuple
-from gt4py.next import common, errors, named_collections, utils
+from gt4py.next import common, errors, named_collections
 from gt4py.next.type_system import type_info, type_specifications as ts, type_translation
 
 
@@ -78,7 +79,7 @@ class StaticArg(ArgStaticDescriptor, Generic[core_defs.ScalarT]):
         object.__setattr__(
             self,
             "value",
-            utils.tree_map(lambda val: val.value if isinstance(val, enum.Enum) else val)(
+            trees.TUPLE_TREE.map(lambda val: val.value if isinstance(val, enum.Enum) else val)(
                 self.value
             ),
         )

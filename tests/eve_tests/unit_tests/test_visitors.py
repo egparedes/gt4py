@@ -103,8 +103,8 @@ def test_immutable_leaf_types_are_shared():
     translated_node = eve.NodeTranslator().visit(node)
 
     assert translated_node == node
-    for name, value in node.iter_children_items():
-        assert getattr(translated_node, str(name)) is value
+    for name, value in eve.NODE_TREE.child_items(node):
+        assert getattr(translated_node, name) is value
 
 
 def make_leaves() -> Leaves:
@@ -281,21 +281,33 @@ class IntCollector(eve.NodeVisitor):
         return collector.collected
 
 
-def test_registered_tree_likes_are_traversed():
+def test_tree_of_visitor_defines_the_children():
     class Box:
         def __init__(self, content):
             self.content = content
 
-    assert IntCollector.apply([Box(1)]) == []
+    class BoxCollector(IntCollector):
+        tree_definition = eve.NODE_TREE.extended({Box: eve.Branch(lambda box: (box.content,))})
 
-    # first as a leaf, then with children
-    for values_fn in (lambda box: iter(()), lambda box: iter([box.content])):
-        eve.trees.register_tree_like(
-            Box,
-            iter_values_fn=values_fn,
-            iter_items_fn=lambda box: (("content", value) for value in values_fn(box)),
-        )
-    assert IntCollector.apply([Box(1), Box(Box(2))]) == [1, 2]
+    assert IntCollector.apply([Box(1), 2]) == [2]
+    assert BoxCollector.apply([Box(1), Box(Box(2))]) == [1, 2]
+
+
+@pytest.mark.parametrize("base_class", [eve.NodeVisitor, eve.NodeTranslator])
+def test_overridden_visit_is_never_called_for_immutable_leaves(base_class):
+    class Recorder(base_class):
+        def __init__(self):
+            self.visited = []
+
+        def visit(self, node, **kwargs):
+            self.visited.append(node)
+            return super().visit(node, **kwargs)
+
+    tree = [1, Child(value=2), (3,)]
+    for _ in range(2):  # the result does not depend on what was visited before
+        recorder = Recorder()
+        recorder.visit(tree)
+        assert recorder.visited == [tree, *tree[1:]]
 
 
 def test_disabled_visitor_cache_sees_new_leaf_visitor_methods():

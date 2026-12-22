@@ -20,11 +20,11 @@ import types
 import warnings
 import weakref
 from collections.abc import Callable, Hashable, Sequence
-from typing import Any, Generic, TypeAlias, TypeVar
+from typing import Any, Final, Generic, TypeAlias, TypeVar
 
 from gt4py._core import definitions as core_defs
-from gt4py.eve import utils as eve_utils, xtyping
-from gt4py.next import backend as gtx_backend, common, config, errors, utils as gtx_utils
+from gt4py.eve import trees, utils as eve_utils, xtyping
+from gt4py.next import backend as gtx_backend, common, config, errors
 from gt4py.next.ffront import (
     stages as ffront_stages,
     type_info as ffront_type_info,
@@ -34,7 +34,6 @@ from gt4py.next.ffront import (
 from gt4py.next.instrumentation import hook_machinery, metrics
 from gt4py.next.otf import arguments, artifacts, compilation_tasks, runners
 from gt4py.next.type_system import type_info, type_specifications as ts
-from gt4py.next.utils import tree_map
 
 
 T = TypeVar("T")
@@ -47,6 +46,11 @@ CompiledProgramsKey: TypeAlias = tuple[tuple[Hashable, ...], int, str | None]
 ArgStaticDescriptorsByType: TypeAlias = dict[
     type[arguments.ArgStaticDescriptor], dict[str, arguments.ArgStaticDescriptor]
 ]
+
+#: Trees of nested lists, which are turned into tuples.
+_LIST_TREE: Final = trees.TreeDefinition(
+    {list: trees.Branch(lambda items: items, rebuild=lambda _, items: tuple(items))}
+)
 
 #: Counter that uniquely identifies every compiled program pool created from the same root.
 #: It is only used to give a meaningful name to the metrics source key.
@@ -228,11 +232,11 @@ def _make_param_context_from_func_type(
     """
     params = func_type.pos_or_kw_args | func_type.kw_only_args
     return {
-        param: type_info.tree_map_type(
+        param: type_info.TYPE_TREE.map(
             # note(tehrengruber): Mapping all collections to tuples is and must be the same as in
             #  :ref:`arguments.extract`.
             type_map,
-            result_collection_constructor=lambda _, els: tuple(els),
+            rebuild=lambda _, els: tuple(els),
         )(type_)
         for param, type_ in params.items()
     }
@@ -240,9 +244,9 @@ def _make_param_context_from_func_type(
 
 def _get_type_of_param_expr(program_type: ts_ffront.ProgramType, expr: str) -> ts.TypeSpec:
     structured_type_ = eval(expr, _make_param_context_from_func_type(program_type.definition))
-    type_ = tree_map(
-        lambda v: v, result_collection_constructor=lambda _, elts: ts.TupleType(types=list(elts))
-    )(structured_type_)
+    type_ = trees.TUPLE_TREE.map(lambda v: v, rebuild=lambda _, elts: ts.TupleType(types=elts))(
+        structured_type_
+    )
     assert isinstance(type_, ts.TypeSpec)
     return type_
 
@@ -295,11 +299,7 @@ def _convert_to_argument_descriptor_context(
         )
         # convert tuples to list such that we can alter the context easily
         context = {
-            k: gtx_utils.tree_map(
-                lambda v: v,
-                collection_type=tuple,
-                result_collection_constructor=lambda _, elts: list(elts),
-            )(v)
+            k: trees.TUPLE_TREE.map(lambda v: v, rebuild=lambda _, elts: elts)(v)
             for k, v in context.items()
         }
         assert "__descriptor" not in context
@@ -312,14 +312,7 @@ def _convert_to_argument_descriptor_context(
                 context,
             )
         # convert lists back to tuples
-        context = {
-            k: gtx_utils.tree_map(
-                lambda v: v,
-                collection_type=list,
-                result_collection_constructor=lambda _, elts: tuple(elts),
-            )(v)
-            for k, v in context.items()
-        }
+        context = {k: _LIST_TREE.map(lambda v: v)(v) for k, v in context.items()}
         descriptor_contexts[descriptor_cls] = context  # type: ignore[index]  # Hard to understand, it looks like a mypy bug
 
     return descriptor_contexts
@@ -599,9 +592,7 @@ class CompiledProgramsPool(Generic[ffront_stages.DSLDefinitionT]):
         for descr_cls, exprs in self.argument_descriptor_mapping.items():
             for expr in exprs:
                 try:
-                    if any(
-                        v is not None for v in gtx_utils.flatten_nested_tuple(eval(expr, context))
-                    ):
+                    if any(v is not None for v in trees.TUPLE_TREE.leaves(eval(expr, context))):
                         raise ValueError()
                 except (ValueError, KeyError, NameError):
                     raise errors.DSLTypeError(  # noqa: B904 # we don't care about the original exception
