@@ -151,6 +151,15 @@ class _CustomInit:
         self.a, self.b = first, second
 
 
+@dataclasses.dataclass(init=False)
+class _PositionalOnlyInit:
+    a: int
+    b: int
+
+    def __init__(self, a: int, b: int, /):
+        self.a, self.b = a, b
+
+
 _UntypedNamedTuple = collections.namedtuple("_UntypedNamedTuple", "x y")
 
 
@@ -160,10 +169,18 @@ _UntypedNamedTuple = collections.namedtuple("_UntypedNamedTuple", "x y")
         (_Derived(1, 2, 3), _Derived(10, 20, 30), _Derived(11, 22, 33)),
         (_KeywordFieldFirst(2, a=1), _KeywordFieldFirst(20, a=10), _KeywordFieldFirst(22, a=11)),
         (_CustomInit(1, 2), _CustomInit(10, 20), _CustomInit(11, 22)),
+        (_PositionalOnlyInit(1, 2), _PositionalOnlyInit(10, 20), _PositionalOnlyInit(11, 22)),
         (_UntypedNamedTuple(1, 2), _UntypedNamedTuple(10, 20), _UntypedNamedTuple(11, 22)),
         ((_UntypedNamedTuple(1, 2), 3), ((10, 20), 30), (_UntypedNamedTuple(11, 22), 33)),
     ],
-    ids=["inherited_fields", "keyword_field_first", "custom_init", "untyped_named_tuple", "nested"],
+    ids=[
+        "inherited_fields",
+        "keyword_field_first",
+        "custom_init",
+        "positional_only_init",
+        "untyped_named_tuple",
+        "nested",
+    ],
 )
 def test_named_collection_tree_map_classes(first, second, expected):
     result = named_collections.NAMED_COLLECTION_TREE.map(lambda x, y: x + y)(first, second)
