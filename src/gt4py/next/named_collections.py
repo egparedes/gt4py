@@ -379,9 +379,12 @@ def _dataclass_branch(cls: type) -> trees.Branch | None:
         return trees.LEAF
     names = [field.name for field in dataclasses.fields(cls)]
     branch = trees.fields_branch(cls, names)
-    if inspect.signature(cls).parameters.keys() == {*names}:
+    try:
+        inspect.signature(cls).bind(**dict.fromkeys(names))
+    except TypeError:
+        pass  # an `__init__` written by the user, which does not take the fields by name
+    else:
         return branch
-    # An `__init__` written by the user can have other names for the values.
     construct = make_named_collection_constructor(cls, nested=False)
     return dataclasses.replace(branch, rebuild=lambda _, fields: construct((*fields.values(),)))
 
