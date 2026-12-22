@@ -68,3 +68,49 @@ def test_as_fieldop_result_on_device_of_inputs():
 
     assert result.ndarray.device.type == "cuda"
     np.testing.assert_array_equal(result.asnumpy(), [0.0, 1.0, 2.0])
+
+
+I = common.Dimension("I")
+J = common.Dimension("J")
+
+
+def _located_field(*dims: common.Dimension) -> embedded.LocatedField:
+    shape = (3,) * len(dims)
+    return embedded._wrap_field(
+        common._field(np.zeros(shape), domain=common.domain({d: 3 for d in dims}))
+    )
+
+
+def test_get_axes():
+    i_field, j_field, scalar_field = _located_field(I), _located_field(J), _located_field()
+
+    assert embedded._get_axes(i_field) == (I,)
+    assert embedded._get_axes((i_field, (i_field, (i_field,)))) == (I,)
+    assert embedded._get_axes(()) == []
+    assert embedded._get_axes((i_field, ())) == (I,)  # empty tuples hold no field to compare
+    assert embedded._get_axes((scalar_field, scalar_field), ignore_zero_dims=True) == []
+    assert embedded._get_axes((scalar_field, (i_field,)), ignore_zero_dims=True) == (I,)
+
+    for mixed in [
+        (i_field, j_field),
+        (i_field, (i_field, (j_field,))),
+        (i_field, scalar_field),
+    ]:
+        with pytest.raises(ValueError, match="different axes"):
+            embedded._get_axes(mixed, ignore_zero_dims=False)
+    with pytest.raises(ValueError, match="different axes"):
+        embedded._get_axes((i_field, (i_field, j_field)), ignore_zero_dims=True)
+
+
+def test_is_tuple_of_field():
+    field = common._field(np.zeros(3), domain=common.domain({I: 3}))
+
+    assert not embedded.is_tuple_of_field(field)
+    assert not embedded.is_tuple_of_field(1)
+    assert not embedded.is_tuple_of_field([field])
+    assert embedded.is_tuple_of_field(())
+    assert embedded.is_tuple_of_field((field,))
+    assert embedded.is_tuple_of_field((field, ((), (field, (field,)))))
+    assert not embedded.is_tuple_of_field((field, 1))
+    assert not embedded.is_tuple_of_field((field, (field, [field])))
+    assert not embedded.is_tuple_of_field((field, (field, (1,))))

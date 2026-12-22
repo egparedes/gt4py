@@ -42,3 +42,14 @@ def test_symbolic_domain():
             dace.symbolic.SymExpr(gtx_dace_args.range_stop_symbol("arg", KDim)),
         ),
     ]
+
+
+def test_extract_target_domain():
+    domain_a = im.domain(gtx_common.GridType.UNSTRUCTURED, {Vertex: (0, 10), KDim: (1, 5)})
+    domain_b = im.domain(gtx_common.GridType.UNSTRUCTURED, {Cell: (2, 4)})
+    symbolic_a = domain_utils.SymbolicDomain.from_expr(domain_a)
+    symbolic_b = domain_utils.SymbolicDomain.from_expr(domain_b)
+
+    assert gtx_dace_domain.extract_target_domain(
+        im.make_tuple(domain_a, im.make_tuple(domain_b, im.make_tuple(domain_a)))
+    ) == (symbolic_a, (symbolic_b, (symbolic_a,)))

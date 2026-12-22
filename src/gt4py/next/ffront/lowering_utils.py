@@ -7,11 +7,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 from collections.abc import Iterable
-from typing import Callable, Optional, TypeVar
+from typing import Any, Callable, Optional, TypeVar
 
 from gt4py.next.iterator import ir as itir
 from gt4py.next.iterator.ir_utils import ir_makers as im
-from gt4py.next.type_system import type_specifications as ts
+from gt4py.next.type_system import type_info, type_specifications as ts
 
 
 # TODO(tehrengruber): The code quality of this function is poor. We should rewrite it.
@@ -61,26 +61,20 @@ def _process_elements_impl(
     current_el_type: ts.TypeSpec,
     arg_types: Optional[Iterable[ts.TypeSpec]],
 ) -> itir.Expr:
-    if isinstance(current_el_type, (ts.TupleType, ts.NamedCollectionType)):
-        result = im.make_tuple(
-            *(
-                _process_elements_impl(
-                    process_func,
-                    tuple(
-                        im.tuple_get(i, current_el_expr) for current_el_expr in _current_el_exprs
-                    ),
-                    current_el_type.types[i],
-                    arg_types=tuple(arg_t.types[i] for arg_t in arg_types)  # type: ignore[attr-defined] # guaranteed by the requirement that `current_el_type` and each element of `arg_types` have the same tuple structure
-                    if arg_types is not None
-                    else None,
-                )
-                for i in range(len(current_el_type.types))
-            )
-        )
-    else:
-        if arg_types is not None:
-            result = process_func(*_current_el_exprs, arg_types)
-        else:
-            result = process_func(*_current_el_exprs)
+    current_el_exprs = tuple(_current_el_exprs)
 
-    return result
+    # Called with the leaf of `current_el_type`, the leaf of each of the `arg_types`, and the path.
+    def process_leaf(_: ts.TypeSpec, *el_arg_types_and_path: Any) -> itir.Expr:
+        *el_arg_types, path = el_arg_types_and_path
+        el_exprs = (
+            im.tuple_get_path(path, current_el_expr) for current_el_expr in current_el_exprs
+        )
+        if arg_types is None:
+            return process_func(*el_exprs)
+        return process_func(*el_exprs, tuple(el_arg_types))
+
+    return type_info.tree_map_type(
+        process_leaf,
+        result_collection_constructor=lambda _, elements: im.make_tuple(*elements),
+        with_path_arg=True,
+    )(current_el_type, *(arg_types or ()))

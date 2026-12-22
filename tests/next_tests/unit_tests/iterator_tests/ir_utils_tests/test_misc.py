@@ -117,3 +117,44 @@ def test_extract_projector(expr, expected_expr):
         applied_projector = inline_lambdas.InlineLambdas.apply(applied_projector)
         inlined_expr = inline_lambdas.InlineLambdas.apply(expr)
         assert applied_projector == inlined_expr
+
+
+def _program(*domains: itir.Expr) -> itir.Program:
+    return itir.Program(
+        id="testee",
+        function_definitions=[],
+        params=[im.sym("inp"), im.sym("out")],
+        declarations=[],
+        body=[itir.SetAt(target=im.ref("out"), expr=im.ref("inp"), domain=d) for d in domains],
+    )
+
+
+I = gtx.Dimension("I")
+cartesian = im.domain("cartesian_domain", {I: (0, 1)})
+unstructured = im.domain("unstructured_domain", {I: (0, 1)})
+
+
+@pytest.mark.parametrize(
+    "domains, expected",
+    [
+        ((cartesian,), gtx.GridType.CARTESIAN),
+        ((unstructured,), gtx.GridType.UNSTRUCTURED),
+        ((im.make_tuple(cartesian, im.make_tuple(cartesian, cartesian)),), gtx.GridType.CARTESIAN),
+        ((cartesian, im.make_tuple(cartesian, cartesian)), gtx.GridType.CARTESIAN),
+        ((im.make_tuple(unstructured, im.make_tuple()),), gtx.GridType.UNSTRUCTURED),
+    ],
+)
+def test_grid_type_from_program(domains, expected):
+    assert misc.grid_type_from_program(_program(*domains)) == expected
+
+
+@pytest.mark.parametrize(
+    "domains",
+    [
+        (cartesian, unstructured),
+        (im.make_tuple(cartesian, im.make_tuple(unstructured)),),
+    ],
+)
+def test_grid_type_from_program_mixed(domains):
+    with pytest.raises(ValueError, match="more than one"):
+        misc.grid_type_from_program(_program(*domains))

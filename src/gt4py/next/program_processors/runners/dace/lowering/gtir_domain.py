@@ -14,11 +14,10 @@ from typing import Optional, Sequence, TypeAlias
 import dace
 from dace import subsets as dace_subsets
 
-from gt4py import eve
 from gt4py.eve.xtyping import MaybeNestedInTuple
 from gt4py.next import common as gtx_common
 from gt4py.next.iterator import ir as gtir
-from gt4py.next.iterator.ir_utils import common_pattern_matcher as cpm, domain_utils
+from gt4py.next.iterator.ir_utils import domain_utils
 from gt4py.next.program_processors.runners.dace.lowering import gtir_to_sdfg_utils
 
 
@@ -69,19 +68,11 @@ For tuple output in fieldview, `TargetDomain` is a tree-like tuple of symbolic d
 
 def extract_target_domain(node: gtir.Expr) -> TargetDomain:
     """
-    Visit a GTIR domain expression and construct a `TargetDomain` symbolic domain.
+    Convert a GTIR domain expression to a `TargetDomain` symbolic domain.
 
-    We use a visitor class to extract the tree-like structure for (nested) tuple of domains.
+    A (possibly nested) `make_tuple` of domains is converted to a tree-like tuple of symbolic domains.
     """
-
-    class TargetDomainParser(eve.NodeTranslator):
-        def visit_FunCall(self, node: gtir.FunCall) -> TargetDomain:
-            if cpm.is_call_to(node, "make_tuple"):
-                return tuple(self.visit(arg) for arg in node.args)
-            else:
-                return domain_utils.SymbolicDomain.from_expr(node)
-
-    return TargetDomainParser().visit(node)
+    return domain_utils.symbolic_domain_from_expr(node)
 
 
 def get_element_subset(

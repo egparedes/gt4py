@@ -11,6 +11,7 @@ from __future__ import annotations
 import functools
 from typing import Callable, Literal, Optional, cast
 
+from gt4py.eve.xtyping import NestedTuple
 from gt4py.next import common, utils as next_utils
 from gt4py.next.iterator import ir as itir
 from gt4py.next.iterator.ir_utils import (
@@ -29,7 +30,7 @@ def select_elems_by_domain(
     select_domain: SymbolicDomain,
     target: itir.Expr,
     source: itir.Expr,
-    domains: tuple[SymbolicDomain, ...],
+    domains: NestedTuple[SymbolicDomain],
 ):
     """
     Select all elements of possibly nested tuples for the given domain.
@@ -38,20 +39,11 @@ def select_elems_by_domain(
     """
     new_targets = []
     new_els = []
-    for i, el_domain in enumerate(domains):
-        current_target = im.tuple_get(i, target)
-        current_source = im.tuple_get(i, source)
-        if isinstance(el_domain, tuple):
-            more_targets, more_els = select_elems_by_domain(
-                select_domain, current_target, current_source, el_domain
-            )
-            new_els.extend(more_els)
-            new_targets.extend(more_targets)
-        else:
-            assert isinstance(el_domain, SymbolicDomain)
-            if el_domain == select_domain:
-                new_targets.append(current_target)
-                new_els.append(current_source)
+    for el_domain, path in next_utils.tree_leaves(domains, with_path_arg=True):
+        assert isinstance(el_domain, SymbolicDomain)
+        if el_domain == select_domain:
+            new_targets.append(im.tuple_get_path(path, target))
+            new_els.append(im.tuple_get_path(path, source))
     return new_targets, new_els
 
 

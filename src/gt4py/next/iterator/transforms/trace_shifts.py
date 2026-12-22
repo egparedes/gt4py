@@ -9,7 +9,7 @@
 import dataclasses
 import sys
 from collections.abc import Callable
-from typing import Any, Final, Iterable, Literal, Optional, TypeAlias
+from typing import Any, Final, Optional, TypeAlias
 
 from gt4py import eve
 from gt4py.eve import NodeTranslator, PreserveLocationVisitor
@@ -192,23 +192,6 @@ def _scan(f, forward, init, axis):
     return apply
 
 
-def _primitive_constituents(
-    val: Literal[Sentinel.VALUE] | Tracer | tuple,
-) -> Iterable[Literal[Sentinel.VALUE] | Tracer]:
-    if val is Sentinel.VALUE or isinstance(val, Tracer):
-        yield val
-    elif isinstance(val, tuple):
-        for el in val:
-            if isinstance(el, tuple):
-                yield from _primitive_constituents(el)
-            elif el is Sentinel.VALUE or isinstance(el, Tracer):
-                yield el
-            else:
-                raise AssertionError("Expected a `Sentinel.VALUE`, `Tracer` or tuple thereof.")
-    else:
-        raise ValueError()
-
-
 def _if(cond, true_branch, false_branch):
     assert _is_value(cond)
     if any(isinstance(branch, tuple) for branch in (false_branch, true_branch)):
@@ -221,11 +204,11 @@ def _if(cond, true_branch, false_branch):
             assert all(_is_value(el) for el in true_branch)
             false_branch = (false_branch,) * len(true_branch)
 
-        result = []
-        for el_true_branch, el_false_branch in zip(true_branch, false_branch):
-            # just reuse `if_` to recursively build up the result
-            result.append(_if(Sentinel.VALUE, el_true_branch, el_false_branch))
-        return tuple(result)
+        # just reuse `if_` to recursively build up the result
+        return tuple(
+            _if(Sentinel.VALUE, el_true_branch, el_false_branch)
+            for el_true_branch, el_false_branch in zip(true_branch, false_branch, strict=True)
+        )
 
     is_iterator_arg = tuple(isinstance(arg, Tracer) for arg in (cond, true_branch, false_branch))
     if is_iterator_arg == (False, True, True):
@@ -352,9 +335,6 @@ class TraceShifts(PreserveLocationVisitor, NodeTranslator):
 
         args = [im.ref(f"__arg{i}") for i in range(num_args)]
 
-        old_recursionlimit = sys.getrecursionlimit()
-        sys.setrecursionlimit(100000000)
-
         instance = cls()
 
         # initialize shift recorder & context with all built-ins and the iterator argument tracers
@@ -364,9 +344,12 @@ class TraceShifts(PreserveLocationVisitor, NodeTranslator):
             ctx[arg.id] = ArgTracer(arg=arg, shift_recorder=instance.shift_recorder)
 
         # actually trace stencil
-        instance.visit(im.call(stencil)(*args), ctx=ctx)
-
-        sys.setrecursionlimit(old_recursionlimit)
+        old_recursionlimit = sys.getrecursionlimit()
+        sys.setrecursionlimit(100000000)
+        try:
+            instance.visit(im.call(stencil)(*args), ctx=ctx)
+        finally:
+            sys.setrecursionlimit(old_recursionlimit)
 
         recorded_shifts = instance.shift_recorder.recorded_shifts
 

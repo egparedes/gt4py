@@ -6,7 +6,6 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 import dataclasses
-import functools
 from typing import Callable, TypeVar
 
 from gt4py import eve
@@ -26,7 +25,7 @@ def _tree_map_tuple_body(f: itir.Expr, tup_expr: itir.Expr, tup_type: ts.TupleTy
         with_path_arg=True,
     )
     def mapper(_el_type, path):
-        return im.call(f)(functools.reduce(lambda expr, i: im.tuple_get(i, expr), path, tup_expr))
+        return im.call(f)(im.tuple_get_path(path, tup_expr))
 
     return mapper(tup_type)
 

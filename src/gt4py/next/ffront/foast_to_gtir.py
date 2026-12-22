@@ -577,7 +577,10 @@ class FieldOperatorLowering(eve.PreserveLocationVisitor, eve.NodeTranslator):
             # as otherwise the frontend generates tuple expressions of `Constant`s.
             val = arguments.extract(val) if isinstance(type_, ts.NamedCollectionType) else val
             return im.make_tuple(
-                *(self._make_literal(val, type_) for val, type_ in zip(val, type_.types))
+                *(
+                    self._make_literal(val, type_)
+                    for val, type_ in zip(val, type_.types, strict=True)
+                )
             )
         if isinstance(type_, ts.ScalarType):
             typename = type_.kind.name.lower()

@@ -52,13 +52,15 @@ _T = TypeVar("_T")
 @functools.singledispatch
 def iter_children_values(node: TreeLike) -> Iterable:
     """Create an iterator to traverse values as Eve tree nodes."""
-    return node.iter_children_values() if hasattr(node, "iter_children_values") else iter(())
+    method = getattr(node, "iter_children_values", None)
+    return iter(()) if method is None else method()
 
 
 @functools.singledispatch
 def iter_children_items(node: TreeLike) -> Iterable[tuple[TreeKey, Any]]:
-    """Create an iterator to traverse values as Eve tree nodes."""
-    return node.iter_children_items() if hasattr(node, "iter_children_items") else iter(())
+    """Create an iterator to traverse (key, value) pairs as Eve tree nodes."""
+    method = getattr(node, "iter_children_items", None)
+    return iter(()) if method is None else method()
 
 
 def register_tree_like(
@@ -124,6 +126,14 @@ def _post_walk(root: _T, children: Callable[[_T], Iterable[_T]]) -> Iterator[_T]
             yield item
 
 
+def _bfs_walk(root: _T, children: Callable[[_T], Iterable[_T]]) -> Iterator[_T]:
+    queue = collections.deque([root])
+    while queue:
+        item = queue.popleft()
+        yield item
+        queue.extend(children(item))
+
+
 def _item_children(item: tuple[Optional[TreeKey], Any]) -> Iterable[tuple[TreeKey, Any]]:
     return iter_children_items(item[1])
 
@@ -151,14 +161,9 @@ def _post_walk_items(
     return _post_walk((__key__, node), _item_children)
 
 
-def _own_children_values(node: Any) -> Iterable:
-    iter_children_values = getattr(node, "iter_children_values", None)
-    return () if iter_children_values is None else iter_children_values()
-
-
 def _post_walk_values(node: TreeLike) -> Iterable:
     """Create a post-order tree traversal iterator of values."""
-    return _post_walk(node, _own_children_values)
+    return _post_walk(node, iter_children_values)
 
 
 post_walk_items = utils.as_xiter(_post_walk_items)
@@ -166,28 +171,15 @@ post_walk_values = utils.as_xiter(_post_walk_values)
 
 
 def _bfs_walk_items(
-    node: TreeLike, *, __key__: Optional[TreeKey] = None, __queue__: Optional[list] = None
+    node: TreeLike, *, __key__: Optional[TreeKey] = None
 ) -> Iterable[tuple[Optional[TreeKey], Any]]:
     """Create a tree traversal iterator of (key, value) pairs by tree levels (Breadth-First Search)."""
-    __queue__ = __queue__ or []
-    yield __key__, node
-    __queue__.extend(iter_children_items(node))
-    if __queue__:
-        key, child = __queue__.pop(0)
-        yield from _bfs_walk_items(child, __key__=key, __queue__=__queue__)
+    return _bfs_walk((__key__, node), _item_children)
 
 
-def _bfs_walk_values(
-    node: TreeLike, *, __queue__: Optional[list] = None
-) -> Iterable[tuple[TreeKey, Any]]:
+def _bfs_walk_values(node: TreeLike) -> Iterable:
     """Create a tree traversal iterator of values by tree levels (Breadth-First Search)."""
-    __queue__ = __queue__ or []
-    yield node
-    if (iter_children_values := getattr(node, "iter_children_values", None)) is not None:
-        __queue__.extend(iter_children_values())
-    if __queue__:
-        child = __queue__.pop(0)
-        yield from _bfs_walk_values(child, __queue__=__queue__)
+    return _bfs_walk(node, iter_children_values)
 
 
 bfs_walk_items = utils.as_xiter(_bfs_walk_items)

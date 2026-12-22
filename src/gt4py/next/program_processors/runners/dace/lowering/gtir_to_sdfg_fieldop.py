@@ -82,11 +82,7 @@ def parse_fieldop_arg(
 
     arg = sdfg_builder.visit(node, ctx=ctx)
 
-    if isinstance(arg, gtir_to_sdfg_types.FieldopData):
-        return parse_arg(arg)
-    else:
-        # handle tuples of fields
-        return gtx_utils.tree_map(parse_arg)(arg)
+    return gtx_utils.tree_map(parse_arg)(arg)
 
 
 def _create_field_operator_impl(

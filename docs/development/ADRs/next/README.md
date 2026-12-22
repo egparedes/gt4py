@@ -22,6 +22,7 @@ Writing a new ADR is simple:
 - [0021 - Argument Descriptors](0021-Argument-Descriptors.md)
 - [0023 - Fingerprinting](0023-Fingerprinting.md)
 - [0026 - Staggered Dimensions](0026-Staggered_Dimensions.md)
+- [0032 - Tree Traversal and Reconstruction](0032-Tree_Traversal_and_Reconstruction.md)
 
 ### Frontend and Parsing #frontend
 

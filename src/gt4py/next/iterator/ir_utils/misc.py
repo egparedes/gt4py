@@ -8,14 +8,14 @@
 
 import dataclasses
 from collections import ChainMap
-from typing import Callable, Iterable, TypeVar, cast
+from typing import Callable, Iterable, TypeVar
 
 from gt4py import eve
 from gt4py._core import definitions as core_defs
 from gt4py.eve import utils as eve_utils
-from gt4py.next import common
+from gt4py.next import common, utils
 from gt4py.next.iterator import embedded, ir as itir
-from gt4py.next.iterator.ir_utils import common_pattern_matcher as cpm, ir_makers as im
+from gt4py.next.iterator.ir_utils import common_pattern_matcher as cpm, ir_makers as im, tuple_tree
 from gt4py.next.iterator.transforms import inline_lambdas
 from gt4py.next.type_system import type_specifications as ts
 
@@ -238,20 +238,15 @@ def dim_from_axis_literal(axis_literal: itir.AxisLiteral) -> common.Dimension:
     return common.Dimension(value=axis_literal.value, kind=axis_literal.kind)
 
 
-def _flatten_tuple_expr(expr: itir.Expr) -> tuple[itir.Expr]:
-    if cpm.is_call_to(expr, "make_tuple"):
-        return sum(
-            (_flatten_tuple_expr(arg) for arg in expr.args), start=cast(tuple[itir.Expr], ())
-        )
-    else:
-        return (expr,)
-
-
 def grid_type_from_program(program: itir.Program) -> common.GridType:
     domain_exprs = program.walk_values().if_isinstance(itir.SetAt).getattr("domain").to_set()
-    domains = sum((_flatten_tuple_expr(domain_expr) for domain_expr in domain_exprs), start=())
-    assert all(isinstance(d, itir.FunCall) for d in domains)
-    grid_types = {grid_type_from_domain(d) for d in domains}  # type: ignore[arg-type] # checked above
+    grid_types = {
+        grid_type
+        for domain_expr in domain_exprs
+        for grid_type in utils.tree_leaves(
+            tuple_tree.map_make_tuple_tree(domain_expr, grid_type_from_domain)
+        )
+    }
     if len(grid_types) != 1:
         raise ValueError(
             f"Found 'set_at' with more than one 'GridType': '{grid_types}'. This is currently not supported."

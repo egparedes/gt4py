@@ -282,17 +282,6 @@ def temporary(
     return itir.SymRef(id=id_)
 
 
-def _contains_tuple_dtype_field(arg):
-    if isinstance(arg, tuple):
-        return any(_contains_tuple_dtype_field(el) for el in arg)
-    # TODO(tehrengruber): The LocatedField protocol does not have a dtype property and the
-    #  various implementations have different behaviour (some return e.g. `np.dtype("int32")`
-    #  other `np.int32`). We just ignore the error here and postpone fixing this to when
-    #  the new storages land (The implementation here works for LocatedFieldImpl).
-
-    return isinstance(arg, common.Field) and any(dim is None for dim in arg.domain.dims)
-
-
 def _make_program_params(fun, args) -> list[Sym]:
     params: list[Sym] = []
     param_infos = list(inspect.signature(fun).parameters.values())

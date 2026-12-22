@@ -23,6 +23,7 @@ from gt4py.next.iterator.ir_utils import (
     domain_utils,
     ir_makers as im,
     misc as ir_misc,
+    tuple_tree,
 )
 from gt4py.next.iterator.transforms import (
     cse,
@@ -45,14 +46,6 @@ def _merge_arguments(
         assert stencil_param not in new_args
         new_args[stencil_param] = stencil_arg
     return new_args
-
-
-def _is_tuple_expr_of_literals(expr: itir.Expr):
-    if cpm.is_call_to(expr, "make_tuple"):
-        return all(_is_tuple_expr_of_literals(arg) for arg in expr.args)
-    if cpm.is_call_to(expr, "tuple_get"):
-        return _is_tuple_expr_of_literals(expr.args[1])
-    return isinstance(expr, itir.Literal)
 
 
 def _inline_as_fieldop_arg(
@@ -148,7 +141,7 @@ def fuse_as_fieldop(
                 # transform scalar `if` into per-grid-point `if`
                 # TODO(tehrengruber): revisit if we want to inline if_
                 arg = im.op_as_fieldop("if_")(*arg.args)
-            elif _is_tuple_expr_of_literals(arg):
+            elif tuple_tree.is_literal_tuple_expr(arg):
                 arg = im.op_as_fieldop(im.lambda_()(arg))()
             else:
                 raise NotImplementedError()
@@ -200,7 +193,7 @@ def fuse_as_fieldop(
 
 
 def _arg_inline_predicate(node: itir.Expr, shifts: set[trace_shifts.ShiftTuple]) -> bool:
-    if _is_tuple_expr_of_literals(node):
+    if tuple_tree.is_literal_tuple_expr(node):
         return True
 
     if (

@@ -6,6 +6,7 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+import functools
 import typing
 from typing import Any, Callable, Iterable, Optional, TypeAlias, Union
 
@@ -259,6 +260,23 @@ def tuple_get(index: str | int | itir.Literal, tuple_expr):
     if not isinstance(index, itir.Literal):
         index = literal(str(index), builtins.INTEGER_INDEX_BUILTIN)
     return call("tuple_get")(index, tuple_expr)
+
+
+def tuple_get_path(path: Iterable[int], tuple_expr):
+    """
+    Create the nested `tuple_get` calls that follow `path` from the root `tuple_expr`.
+
+    An empty path returns `tuple_expr` unchanged.
+
+    Examples:
+        >>> print(tuple_get_path((1, 0), ref("x")))
+        x[1][0]
+        >>> print(tuple_get_path((), ref("x")))
+        x
+    """
+    return functools.reduce(
+        lambda expr, index: tuple_get(index, expr), path, ensure_expr(tuple_expr)
+    )
 
 
 def if_(cond, true_val, false_val):

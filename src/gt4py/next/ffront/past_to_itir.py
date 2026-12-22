@@ -320,25 +320,6 @@ class ProgramLowering(
             lowered_bound.location = slice_bound.location
         return lowered_bound
 
-    def _construct_itir_out_arg(self, node: past.Expr) -> itir.Expr:
-        if isinstance(node, past.Name):
-            return itir.SymRef(id=node.id, location=node.location)
-        elif isinstance(node, past.Subscript):
-            itir_node = self._construct_itir_out_arg(node.value)
-            itir_node.location = node.location
-            return itir_node
-        elif isinstance(node, past.TupleExpr):
-            return itir.FunCall(
-                fun=itir.SymRef(id="make_tuple"),
-                args=[self._construct_itir_out_arg(el) for el in node.elts],
-                location=node.location,
-            )
-        else:
-            raise ValueError(
-                "Unexpected 'out' argument. Must be a 'past.Name', 'past.Subscript'"
-                " or a 'past.TupleExpr' thereof."
-            )
-
     def _construct_itir_domain_arg(
         self,
         out_expr: itir.Expr,
@@ -444,9 +425,7 @@ class ProgramLowering(
                 else domain_arg
             )
 
-            lowered_out_field = functools.reduce(
-                lambda expr, i: im.tuple_get(i, expr), path_remainder, self.visit(out_field)
-            )
+            lowered_out_field = im.tuple_get_path(path_remainder, self.visit(out_field))
             lowered_domain = self._construct_itir_domain_arg(
                 lowered_out_field,
                 out_type,

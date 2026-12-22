@@ -509,20 +509,21 @@ def flatten_tuple_args(
     data_args: dict[str, gtir_to_sdfg_types.FieldopData | None] = {}
     symb_args: dict[str, gtir_to_sdfg_types.SymbolicData] = {}
     for gtsym, arg in args:
-        gtsym_id = str(gtsym.id)
+        flat_args: Iterable[tuple[gtir.Sym, Any]]
         if isinstance(arg, tuple):
             assert isinstance(gtsym.type, ts.TupleType)
-            tuple_symbols = gtir_to_sdfg_utils.flatten_tuple_fields(gtsym_id, gtsym.type)
-            tuple_args = gtx_utils.flatten_nested_tuple(arg)
-            tuple_data_args, tuple_symb_args = flatten_tuple_args(
-                zip(tuple_symbols, tuple_args, strict=True)
+            flat_args = zip(
+                gtir_to_sdfg_utils.flatten_tuple_fields(str(gtsym.id), gtsym.type),
+                gtx_utils.flatten_nested_tuple(arg),
+                strict=True,
             )
-            data_args |= tuple_data_args
-            symb_args |= tuple_symb_args
-        elif isinstance(arg, gtir_to_sdfg_types.SymbolicData):
-            symb_args[gtsym_id] = arg
         else:
-            data_args[gtsym_id] = arg
+            flat_args = [(gtsym, arg)]
+        for flat_sym, flat_arg in flat_args:
+            if isinstance(flat_arg, gtir_to_sdfg_types.SymbolicData):
+                symb_args[str(flat_sym.id)] = flat_arg
+            else:
+                data_args[str(flat_sym.id)] = flat_arg
 
     return data_args, symb_args
 

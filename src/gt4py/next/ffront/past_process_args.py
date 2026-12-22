@@ -6,9 +6,9 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
-from typing import Any, Iterator, Sequence
+from typing import Sequence
 
-from gt4py.next import common, errors
+from gt4py.next import errors
 from gt4py.next.ffront import (
     program_ast as past,
     stages as ffront_stages,
@@ -74,31 +74,3 @@ def _process_args(
     _validate_args(past_node=past_node, arg_types=args, kwarg_types=kwargs)
 
     return args, kwargs
-
-
-def _field_constituents_range_and_dims(
-    arg: Any,  # TODO(havogt): improve typing
-    arg_type: ts.DataType,
-) -> Iterator[tuple[tuple[tuple[int, int], ...], list[common.Dimension]]]:
-    match arg_type:
-        case ts.TupleType():
-            for el, el_type in zip(arg, arg_type.types):
-                assert isinstance(el_type, ts.DataType)
-                yield from _field_constituents_range_and_dims(el, el_type)
-        case ts.FieldType():
-            dims = type_info.extract_dims(arg_type)
-            if isinstance(arg, ts.TypeSpec):  # TODO
-                yield (tuple(), dims)
-            elif dims:
-                assert (
-                    hasattr(arg, "domain")
-                    and isinstance(arg.domain, common.Domain)
-                    and len(arg.domain.dims) == len(dims)
-                )
-                yield (tuple((r.start, r.stop) for r in arg.domain.ranges), dims)
-            else:
-                yield from []  # ignore 0-dim fields
-        case ts.ScalarType():
-            yield from []  # ignore scalars
-        case _:
-            raise ValueError("Expected 'FieldType' or 'TupleType' thereof.")

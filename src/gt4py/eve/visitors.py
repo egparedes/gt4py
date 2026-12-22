@@ -13,6 +13,7 @@ from __future__ import annotations
 import collections.abc
 import copy
 import enum
+from collections.abc import Iterable
 from typing import Any, ClassVar, Final
 
 from . import concepts, datamodels, trees
@@ -32,6 +33,17 @@ _IMMUTABLE_LEAF_TYPES: Final = (
     bytes,
     enum.Enum,
 )
+
+
+def _make_named_tuple(node: Any, new_children: Iterable) -> tuple:
+    """Create a named tuple of the same class as `node` from its new children."""
+    new_values = tuple(new_children)
+    if len(new_values) != len(node):
+        raise TypeError(
+            f"Cannot remove fields from named tuple '{node.__class__.__name__}': "
+            f"all its {len(node)} fields are required."
+        )
+    return node._make(new_values)
 
 
 def _is_immutable_leaf(node: Any) -> bool:
@@ -190,7 +202,9 @@ class NodeTranslator(NodeVisitor):
     the node will be removed from its location in the output tree,
     otherwise it will be replaced with this new value. The default visitor
     method (:meth:`generic_visit`) returns a `deepcopy` of the original
-    node.
+    node. Named tuples are rebuilt with the same class, so their elements
+    cannot be removed: returning `eve.NOTHING` for one of them raises
+    a `TypeError`.
 
     Keep in mind that if the node you're operating on has child nodes
     you must either transform the child nodes yourself or call the
@@ -240,11 +254,14 @@ class NodeTranslator(NodeVisitor):
         if isinstance(node, (list, set, collections.abc.Set, collections.abc.Sequence)):
             # Sequence or set: create a new container instance with the new values.
             #  `str`, `bytes` and `Enum` are sequences too, but the branch above returned them.
-            return node.__class__(  # type: ignore
+            new_children = (
                 new_child
                 for child in trees.iter_children_values(node)
                 if (new_child := self.visit(child, **kwargs)) is not NOTHING
             )
+            if isinstance(node, tuple) and hasattr(node, "_make"):
+                return _make_named_tuple(node, new_children)
+            return node.__class__(new_children)  # type: ignore
 
         if isinstance(node, (dict, collections.abc.Mapping)):
             # Mapping: create a new mapping instance with the new values

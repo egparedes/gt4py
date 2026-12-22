@@ -20,6 +20,7 @@ from gt4py.next.iterator.ir_utils import (
     common_pattern_matcher as cpm,
     ir_makers as im,
     misc as ir_utils_misc,
+    tuple_tree,
 )
 from gt4py.next.iterator.type_system import inference as itir_type_inference
 from gt4py.next.otf import cpp_utils
@@ -58,27 +59,6 @@ from gt4py.next.type_system import type_info, type_specifications as ts
 
 _vertical_dimension = "gtfn::unstructured::dim::vertical"
 _horizontal_dimension = "gtfn::unstructured::dim::horizontal"
-
-
-def _is_tuple_of_ref_or_literal(expr: itir.Expr) -> bool:
-    if (
-        isinstance(expr, itir.FunCall)
-        and isinstance(expr.fun, itir.SymRef)
-        and expr.fun.id == "tuple_get"
-        and len(expr.args) == 2
-        and _is_tuple_of_ref_or_literal(expr.args[1])
-    ):
-        return True
-    if (
-        isinstance(expr, itir.FunCall)
-        and isinstance(expr.fun, itir.SymRef)
-        and expr.fun.id == "make_tuple"
-        and all(_is_tuple_of_ref_or_literal(arg) for arg in expr.args)
-    ):
-        return True
-    if isinstance(expr, (itir.SymRef, itir.Literal)):
-        return True
-    return False
 
 
 def _dimension_tag(dim: common.Dimension, grid_type: common.GridType) -> TagDefinition:
@@ -540,7 +520,7 @@ class GTFN_lowering(eve.NodeTranslator, eve.VisitorWithSymbolTableTrait):
     def visit_SetAt(
         self, node: itir.SetAt, *, extracted_functions: list, **kwargs: Any
     ) -> Union[StencilExecution, ScanExecution]:
-        if _is_tuple_of_ref_or_literal(node.expr):
+        if tuple_tree.is_ref_or_literal_tuple_expr(node.expr):
             node.expr = im.as_fieldop("deref", node.domain)(node.expr)
 
         itir_projector, extracted_expr = ir_utils_misc.extract_projector(node.expr)

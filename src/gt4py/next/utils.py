@@ -12,11 +12,12 @@ import functools
 import inspect
 import itertools
 import types
-from collections.abc import Callable
+from collections.abc import Callable, Sized
 from typing import (
     Any,
     ClassVar,
     Final,
+    Literal,
     Optional,
     ParamSpec,
     Sequence,
@@ -87,16 +88,79 @@ def is_tuple_of(v: Any, t: type[_T]) -> TypeGuard[tuple[_T, ...]]:
     return isinstance(v, tuple) and all(isinstance(e, t) for e in v)
 
 
-# TODO(havogt): remove flatten duplications in the whole codebase
+@overload
+def tree_leaves(
+    tree: Any,
+    *,
+    collection_type: type | tuple[type, ...] = ...,
+    with_path_arg: Literal[False] = False,
+) -> list[Any]: ...
+
+
+@overload
+def tree_leaves(
+    tree: Any, *, collection_type: type | tuple[type, ...] = ..., with_path_arg: Literal[True]
+) -> list[tuple[Any, tuple[int, ...]]]: ...
+
+
+def tree_leaves(
+    tree: Any,
+    *,
+    collection_type: type | tuple[type, ...] = tuple,
+    with_path_arg: bool = False,
+) -> list[Any] | list[tuple[Any, tuple[int, ...]]]:
+    """
+    Return the leaves of a (possibly nested) collection in pre-order.
+
+    This is the read-only counterpart of `tree_map`: the same objects are treated as
+    collections and as leaves. It does not recurse, so arbitrarily deep trees are supported.
+
+    Args:
+        tree: The tree to traverse. If it is not a `collection_type`, it is the only leaf.
+        collection_type: Type of the collections to be traversed. Can be a single type or a tuple
+          of types. Everything else, e.g. a `list` for the default `tuple`, is a leaf.
+        with_path_arg: Return `(leaf, path)` pairs, where `path` is the tuple of indices to
+          access the leaf from the root.
+
+    Examples:
+        >>> tree_leaves(((1, 2), (), 3))
+        [1, 2, 3]
+
+        >>> tree_leaves(1)
+        [1]
+
+        >>> tree_leaves(((1, [2, 3]), 4), with_path_arg=True)
+        [(1, (0, 0)), ([2, 3], (0, 1)), (4, (1,))]
+
+        >>> tree_leaves([1, (2, [3])], collection_type=list)
+        [1, (2, [3])]
+    """
+    leaves: list[Any] = []
+    if with_path_arg:
+        stack: list[Any] = [(tree, ())]
+        while stack:
+            node, path = stack.pop()
+            if isinstance(node, collection_type):
+                stack += [(child, (*path, i)) for i, child in enumerate(node)][::-1]  # type: ignore[var-annotated, arg-type] # narrowed to `object`
+            else:
+                leaves.append((node, path))
+    else:
+        stack = [tree]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, collection_type):
+                stack += [*node][::-1]  # type: ignore[misc] # narrowed to `object`
+            else:
+                leaves.append(node)
+    return leaves
+
+
 def flatten_nested_tuple(
     value: tuple[
         _T | tuple, ...
     ],  # `_T` omitted on purpose as type of `value`, to properly deduce `_T` on the user-side
 ) -> tuple[_T, ...]:
-    if isinstance(value, tuple):
-        return sum((flatten_nested_tuple(v) for v in value), start=())  # type: ignore[arg-type] # cannot properly express nesting
-    else:
-        return (value,)
+    return tuple(tree_leaves(value))
 
 
 @overload
@@ -133,6 +197,10 @@ def tree_map(
     """
     Apply `fun` to each entry of (possibly nested) collections (by default `tuple`s).
 
+    The first tree defines the structure: wherever it has a leaf, `fun` is called with the
+    corresponding entries of all trees without inspecting the other trees (e.g. a tuple can
+    be passed along with a leaf).
+
     Args:
         fun: Function to apply to each entry of the collection.
         collection_type: Type of the collection to be traversed. Can be a single type or a tuple of types.
@@ -140,6 +208,13 @@ def tree_map(
         unpack: Replicate tuple structure returned from `fun` to the mapped result, i.e. return
           tuple of result collections instead of result collections of tuples.
         with_path_arg: Pass the path to access the current element to `fun`.
+
+    Raises:
+        TypeError: If the first tree is a collection and another tree is not a `collection_type`
+          at the same position.
+        ValueError: If the first tree is a collection and another tree has a different length
+          at the same position.
+
     Examples:
         >>> tree_map(lambda x: x + 1)(((1, 2), 3))
         ((2, 3), 4)
@@ -194,29 +269,37 @@ def tree_map(
             )
         result_collection_constructor = lambda _, elts: collection_type(elts)  # noqa: E731 # because a lambda is clearer
 
+    construct = result_collection_constructor
+
     if fun:
 
         @functools.wraps(fun)
         def impl(*args: Any | tuple[Any | tuple, ...]) -> _R | tuple[_R | tuple, ...]:
             if isinstance(args[0], collection_type):
                 first_arg: Any = args[0]
-                non_path_args: Sequence[Any]
+                trees: Sequence[Any]
                 if with_path_arg:
-                    *non_path_args, path = args
-                    args = (*non_path_args, tuple((*path, i) for i in range(len(first_arg))))
+                    *trees, path = args
+                    args = (*trees, tuple((*path, i) for i in range(len(first_arg))))
                 else:
-                    non_path_args = args
+                    trees = args
 
-                assert all(isinstance(arg, collection_type) for arg in non_path_args)
-                assert all(len(first_arg) == len(arg) for arg in non_path_args)
-                assert result_collection_constructor is not None
-                ctor = functools.partial(result_collection_constructor, first_arg)
+                for tree in trees:
+                    if not isinstance(tree, collection_type):
+                        raise TypeError(
+                            f"Expected all trees to be collections of type '{collection_type}' "
+                            f"like the first tree, but got '{tree!r}' next to '{first_arg!r}'."
+                        )
+                    if len(cast(Sized, tree)) != len(first_arg):
+                        raise ValueError(
+                            f"Expected all trees to have the same length as the first tree, "
+                            f"but got '{tree!r}' next to '{first_arg!r}'."
+                        )
 
                 mapped = [impl(*arg) for arg in zip(*args)]
                 if unpack:
-                    return tuple(map(ctor, zip(*mapped)))
-                else:
-                    return ctor(mapped)
+                    return tuple(construct(first_arg, elts) for elts in zip(*mapped))
+                return construct(first_arg, mapped)
 
             return fun(  # type: ignore[call-arg]
                 *cast(_P.args, args),  # type: ignore[valid-type]
