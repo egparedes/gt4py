@@ -240,6 +240,27 @@ def test_branches_without_children_are_leaves_for_all_helpers():
     assert Generator.apply([sealed, unsealed]) == [str(sealed), ["i1", "i2"]]
 
 
+def test_strict_datamodels_are_leaves_for_all_helpers():
+    class StrictSequence(eve.datamodels.DataModel, collections.abc.Sequence, frozen="strict"):
+        name: str
+        items: tuple[int, ...]
+
+        def __getitem__(self, index):
+            return self.items[index]
+
+        def __len__(self):
+            return len(self.items)
+
+    class StrictTuple(eve.datamodels.DataModel, tuple, frozen="strict"):
+        name: str = ""
+
+    for leaf in (StrictSequence(name="a", items=(1, 2)), StrictTuple()):
+        assert [id(obj) for obj in eve.NODE_TREE.leaves([leaf, 1])] == [id(leaf), id(1)]
+        assert eve.walk_values([leaf]).to_list()[1] is leaf
+        assert Increment().visit([leaf, 1])[0] is leaf
+        assert IntRenderer.apply([leaf, 1]) == [str(leaf), "i1"]
+
+
 def test_immutable_containers_are_shared():
     class TupleEnum(tuple, enum.Enum):
         MEMBER = (1, 2)

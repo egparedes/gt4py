@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import copy
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence, Set
 from typing import Any, ClassVar, Final, Generic, Optional, TypeVar, Union
 
 from . import datamodels, exceptions, trees, utils, xtyping
@@ -186,6 +186,12 @@ def bfs_walk_items(node: Any) -> utils.XIterable[tuple[Any, Any]]:
     return NODE_TREE.walk_items(node, trees.TraversalOrder.BFS_ORDER)
 
 
+def is_strict_datamodel(cls: type) -> bool:
+    """Check if a class is a `frozen="strict"` datamodel, whose objects are fully immutable."""
+    params = getattr(cls, datamodels.MODEL_PARAM_DEFINITIONS_ATTR, None)
+    return params is not None and params.strict_frozen is True
+
+
 _NodeParamsT = TypeVar("_NodeParamsT")
 
 
@@ -221,12 +227,7 @@ class Node(datamodels.DataModel, Generic[_NodeParamsT], kw_only=True):  # type: 
     def __init_subclass__(cls, /, **kwargs: Any) -> None:
         # The mutable annex of a node is not a field, so a node can never be
         # fully immutable (and instances of strict datamodels are not copied).
-        if kwargs.get("frozen") == "strict" or any(
-            getattr(
-                getattr(base, datamodels.MODEL_PARAM_DEFINITIONS_ATTR, None), "strict_frozen", False
-            )
-            for base in cls.__mro__[1:]
-        ):
+        if kwargs.get("frozen") == "strict" or any(map(is_strict_datamodel, cls.__mro__[1:])):
             raise exceptions.EveTypeError(
                 f"Node '{cls.__name__}' cannot be (or derive from) a 'frozen=\"strict\"' datamodel."
             )
@@ -254,9 +255,17 @@ class Node(datamodels.DataModel, Generic[_NodeParamsT], kw_only=True):  # type: 
         return new_node
 
 
-#: Trees of nodes and collections, whose children are the fields of the nodes.
+def _collection_branch(cls: type) -> trees.Branch | None:
+    return trees.LEAF if is_strict_datamodel(cls) else trees.CONTAINER_TREE.branches[cls]
+
+
+#: Trees of nodes and collections, whose children are the fields of the nodes. Strict datamodels
+#: are immutable values, and therefore leaves, also if they are collections.
 NODE_TREE: Final = trees.CONTAINER_TREE.extended(
-    {Node: lambda cls: trees.fields_branch(cls, vars(cls.__datamodel_fields__))}  # type: ignore[attr-defined] # subclass of `Node`
+    {
+        **dict.fromkeys((tuple, list, Sequence, Set, Mapping), _collection_branch),
+        Node: lambda cls: trees.fields_branch(cls, vars(cls.__datamodel_fields__)),  # type: ignore[attr-defined] # subclass of `Node`
+    }
 )
 
 

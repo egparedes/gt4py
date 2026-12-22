@@ -27,7 +27,7 @@ from mako import template as mako_tpl
 from typing_extensions import Protocol, runtime_checkable
 
 from . import exceptions, utils
-from .concepts import NODE_TREE, CollectionNode, LeafNode, Node, RootNode
+from .concepts import CollectionNode, LeafNode, Node, RootNode
 from .visitors import NodeVisitor
 
 
@@ -607,7 +607,8 @@ class TemplatedGenerator(NodeVisitor):
 
     def transform_children(self, node: Node, **kwargs: Any) -> dict[str, Any]:
         return {
-            name: self.visit(child, **kwargs) for name, child in NODE_TREE.child_items(node) or ()
+            name: self.visit(child, **kwargs)
+            for name, child in self.tree_definition.child_items(node) or ()
         }
 
     def transform_annexed_items(self, node: Node, **kwargs: Any) -> dict[str, Any]:

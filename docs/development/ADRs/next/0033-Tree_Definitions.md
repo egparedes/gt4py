@@ -48,7 +48,7 @@ The visitors of the old `gt4py.cartesian` frontend, `content_hash` and the code 
 
 ### Leaves in visitors
 
-`generic_visit()` calls `visit()` for each child, except for immutable leaves, such as numbers, strings, enum members, `None` and `frozen="strict"` datamodels (e.g. types), without a `visit_*` method. A strict datamodel is only opened if the definition has a branch for it. Before, this exception depended on which classes the visitor class had seen before.
+`generic_visit()` calls `visit()` for each child, except for immutable leaves, such as numbers, strings, enum members, `None` and `frozen="strict"` datamodels (e.g. types), without a `visit_*` method. A strict datamodel is a leaf of `NODE_TREE`, also if it is a collection. It is only opened if a definition has a branch for its class. Before, this exception depended on which classes the visitor class had seen before.
 
 ### Protocols of fields
 
