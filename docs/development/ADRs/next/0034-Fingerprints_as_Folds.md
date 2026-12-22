@@ -43,5 +43,9 @@ The content trees do not use the rules of `CONTAINER_TREE`. A container of an un
 - The class of an object is looked up once per class, and the fields of a dataclass are read with one call. Fingerprints of IR programs are several times faster.
 - The digests are different from those of older versions. Entries of persistent caches are not found any more, and are built again.
 - Nodes with a field called `values` can be fingerprinted.
-- Attributes in the `__slots__` of a subclass of a container are part of its fingerprint.
-- Two collisions are known and accepted, as before: attributes added to a subclass of a primitive type are ignored, and the lenient fingerprint knows a builtin method only by its name.
+- Attributes in the `__slots__` of a subclass of a container are part of its fingerprint. It is an error if they cannot be fingerprinted, as for the attributes of any other object.
+- A member of any enum class is identified by its class, name and value, also if the class derives from a primitive type.
+- These collisions are known and accepted, as before:
+  - Attributes added to a subclass of a primitive type are ignored.
+  - The class of an instance is only included by name, also in the strict fingerprint. Instances of two local classes with the same qualified name can have the same fingerprint.
+  - The lenient fingerprint knows a builtin method only by its name.

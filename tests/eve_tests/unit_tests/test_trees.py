@@ -410,6 +410,22 @@ class TestFold:
         assert CONTAINER_TREE.fold([shared, (shared,)], combine) == 6
         assert sum(obj is shared for obj in reduced) == 1
 
+    def test_objects_after_a_closed_cycle_are_reduced_once(self):
+        cyclic: list = []
+        cyclic.append(cyclic)
+        shared = [1, 2]
+        reduced = []
+
+        def combine(obj, branch, results):
+            reduced.append(obj)
+
+        CONTAINER_TREE.fold([cyclic, shared, (shared,)], combine, on_cycle=lambda levels: None)
+        assert sum(obj is shared for obj in reduced) == 1
+
+    def test_children_can_be_any_sequence(self):
+        definition = TUPLE_TREE.extended({Box: BOX})
+        assert definition.fold(Box(collections.deque([1, (2, 3)])), _depth) == 2
+
     def test_cycles_are_errors_by_default(self):
         cyclic: list = [1]
         cyclic.append(cyclic)

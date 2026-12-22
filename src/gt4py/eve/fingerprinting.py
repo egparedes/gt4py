@@ -18,7 +18,8 @@ There are two content trees:
 
 - `STRICT_CONTENT_TREE`: classes, functions and modules are identified by the name under which they
   can be imported, and it is an error if they cannot. The fingerprint of an object is the same in
-  all processes, so it can be used for persistent caches.
+  all processes, so it can be used for persistent caches. The class of an instance is only
+  included by name, without this check.
 - `LENIENT_CONTENT_TREE`: accepts also local classes and functions. Its fingerprints can only be
   used inside of one process.
 
@@ -198,8 +199,11 @@ def _container_branch(
     )
 
 
-def _enum_member_content(obj: enum.Enum) -> tuple:
-    return (type(obj), obj.name, obj.value)
+_ENUM_MEMBER: Final[trees.Branch] = trees.Branch(lambda obj: (type(obj), obj.name, obj.value))
+
+
+def _primitive_or_enum(cls: type) -> trees.Branch | None:
+    return _ENUM_MEMBER if issubclass(cls, enum.Enum) else trees.LEAF  # e.g. an `enum.IntEnum`
 
 
 # -- Content of classes, functions and modules --
@@ -268,12 +272,8 @@ _items = _container_branch(lambda obj: tuple(obj.items()), ordered=False)
 
 STRICT_CONTENT_TREE: Final = trees.TreeDefinition(
     {
-        # The base classes of an enum class can also be primitive types
-        **dict.fromkeys(
-            (enum.IntEnum, enum.IntFlag, enum.StrEnum, enum.Enum),
-            trees.Branch(_enum_member_content),
-        ),
-        **dict.fromkeys(PRIMITIVE_TYPES, trees.LEAF),
+        **dict.fromkeys(PRIMITIVE_TYPES, _primitive_or_enum),
+        enum.Enum: _ENUM_MEMBER,
         tuple: _container_branch(tuple),
         list: _container_branch(tuple),
         set: _container_branch(tuple, ordered=False),

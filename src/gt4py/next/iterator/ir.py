@@ -46,6 +46,7 @@ class Node(eve.Node):
         return pformat(self)
 
     def __hash__(self) -> int:
+        # The content must not have fields which are ignored in comparisons.
         return hash(
             (
                 type(self),

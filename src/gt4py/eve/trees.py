@@ -443,7 +443,7 @@ class TreeDefinition:
                 open_levels[key] = len(open_levels)
                 open_branches.append((obj, branch, len(children)))
                 todo.append(close_branch)
-                todo += children[::-1]
+                todo += reversed(children)
 
         return results[0]
 

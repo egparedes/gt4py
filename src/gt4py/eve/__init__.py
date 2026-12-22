@@ -17,7 +17,7 @@ on some of the previous ones):
   3. type_validation
   4. datamodels
   5. trees
-  6. concepts
+  6. concepts, fingerprinting
   7. visitors
   8. traits
   9. codegen

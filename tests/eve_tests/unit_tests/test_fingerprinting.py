@@ -398,6 +398,22 @@ class TestStrictFingerprinter:
             Device.CPU
         ) != fingerprinting.strict_fingerprinter(Device.GPU)
 
+        # The value of a member can have more than the primitive base class.
+        def make_int_enum(label):
+            class Level(int, enum.Enum):
+                LOW = (1, label)
+
+                def __new__(cls, number, label):
+                    obj = int.__new__(cls, number)
+                    obj._value_ = (number, label)
+                    return obj
+
+            return Level
+
+        assert fingerprinting.strict_fingerprinter(
+            make_int_enum("a").LOW
+        ) != fingerprinting.strict_fingerprinter(make_int_enum("b").LOW)
+
     def test_ndarray_content_is_fingerprinted(self):
         import numpy as np
 
