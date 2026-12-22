@@ -244,12 +244,33 @@ def test_immutable_containers_are_shared():
     class TupleEnum(tuple, enum.Enum):
         MEMBER = (1, 2)
 
-    class Translator(Increment):
-        IMMUTABLE_LEAF_TYPES = (*eve.NodeTranslator.IMMUTABLE_LEAF_TYPES, SequenceSubclass)
+    class StrictPair(eve.datamodels.DataModel, frozen="strict"):
+        items: tuple[int, ...]
 
-    shared = SequenceSubclass([1])
-    for _ in range(2):
-        translated = Translator().visit([shared, TupleEnum.MEMBER, 1])
-        assert translated[0] is shared
+    class PairTranslator(Increment):
+        tree_definition = eve.NODE_TREE.extended(
+            {
+                StrictPair: eve.Branch(
+                    lambda pair: pair.items, rebuild=lambda _, items: StrictPair(items=tuple(items))
+                )
+            }
+        )
+
+    class PairCollector(eve.NodeVisitor):
+        tree_definition = PairTranslator.tree_definition
+
+        def visit_int(self, node, *, seen):
+            seen.append(node)
+
+    pair = StrictPair(items=(1, 2))
+    for _ in range(2):  # the second visit uses the cached names of the visitor methods
+        translated = Increment().visit([pair, TupleEnum.MEMBER, 1])
+        assert translated[0] is pair
         assert translated[1] is TupleEnum.MEMBER
         assert translated[2] == 2
+
+        # A strict datamodel is only opened if the definition has a branch for it.
+        assert PairTranslator().visit([pair, 1]) == [StrictPair(items=(2, 3)), 2]
+        seen = []
+        PairCollector().visit([pair, 3], seen=seen)
+        assert seen == [1, 2, 3]

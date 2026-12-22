@@ -14,7 +14,7 @@ import copy
 import enum
 from typing import Any, ClassVar, Final
 
-from . import concepts, trees
+from . import concepts, datamodels, trees
 from .type_definitions import NOTHING
 
 
@@ -31,6 +31,14 @@ _IMMUTABLE_LEAF_TYPES: Final = (
     bytes,
     enum.Enum,
 )
+
+
+def _is_immutable(node: Any) -> bool:
+    """Check if a value is fully immutable, so it can be shared instead of copied."""
+    if isinstance(node, _IMMUTABLE_LEAF_TYPES):
+        return True
+    params = getattr(node.__class__, datamodels.MODEL_PARAM_DEFINITIONS_ATTR, None)
+    return params is not None and params.strict_frozen is True
 
 
 class NodeVisitor:
@@ -107,6 +115,7 @@ class NodeVisitor:
 
     #: Definition of the children visited by `generic_visit()`. Immutable leaves (e.g. `None`,
     #: strings, numbers or enums) are never opened, even if the definition has a branch for them.
+    #: `frozen="strict"` datamodels are immutable leaves too, unless there is a branch for them.
     tree_definition: ClassVar[trees.TreeDefinition] = concepts.NODE_TREE
 
     #: Cache for visitor method names per node class to speed up dispatching.
@@ -157,7 +166,9 @@ class NodeVisitor:
                         break
                     if base_class is concepts.Node:
                         break
-            elif isinstance(node, _IMMUTABLE_LEAF_TYPES):
+            elif isinstance(node, _IMMUTABLE_LEAF_TYPES) or (
+                _is_immutable(node) and self.tree_definition.branches[node_class] is None
+            ):
                 # Marks the children that `generic_visit` does not need to dispatch.
                 visitor_name = "_visit_leaf"
 
@@ -196,10 +207,9 @@ class NodeTranslator(NodeVisitor):
     you must either transform the child nodes yourself or call the
     :meth:`generic_visit` method for the node first.
 
-    Leaves that are instances of `IMMUTABLE_LEAF_TYPES` are returned as-is
-    instead of being deep-copied. Subclasses can extend it with other types
-    whose instances are never mutated in place, e.g.
-    `IMMUTABLE_LEAF_TYPES = (*NodeTranslator.IMMUTABLE_LEAF_TYPES, MyFrozenType)`.
+    Immutable leaves (e.g. `None`, strings, numbers, enums and instances of
+    fully immutable `frozen="strict"` datamodels) are returned as-is instead
+    of being deep-copied.
 
     Usually you use a NodeTranslator like this::
 
@@ -211,19 +221,18 @@ class NodeTranslator(NodeVisitor):
     """
 
     PRESERVED_ANNEX_ATTRS: ClassVar[tuple[str, ...]] = ()
-    IMMUTABLE_LEAF_TYPES: ClassVar[tuple[type, ...]] = _IMMUTABLE_LEAF_TYPES
 
     def generic_visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
         branch = self.tree_definition.branches[type(node)]
         if (
             branch is None
             or (children := branch.children(node)) is None
-            or (not isinstance(node, concepts.Node) and isinstance(node, self.IMMUTABLE_LEAF_TYPES))
+            or (not isinstance(node, concepts.Node) and isinstance(node, _IMMUTABLE_LEAF_TYPES))
         ):
             # A `deepcopy` of an immutable leaf would only produce an equal object.
             return (
                 node
-                if isinstance(node, self.IMMUTABLE_LEAF_TYPES)
+                if _is_immutable(node)
                 else copy.deepcopy(node, memo=kwargs.get("__memo__", None))
             )
 

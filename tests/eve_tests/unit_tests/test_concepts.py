@@ -137,6 +137,25 @@ class TestNode:
         assert items is not None
         assert all(getattr(sample_node, name) is child for name, child in items)
 
+    def test_node_cannot_be_strict_frozen(self):
+        class StrictModel(eve.datamodels.DataModel, frozen="strict"):
+            value: int
+
+        with pytest.raises(eve.exceptions.EveTypeError, match="cannot be"):
+
+            class StrictNode(eve.Node, frozen="strict"):
+                value: int
+
+        with pytest.raises(eve.exceptions.EveTypeError, match="cannot be"):
+
+            class StrictModelNode(StrictModel, eve.Node):
+                other: int
+
+        with pytest.raises(eve.exceptions.EveTypeError, match="cannot be"):
+
+            class NodeStrictModel(eve.Node, StrictModel):
+                other: int
+
 
 class TestNodeInstanceChecks:
     # `Node` uses a metaclass that answers `isinstance()`/`issubclass()` nominally, i.e. like
