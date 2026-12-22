@@ -107,7 +107,7 @@ def _walk(
             item = todo.pop()
             yield item
             if item_children := children(item):
-                todo += item_children[::-1]
+                todo += reversed(item_children)
     elif order is TraversalOrder.BFS_ORDER:
         for item in todo:  # which grows while it is iterated
             yield item

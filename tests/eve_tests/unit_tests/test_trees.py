@@ -205,6 +205,16 @@ class TestWalk:
     def test_wide_tree(self, order):
         assert eve.walk_values(range(DEPTH), order).if_isinstance(int).to_list() == [*range(DEPTH)]
 
+    @pytest.mark.parametrize("order", eve.TraversalOrder)
+    def test_children_can_be_any_sequence(self, order):
+        definition = TUPLE_TREE.extended({Box: BOX})
+        tree = Box(collections.deque([1, (2, 3)]))
+        same_tree = Box((1, (2, 3)))
+        assert (
+            definition.walk_values(tree, order).to_list()[1:-1]
+            == definition.walk_values(same_tree, order).to_list()[1:-1]
+        )
+
     @pytest.mark.parametrize("order", [PRE_ORDER, BFS_ORDER])
     def test_branches_are_only_opened_when_needed(self, order):
         opened = []
