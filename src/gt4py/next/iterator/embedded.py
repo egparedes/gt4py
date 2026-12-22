@@ -692,17 +692,18 @@ def _get_axes(
     >>> _get_axes((i_field, zero_dim_field), ignore_zero_dims=True)
     (Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>),)
     """
-    if isinstance(field_or_tuple, tuple):
-        els_axes = []
-        for f in field_or_tuple:
-            el_axes = _get_axes(f, ignore_zero_dims=ignore_zero_dims)
-            if not ignore_zero_dims or len(el_axes) > 0:
-                els_axes.append(el_axes)
-        if not all(els_axes[0] == axes for axes in els_axes):
-            raise ValueError("Fields are defined on different axes.")
-        return els_axes[0] if els_axes else []
-    else:
+    if not isinstance(field_or_tuple, tuple):
         return field_or_tuple.dims
+
+    axes: Sequence[common.Dimension] | None = None
+    for leaf in utils.tree_leaves(field_or_tuple):
+        if ignore_zero_dims and len(leaf.dims) == 0:
+            continue
+        if axes is None:
+            axes = leaf.dims
+        elif leaf.dims != axes:
+            raise ValueError("Fields are defined on different axes.")
+    return [] if axes is None else axes
 
 
 def _single_vertical_idx(
@@ -1504,7 +1505,7 @@ def is_mutable_located_field(field: Any) -> TypeGuard[MutableLocatedField]:
 
 def is_tuple_of_field(field) -> bool:
     return isinstance(field, tuple) and all(
-        isinstance(f, common.Field) or is_tuple_of_field(f) for f in field
+        isinstance(f, common.Field) for f in utils.tree_leaves(field)
     )
 
 

@@ -115,19 +115,11 @@ def primitive_constituents(
     [FieldType(...), ScalarType(...), FieldType(...)]
     """
 
-    def constituents_yielder(
-        symbol_type: ts.TypeSpec, path: tuple[int, ...]
-    ) -> Iterator[ts.TypeSpec] | Iterator[tuple[ts.TypeSpec, tuple[int, ...]]]:
-        if isinstance(symbol_type, ts.COLLECTION_TYPE_SPECS):
-            for i, el_type in enumerate(symbol_type.types):
-                yield from constituents_yielder(el_type, (*path, i))
-        else:
-            if with_path_arg:
-                yield (symbol_type, path)
-            else:
-                yield symbol_type
-
-    return utils.xiter(constituents_yielder(symbol_type, ()))  # type: ignore[return-value] # why resolved to XIterable[object]?
+    return utils.xiter(
+        next_utils.tree_leaves(
+            symbol_type, collection_type=ts.COLLECTION_TYPE_SPECS, with_path_arg=with_path_arg
+        )  # type: ignore[call-overload] # `with_path_arg` is not a literal here
+    )
 
 
 _T = TypeVar("_T")

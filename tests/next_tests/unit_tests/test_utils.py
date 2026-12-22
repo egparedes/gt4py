@@ -9,6 +9,8 @@
 import copy
 import dataclasses
 import inspect
+import sys
+from typing import Any, NamedTuple
 
 import pytest
 
@@ -665,6 +667,97 @@ def test_tree_map_multiple_input_types():
     assert testee([(1, [2]), 3]) == ([2, (3,)], 4)
 
 
+class _Point(NamedTuple):
+    x: int
+    y: int
+
+
+def test_tree_map_scalar_root_and_empty_tuple():
+    testee = utils.tree_map(lambda x: x + 1)
+
+    assert testee(1) == 2
+    assert testee(()) == ()
+    assert testee(((), (1,))) == ((), (2,))
+
+
+def test_tree_map_rebuilds_subclasses_as_collection_type():
+    assert utils.tree_map(lambda x: x + 1)((_Point(1, 2), 3)) == ((2, 3), 4)
+    assert type(utils.tree_map(lambda x: x + 1)(_Point(1, 2))) is tuple
+
+
+def test_tree_map_with_path_arg():
+    testee = utils.tree_map(lambda x, path: (path, x), with_path_arg=True)
+
+    assert testee(7) == ((), 7)
+    assert testee(((1, 2), 3)) == ((((0, 0), 1), ((0, 1), 2)), ((1,), 3))
+    assert utils.tree_map(lambda x, y, path: (x + y, path), with_path_arg=True)(
+        (1, (2,)), (10, (20,))
+    ) == (
+        (11, (0,)),
+        ((22, (1, 0)),),
+    )
+
+
+def test_tree_map_unpack():
+    testee = utils.tree_map(lambda x: (x, -x), unpack=True)
+
+    assert testee(((1, 2), 3)) == (((1, 2), 3), ((-1, -2), -3))
+    assert testee(1) == (1, -1)
+
+
+def test_tree_map_result_constructor_receives_first_tree_and_mapped_elements():
+    calls = []
+
+    def constructor(first, elements):
+        calls.append((first, tuple(elements)))
+        return list(elements)
+
+    testee = utils.tree_map(lambda x, y: x + y, result_collection_constructor=constructor)
+
+    assert testee((1, (2,)), (10, (20,))) == [11, [22]]
+    assert calls == [((2,), (22,)), ((1, (2,)), (11, [22]))]
+
+
+def test_tree_map_tuple_of_collection_types_requires_constructor():
+    with pytest.raises(TypeError, match="result_collection_constructor"):
+        utils.tree_map(lambda x: x, collection_type=(list, tuple))
+
+
+def test_tree_map_first_tree_defines_structure():
+    # Only the first tree is inspected: if it is a leaf, the others are passed on unchecked.
+    assert utils.tree_map(lambda x, y: (x, y))(1, (2, 3)) == (1, (2, 3))
+    assert utils.tree_map(lambda x, y: (x, y))((1, 2), (3, 4)) == ((1, 3), (2, 4))
+
+
+@pytest.mark.parametrize(
+    "args, error",
+    [
+        (((1, 2), (10,)), ValueError),
+        ((((1, 2), 3), ((1,), 3)), ValueError),
+        (((1, 2), 10), TypeError),
+        ((((1, 2), 3), (1, (2, 3))), TypeError),
+        (((1, 2), [10, 20]), TypeError),
+    ],
+    ids=[
+        "unequal-length",
+        "nested-unequal-length",
+        "leaf-in-other",
+        "nested-leaf-in-other",
+        "list",
+    ],
+)
+def test_tree_map_shape_mismatch_raises(args, error):
+    with pytest.raises(error, match="first tree"):
+        utils.tree_map(lambda x, y: x + y)(*args)
+
+    with pytest.raises(error, match="first tree"):
+        utils.tree_map(lambda x, y, path: x + y, with_path_arg=True)(*args)
+
+
+def test_flatten_nested_tuple():
+    assert utils.flatten_nested_tuple((1, (2, 3), ((4,), ()))) == (1, 2, 3, 4)
+
+
 class TestArgsCanonicalizer:
     @pytest.fixture(autouse=True)
     def setup(self, request):
@@ -744,3 +837,48 @@ def test_canonicalize_call_args():
     bound_args = inspect.signature(func).bind(*args, **kwargs)
     canonical_form = bound_args.args, bound_args.kwargs
     assert utils.canonicalize_call_args(func, args, kwargs) == canonical_form
+
+
+@pytest.mark.parametrize(
+    "tree, collection_type, expected",
+    [
+        (1, tuple, [1]),
+        ((), tuple, []),
+        (((), ((),)), tuple, []),
+        ((1, (2, 3), ((4,), ())), tuple, [1, 2, 3, 4]),
+        ((_Point(1, 2), 3), tuple, [1, 2, 3]),
+        (([1, 2], (3,)), tuple, [[1, 2], 3]),
+        ([1, (2, [3])], list, [1, (2, [3])]),
+        ([1, (2, [3])], (list, tuple), [1, 2, 3]),
+    ],
+)
+def test_tree_leaves(tree, collection_type, expected):
+    assert utils.tree_leaves(tree, collection_type=collection_type) == expected
+
+
+def test_tree_leaves_with_path_arg():
+    assert utils.tree_leaves(7, with_path_arg=True) == [(7, ())]
+    assert utils.tree_leaves((1, ((), 2), (3, (4,))), with_path_arg=True) == [
+        (1, (0,)),
+        (2, (1, 1)),
+        (3, (2, 0)),
+        (4, (2, 1, 0)),
+    ]
+
+
+def test_tree_leaves_is_consistent_with_tree_map():
+    tree = (1, ((2, 3), (), 4), (5,))
+    visited = []
+    utils.tree_map(lambda x, path: visited.append((x, path)), with_path_arg=True)(tree)
+
+    assert utils.tree_leaves(tree, with_path_arg=True) == visited
+
+
+def test_tree_leaves_does_not_recurse():
+    depth = 10 * sys.getrecursionlimit()
+    tree: Any = 0
+    for _ in range(depth):
+        tree = (tree,)
+
+    assert utils.tree_leaves(tree, with_path_arg=True) == [(0, (0,) * depth)]
+    assert utils.flatten_nested_tuple(tree) == (0,)

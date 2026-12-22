@@ -479,3 +479,66 @@ def test_promote_lists():
         type_info.promote(v2e_list, ts.ListType(element_type=int32, offset_type=V2EDim))
     with pytest.raises(ValueError, match="non-lists"):
         type_info.promote(v2e_list, float64)
+
+
+_int = ts.ScalarType(kind=ts.ScalarKind.INT32)
+_float = ts.ScalarType(kind=ts.ScalarKind.FLOAT64)
+_field = ts.FieldType(dims=[TDim], dtype=_float)
+_named = ts.NamedCollectionType(
+    types=[_int, ts.TupleType(types=[_float, _field])],
+    keys=["a", "b"],
+    original_python_type="some.module:SomeClass",
+)
+_nested_tuple = ts.TupleType(
+    types=[_int, ts.TupleType(types=[_float, ts.TupleType(types=[])]), _field]
+)
+
+
+def test_tree_map_type_maps_leaves_and_preserves_collection_kinds():
+    to_float = type_info.tree_map_type(lambda t: _float)
+
+    assert to_float(_int) == _float
+    assert to_float(ts.TupleType(types=[])) == ts.TupleType(types=[])
+    assert to_float(_nested_tuple) == ts.TupleType(
+        types=[_float, ts.TupleType(types=[_float, ts.TupleType(types=[])]), _float]
+    )
+    assert to_float(_named) == ts.NamedCollectionType(
+        types=[_float, ts.TupleType(types=[_float, _float])],
+        keys=["a", "b"],
+        original_python_type="some.module:SomeClass",
+    )
+
+
+def test_tree_map_type_with_path_arg_and_custom_constructor():
+    testee = type_info.tree_map_type(
+        lambda t, path: (path, t),
+        with_path_arg=True,
+        result_collection_constructor=lambda _, elems: list(elems),
+    )
+
+    assert testee(_int) == ((), _int)
+    assert testee(_named) == [((0,), _int), [((1, 0), _float), ((1, 1), _field)]]
+
+
+def test_tree_map_type_unpack():
+    tuple_type = ts.TupleType(types=[_int, ts.TupleType(types=[_float, _field])])
+
+    first, second = type_info.tree_map_type(lambda t: (t, _int), unpack=True)(tuple_type)
+
+    assert first == tuple_type
+    assert second == type_info.tree_map_type(lambda t: _int)(tuple_type)
+
+
+@pytest.mark.parametrize(
+    "type_, expected",
+    [
+        (_int, [(_int, ())]),
+        (ts.TupleType(types=[]), []),
+        (_nested_tuple, [(_int, (0,)), (_float, (1, 0)), (_field, (2,))]),
+        (_named, [(_int, (0,)), (_float, (1, 0)), (_field, (1, 1))]),
+    ],
+    ids=["scalar", "empty-tuple", "nested-tuple", "named-collection"],
+)
+def test_primitive_constituents(type_, expected):
+    assert type_info.primitive_constituents(type_, with_path_arg=True).to_list() == expected
+    assert type_info.primitive_constituents(type_).to_list() == [t for t, _ in expected]
