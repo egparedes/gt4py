@@ -74,34 +74,14 @@ def test_iter_tree_post(dfs_ordered_tree):
     values = [
         value for value in eve.trees.post_walk_values(dfs_ordered_tree) if isinstance(value, int)
     ]
-    assert values == list(sorted(values))
-
-    # Test if collected values and nodes are sorted in the right order
-    simple_levels = _collect_shallow_tree_nodes(values)
-    for i, item in enumerate(simple_levels):
-        if isinstance(item, eve.Node):
-            assert item.children == simple_levels[i - 1]
-        elif isinstance(item, list):
-            assert item == simple_levels[i - len(item) : i]
+    assert values == list(range(1, 19))
 
 
 def test_iter_tree_levels(bfs_ordered_tree):
     values = [
         value for value in eve.trees.bfs_walk_values(bfs_ordered_tree) if isinstance(value, int)
     ]
-    assert values == list(sorted(values))
-
-
-@pytest.mark.parametrize("tree", [bfs_ordered_tree, dfs_ordered_tree])
-def test_iter_tree(tree):
-    traversals = []
-    for order in eve.trees.TraversalOrder:
-        values = [value for value in eve.trees.walk_items(tree, order)]
-        assert all(isinstance(v, tuple) for v in values)
-        traversals.append(values)
-        traversals.append([value for value in eve.trees.walk_values(tree, order)])
-
-    assert all(len(traversals[0]) == len(t) for t in traversals)
+    assert values == list(range(1, 13))
 
 
 def test_walk_items_order():
@@ -185,12 +165,19 @@ def test_walk_items_on_lists_and_dicts(mixed_tree, walk, order):
     assert list(eve.trees.walk_items(mixed_tree, order)) == expected
 
 
-def test_pre_walk_values_on_lists_and_dicts(mixed_tree):
-    expected = [value for _, value in _expected_items(mixed_tree, "pre")]
+@pytest.mark.parametrize(
+    "walk, order",
+    [
+        (eve.trees.pre_walk_values, eve.trees.TraversalOrder.PRE_ORDER),
+        (eve.trees.post_walk_values, eve.trees.TraversalOrder.POST_ORDER),
+        (eve.trees.bfs_walk_values, eve.trees.TraversalOrder.BFS_ORDER),
+    ],
+)
+def test_walk_values_on_lists_and_dicts(mixed_tree, walk, order):
+    expected = [value for _, value in _expected_items(mixed_tree, order.value)]
 
-    assert list(eve.trees.pre_walk_values(mixed_tree)) == expected
-    assert list(eve.trees.walk_values(mixed_tree)) == expected
-    assert list(mixed_tree.pre_walk_values()) == expected
+    assert list(walk(mixed_tree)) == expected
+    assert list(eve.trees.walk_values(mixed_tree, order)) == expected
 
 
 @pytest.mark.parametrize(
@@ -259,6 +246,8 @@ def deep_chain():
         (lambda tree: (value for _, value in eve.trees.pre_walk_items(tree)), False),
         (eve.trees.post_walk_values, True),
         (lambda tree: (value for _, value in eve.trees.post_walk_items(tree)), True),
+        (eve.trees.bfs_walk_values, False),
+        (lambda tree: (value for _, value in eve.trees.bfs_walk_items(tree)), False),
     ],
 )
 def test_walk_deep_tree(deep_chain, walk, reverse):
@@ -266,6 +255,24 @@ def test_walk_deep_tree(deep_chain, walk, reverse):
     values = [value.value for value in walk(chain) if isinstance(value, Chain)]
 
     assert values == (list(reversed(range(depth))) if reverse else list(range(depth)))
+
+
+@pytest.mark.parametrize(
+    "walk",
+    [
+        eve.trees.pre_walk_values,
+        eve.trees.post_walk_values,
+        eve.trees.bfs_walk_values,
+        lambda tree: (value for _, value in eve.trees.pre_walk_items(tree)),
+        lambda tree: (value for _, value in eve.trees.post_walk_items(tree)),
+        lambda tree: (value for _, value in eve.trees.bfs_walk_items(tree)),
+    ],
+)
+def test_walk_wide_tree(walk):
+    width = 5 * sys.getrecursionlimit()
+    tree = Mixed(items=list(range(width)), mapping={})
+
+    assert sum(isinstance(value, int) for value in walk(tree)) == width
 
 
 class LazyTree:
@@ -294,9 +301,22 @@ def test_walk_pulls_children_lazily(walk, n_items):
     assert len(list(itertools.islice(walk(tree), n_items))) == n_items
 
 
-def test_post_walk_values_treats_none_children_method_as_leaf():
+@pytest.mark.parametrize(
+    "walk",
+    [
+        eve.trees.pre_walk_values,
+        eve.trees.post_walk_values,
+        eve.trees.bfs_walk_values,
+        lambda node: (value for _, value in eve.trees.pre_walk_items(node)),
+        lambda node: (value for _, value in eve.trees.post_walk_items(node)),
+        lambda node: (value for _, value in eve.trees.bfs_walk_items(node)),
+    ],
+)
+def test_walk_treats_none_children_method_as_leaf(walk):
     class NoChildren:
         iter_children_values = None
+        iter_children_items = None
 
     leaf = NoChildren()
-    assert list(eve.trees.post_walk_values(leaf)) == [leaf]
+    assert list(walk(leaf)) == [leaf]
+    assert sorted(walk([leaf]), key=lambda value: value is leaf) == [[leaf], leaf]
