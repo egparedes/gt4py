@@ -16,8 +16,9 @@ import uuid
 from typing import Callable
 from unittest import mock
 
+from gt4py.eve import fingerprinting
 from gt4py._core import definitions as core_defs
-from gt4py.next import common as gtx_common, custom_layout_allocators, fingerprinting
+from gt4py.next import common as gtx_common, custom_layout_allocators
 from gt4py.next.iterator import ir as itir
 from gt4py.next.iterator.ir_utils import ir_makers as im
 from gt4py.next.otf import arguments as otf_arguments, workflow as otf_workflow

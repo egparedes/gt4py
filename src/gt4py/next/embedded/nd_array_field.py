@@ -24,7 +24,8 @@ import numpy as np
 from numpy import typing as npt
 
 from gt4py._core import definitions as core_defs
-from gt4py.next import common, utils
+from gt4py.eve import fingerprinting
+from gt4py.next import common
 from gt4py.next.embedded import (
     array_ops,
     common as embedded_common,
@@ -485,7 +486,7 @@ class NdArrayConnectivityField(
         kw_only=True,
         compare=False,
         repr=False,
-        metadata=utils.gt4py_metadata(fingerprint=False),
+        metadata=fingerprinting.gt4py_metadata(fingerprint=False),
     )
 
     @classmethod

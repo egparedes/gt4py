@@ -13,25 +13,12 @@ import inspect
 import itertools
 import types
 from collections.abc import Callable
-from typing import Any, ClassVar, Final, TypeGuard, TypeVar, cast
+from typing import Any, ClassVar, TypeGuard, TypeVar, cast
 
 from gt4py.eve import utils as eve_utils
 
 
 _T = TypeVar("_T")
-
-
-GT4PY_CLASS_METADATA_NS: Final[str] = "GT4PY_META"
-
-
-def gt4py_metadata(**kwargs: Any) -> dict[str, dict[str, Any]]:
-    """
-    Helper function to store dataclass/datamodel field metadata within a GT4Py namespace.
-
-    Individual fields can opt out of fingerprinting with
-    `foo = field(..., metadata=gt4py_metadata(fingerprint=False))`.
-    """
-    return {GT4PY_CLASS_METADATA_NS: kwargs}
 
 
 class RecursionGuard:

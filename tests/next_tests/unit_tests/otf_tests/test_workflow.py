@@ -11,8 +11,8 @@ import pathlib
 
 import pytest
 
+from gt4py.eve import fingerprinting
 from gt4py._core import filecache
-from gt4py.next import fingerprinting
 from gt4py.next.otf import workflow
 
 

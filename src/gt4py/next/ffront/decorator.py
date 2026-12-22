@@ -23,13 +23,12 @@ from typing import Any, Generic, Optional, Self, Sequence, TypeAlias, Unpack, ov
 
 from gt4py import eve
 from gt4py._core import definitions as core_defs, ndarray_utils as core_ndarray_utils
-from gt4py.eve import trees, xtyping
+from gt4py.eve import fingerprinting, trees, xtyping
 from gt4py.next import (
     backend as next_backend,
     common,
     custom_layout_allocators as next_allocators,
     errors,
-    utils,
 )
 from gt4py.next.embedded import context as embedded_context, operators as embedded_operators
 from gt4py.next.ffront import (
@@ -95,7 +94,7 @@ class _CompilableGTEntryPointMixin(Generic[ffront_stages.DSLDefinitionT]):
     # caches, and fingerprinting the whole backend object graph is both wasteful
     # and fragile (it may hold non-importable callables, see also test doubles).
     backend: Optional[next_backend.Backend] = dataclasses.field(
-        metadata=utils.gt4py_metadata(fingerprint=False)
+        metadata=fingerprinting.gt4py_metadata(fingerprint=False)
     )
     compilation_options: options.CompilationOptions
 

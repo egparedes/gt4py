@@ -21,8 +21,9 @@ import shutil
 
 import pytest
 
+from gt4py.eve import fingerprinting
 from gt4py._core import definitions as core_defs
-from gt4py.next import config, fingerprinting
+from gt4py.next import config
 from gt4py.next.otf import artifacts
 from gt4py.next.otf.compilation import build_data, cache, compiler
 from gt4py.next.otf.compilation.build_systems import compiledb

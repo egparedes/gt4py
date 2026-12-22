@@ -25,7 +25,7 @@ A `TreeDefinition` maps classes to a `Branch`. A `Branch` has functions to take 
 
 - The rule for a class is the one for its first base class which has a rule, or else the one for the most specific abstract base class. It is computed once per class.
 - A definition does not change after it was created. `extended()` creates a new one with more rules. There is no registry for everybody: a cache does not have to be invalidated, and code cannot change the trees of other code.
-- The operations are methods: `walk_values()`, `walk_items()`, `leaves()` and `map()`.
+- The operations are methods: `walk_values()`, `walk_items()`, `leaves()`, `map()` and `fold()`.
 
 | Definition                                     | Branches                                   |
 | ---------------------------------------------- | ------------------------------------------ |
@@ -44,7 +44,7 @@ Recursions with logic per level (early exits, context, side effects before the c
 
 ### Out of scope
 
-Fingerprinting ([ADR 0023](0023-Fingerprinting.md)) has its own description of the content of an object. The visitors of the old `gt4py.cartesian` frontend, `content_hash` and the code for type annotations work on different structures.
+The visitors of the old `gt4py.cartesian` frontend, `content_hash` and the code for type annotations work on different structures.
 
 ### Leaves in visitors
 

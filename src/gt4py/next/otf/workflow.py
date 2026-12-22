@@ -16,8 +16,9 @@ import typing
 from typing import Any, Callable, Generic, Protocol, Self, TypeVar
 
 from gt4py._core import filecache
+from gt4py.eve import fingerprinting
 from gt4py.eve.xtyping import OpaqueMutableMapping
-from gt4py.next import config, fingerprinting, utils
+from gt4py.next import config
 
 
 StartT = TypeVar("StartT")
@@ -256,12 +257,12 @@ class CachedStep(
     - ``input_fingerprinter`` fingerprints each input value.
     - ``step_fingerprinter`` fingerprints the workflow state and combines the
       two halves into the final key. Its choice fixes the cache's durability.
-      The default, :data:`~gt4py.next.fingerprinting.lenient_fingerprinter`, suits an
+      The default, :data:`~gt4py.eve.fingerprinting.lenient_fingerprinter`, suits an
       in-memory cache (a plain ``dict``, the default): it lives within a single
       process and so tolerates non-importable callables in the step graph
       (lambdas, closures, dynamically-created steps) by hashing them
       structurally. A persistent cache (e.g. ``FileCache``) instead requires
-      :data:`~gt4py.next.fingerprinting.strict_fingerprinter`, so that every referenced
+      :data:`~gt4py.eve.fingerprinting.strict_fingerprinter`, so that every referenced
       function is importable by qualified name and the on-disk keys stay
       reproducible across processes.
 
@@ -291,14 +292,14 @@ class CachedStep(
 
     step: Workflow[StartT, EndT]
     input_fingerprinter: Callable[[StartT], HashT] = dataclasses.field(
-        metadata=utils.gt4py_metadata(fingerprint=False)
+        metadata=fingerprinting.gt4py_metadata(fingerprint=False)
     )
     step_fingerprinter: fingerprinting.Fingerprinter = dataclasses.field(
         default=fingerprinting.lenient_fingerprinter,
-        metadata=utils.gt4py_metadata(fingerprint=False),
+        metadata=fingerprinting.gt4py_metadata(fingerprint=False),
     )
     cache: OpaqueMutableMapping[str, EndT] = dataclasses.field(
-        repr=False, default_factory=dict, metadata=utils.gt4py_metadata(fingerprint=False)
+        repr=False, default_factory=dict, metadata=fingerprinting.gt4py_metadata(fingerprint=False)
     )
 
     @classmethod

@@ -8,13 +8,14 @@
 
 import copy
 
+from gt4py.eve import fingerprinting
 from gt4py._core import filecache
 import pytest
 
 import gt4py.next as gtx
 from gt4py.next.iterator import builtins, ir as itir
 from gt4py.next.iterator.ir_utils import ir_makers as im
-from gt4py.next import common, fingerprinting
+from gt4py.next import common
 from gt4py.next.otf import arguments, artifacts, stages
 from gt4py.next.program_processors.codegens.gtfn import gtfn_module
 from gt4py.next.program_processors.runners import gtfn

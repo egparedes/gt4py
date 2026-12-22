@@ -12,7 +12,8 @@ import tempfile
 
 import pytest
 
-from gt4py.next import config, fingerprinting
+from gt4py.eve import fingerprinting
+from gt4py.next import config
 from gt4py.next.otf.compilation import build_data, cache, importer
 from gt4py.next.otf.compilation.build_systems import compiledb
 

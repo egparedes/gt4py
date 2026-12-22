@@ -10,6 +10,7 @@ from unittest import mock
 
 import pytest
 
+from gt4py.eve import fingerprinting
 import gt4py.next as gtx
 from gt4py.next.ffront import stages
 from gt4py.next.type_system import type_specifications as ts

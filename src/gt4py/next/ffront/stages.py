@@ -27,7 +27,8 @@ import types
 import typing
 from typing import Any, Optional, TypeVar
 
-from gt4py.next import common, fingerprinting
+from gt4py.eve import fingerprinting, trees
+from gt4py.next import common
 from gt4py.next.ffront import field_operator_ast as foast, program_ast as past, source_utils
 from gt4py.next.otf import arguments, workflow
 
@@ -36,9 +37,9 @@ from gt4py.next.otf import arguments, workflow
 class BaseStage: ...
 
 
-def _deconstruct_definition_function(func: types.FunctionType) -> fingerprinting.Deconstruction:
+def _definition_function_content(func: types.FunctionType) -> tuple:
     """
-    Deconstruct a Python function into its source definition, closure variables and annotations.
+    Return what identifies a DSL definition function: source definition, closure variables, annotations.
 
     This should be enough for the use case of GT4Py DSL definitions, which are
     expected to be pure functions without complicated closures. The full
@@ -50,24 +51,28 @@ def _deconstruct_definition_function(func: types.FunctionType) -> fingerprinting
     only in an annotation, e.g. a parameter of a factory function, is not a
     closure variable of the definition.
     """
-    return fingerprinting.Deconstruction.from_pieces(
+    return (
         source_utils.make_source_definition_from_function(func),
         source_utils.get_closure_vars_from_function(func),
         func.__annotations__,
-        state=b"definition_function",
     )
 
 
-#: Fingerprinter for the frontend stages: keeps source locations on AST nodes
-#: (the in-memory stage cache's lowered product bakes them in, so two textually
-#: identical operators at different locations must not share an entry) and
-#: fingerprints DSL definition functions by their source code, closure
-#: variables and annotations (instead of by qualified name).
-semantic_fingerprinter: fingerprinting.Fingerprinter = fingerprinting.make_fingerprinter(
-    deconstructor=fingerprinting.make_lenient_data_deconstructor(
-        {types.FunctionType: _deconstruct_definition_function}
-    ),
+_STAGE_CONTENT_TREE = fingerprinting.LENIENT_CONTENT_TREE.extended(
+    {types.FunctionType: trees.Branch(_definition_function_content)}
 )
+
+
+def semantic_fingerprinter(obj: Any) -> str:
+    """
+    Fingerprint for the frontend stages.
+
+    It includes the source locations of AST nodes: the in-memory stage cache's lowered product
+    bakes them in, so two textually identical operators at different locations must not share
+    an entry. DSL definition functions are identified by their source code, closure variables
+    and annotations (instead of by qualified name).
+    """
+    return fingerprinting.fingerprint(obj, _STAGE_CONTENT_TREE)
 
 
 #: Public alias for semantic_fingerprinter.
