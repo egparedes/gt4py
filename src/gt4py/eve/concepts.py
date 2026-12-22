@@ -263,7 +263,7 @@ def _collection_branch(cls: type) -> trees.Branch | None:
 #: are immutable values, and therefore leaves, also if they are collections.
 NODE_TREE: Final = trees.CONTAINER_TREE.extended(
     {
-        **dict.fromkeys((Sequence, Set, Mapping), _collection_branch),
+        **dict.fromkeys((tuple, list, Sequence, Set, Mapping), _collection_branch),
         Node: lambda cls: trees.fields_branch(cls, vars(cls.__datamodel_fields__)),  # type: ignore[attr-defined] # subclass of `Node`
     }
 )

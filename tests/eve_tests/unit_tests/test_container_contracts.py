@@ -251,12 +251,14 @@ def test_strict_datamodels_are_leaves_for_all_helpers():
         def __len__(self):
             return len(self.items)
 
-    leaf = StrictSequence(name="a", items=(1, 2))
+    class StrictTuple(eve.datamodels.DataModel, tuple, frozen="strict"):
+        name: str = ""
 
-    assert eve.NODE_TREE.leaves([leaf, 1]) == [leaf, 1]
-    assert eve.walk_values([leaf]).to_list() == [[leaf], leaf]
-    assert Increment().visit([leaf, 1])[0] is leaf
-    assert IntRenderer.apply([leaf, 1]) == [str(leaf), "i1"]
+    for leaf in (StrictSequence(name="a", items=(1, 2)), StrictTuple()):
+        assert [id(obj) for obj in eve.NODE_TREE.leaves([leaf, 1])] == [id(leaf), id(1)]
+        assert eve.walk_values([leaf]).to_list()[1] is leaf
+        assert Increment().visit([leaf, 1])[0] is leaf
+        assert IntRenderer.apply([leaf, 1]) == [str(leaf), "i1"]
 
 
 def test_immutable_containers_are_shared():
