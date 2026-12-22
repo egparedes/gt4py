@@ -26,6 +26,7 @@ on some of the previous ones):
 from __future__ import annotations
 
 from .concepts import (
+    NODE_TREE,
     AnnexManager,
     AnySourceLocation,
     FrozenNode,
@@ -36,7 +37,15 @@ from .concepts import (
     SourceLocationGroup,
     SymbolName,
     SymbolRef,
+    bfs_walk_items,
+    bfs_walk_values,
+    post_walk_items,
+    post_walk_values,
+    pre_walk_items,
+    pre_walk_values,
     register_annex_user,
+    walk_items,
+    walk_values,
 )
 from .datamodels import (
     Coerced,
@@ -55,22 +64,14 @@ from .traits import (
     ValidatedSymbolTableTrait,
     VisitorWithSymbolTableTrait,
 )
-from .trees import (
-    bfs_walk_items,
-    bfs_walk_values,
-    post_walk_items,
-    post_walk_values,
-    pre_walk_items,
-    pre_walk_values,
-    walk_items,
-    walk_values,
-)
+from .trees import LEAF, Branch, TraversalOrder, TreeDefinition
 from .type_definitions import NOTHING, ConstrainedStr, Enum, IntEnum, NothingType, StrEnum
 from .visitors import NodeTranslator, NodeVisitor
 
 
 __all__ = [  # noqa: RUF022 `__all__` is not sorted
     # concepts
+    "NODE_TREE",
     "AnnexManager",
     "AnySourceLocation",
     "FrozenNode",
@@ -98,6 +99,10 @@ __all__ = [  # noqa: RUF022 `__all__` is not sorted
     "VisitorWithSymbolTableTrait",
     "PreserveLocationVisitor",
     # trees
+    "LEAF",
+    "Branch",
+    "TraversalOrder",
+    "TreeDefinition",
     "bfs_walk_items",
     "bfs_walk_values",
     "post_walk_items",

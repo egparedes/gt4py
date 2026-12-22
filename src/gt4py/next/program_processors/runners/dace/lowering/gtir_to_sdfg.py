@@ -23,7 +23,7 @@ from dace import nodes as dace_nodes, subsets as dace_subsets
 from dace.frontend.python import astutils as dace_astutils
 
 from gt4py import eve
-from gt4py.eve import concepts
+from gt4py.eve import concepts, trees
 from gt4py.next import common as gtx_common, config as gtx_config, utils as gtx_utils
 from gt4py.next.iterator import ir as gtir
 from gt4py.next.iterator.ir_utils import (
@@ -514,7 +514,7 @@ def flatten_tuple_args(
             assert isinstance(gtsym.type, ts.TupleType)
             flat_args = zip(
                 gtir_to_sdfg_utils.flatten_tuple_fields(str(gtsym.id), gtsym.type),
-                gtx_utils.flatten_nested_tuple(arg),
+                trees.TUPLE_TREE.leaves(arg),
                 strict=True,
             )
         else:
@@ -697,7 +697,7 @@ class GTIRToSDFG(eve.NodeVisitor, SDFGBuilder):
 
         # Collect the names of all output data, by flattening any tuple structure.
         lambda_output_data = (
-            gtx_utils.flatten_nested_tuple(inner_result)
+            trees.TUPLE_TREE.leaves(inner_result)
             if isinstance(inner_result, tuple)
             else [inner_result]
         )
@@ -976,7 +976,7 @@ class GTIRToSDFG(eve.NodeVisitor, SDFGBuilder):
         assert sink_states[0] == ctx.state
 
         if use_temp:  # copy the full shape of global data to temporary storage
-            return gtx_utils.tree_map(
+            return trees.TUPLE_TREE.map(
                 lambda x: (
                     x
                     if x is None or x.dc_node.desc(ctx.sdfg).transient
@@ -1158,7 +1158,7 @@ class GTIRToSDFG(eve.NodeVisitor, SDFGBuilder):
             ctx=SubgraphContext(ctx.sdfg, target_state, ctx.scope_symbols),
             use_temp=False,
         )
-        gtx_utils.tree_map(
+        trees.TUPLE_TREE.map(
             lambda source, target, target_domain: _visit_target(
                 source,
                 target,
@@ -1372,7 +1372,7 @@ class GTIRToSDFG(eve.NodeVisitor, SDFGBuilder):
 
             return outer_data
 
-        result = gtx_utils.tree_map(construct_output_for_nested_sdfg)(lambda_result)
+        result = trees.TUPLE_TREE.map(construct_output_for_nested_sdfg)(lambda_result)
 
         return result
 

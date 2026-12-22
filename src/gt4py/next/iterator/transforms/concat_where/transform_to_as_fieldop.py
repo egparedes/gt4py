@@ -8,8 +8,8 @@
 
 import functools
 
-from gt4py.eve import PreserveLocationVisitor
-from gt4py.next import utils, visitors
+from gt4py.eve import PreserveLocationVisitor, trees
+from gt4py.next import visitors
 from gt4py.next.iterator import ir as itir
 from gt4py.next.iterator.ir_utils import (
     common_pattern_matcher as cpm,
@@ -65,9 +65,7 @@ class _TransformToAsFieldop(PreserveLocationVisitor, visitors.ImmutableLeafShari
             position = [im.index(dim) for dim in cond.type.dims]
             refs = symbol_ref_utils.collect_symbol_refs(cond)
 
-            domains: tuple[domain_utils.SymbolicDomain, ...] = utils.flatten_nested_tuple(
-                node.annex.domain
-            )
+            domains = trees.TUPLE_TREE.leaves(node.annex.domain)
             assert all(domain == domains[0] for domain in domains), (
                 "At this point all `concat_where` arguments should be posed on the same domain."
             )

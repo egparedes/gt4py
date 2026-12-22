@@ -30,6 +30,7 @@ import numpy as np
 import pytest
 import typing_extensions
 
+from gt4py.eve import trees
 import gt4py.next as gtx
 from gt4py._core import definitions as core_defs
 from gt4py.next import (
@@ -433,8 +434,8 @@ def tree_mapped_np_allclose(
             np.allclose, rtol=rtol, atol=atol, equal_nan=equal_nan
         )
         if is_tuple:
-            allclose_results = gt_utils.tree_map(allclose_with_tols)(ref, data)
-            return all(gt_utils.flatten_nested_tuple(allclose_results))
+            allclose_results = trees.TUPLE_TREE.map(allclose_with_tols)(ref, data)
+            return all(trees.TUPLE_TREE.leaves(allclose_results))
         else:
             return allclose_with_tols(ref, data)
 
@@ -529,7 +530,7 @@ def verify_with_default_data(
             ``comparison(ref, <out | inout>)`` and should return a boolean.
     """
     inps, kwfields = get_default_data(case, fieldop)
-    ref_args: tuple = gt_utils.tree_map(
+    ref_args: tuple = trees.TUPLE_TREE.map(
         lambda x: x.asnumpy() if isinstance(x, common.Field) else x
     )(inps)
     verify(

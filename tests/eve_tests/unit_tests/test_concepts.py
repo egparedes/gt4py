@@ -128,22 +128,19 @@ class TestNode:
             Parent(targets=(Target(name="a"), ("b",)))
 
     def test_children(self, sample_node):
-        children_names = set(name for name, _ in sample_node.iter_children_items())
+        items = eve.NODE_TREE.child_items(sample_node)
+        children_names = {name for name, _ in items}
 
         assert not any(name.endswith("__") for name in children_names)
         assert not any(name.endswith("_") for name in children_names)
 
-        assert all(
-            node1 is node2
-            for (name, node1), node2 in zip(
-                sample_node.iter_children_items(), sample_node.iter_children_values()
-            )
-        )
+        assert items is not None
+        assert all(getattr(sample_node, name) is child for name, child in items)
 
 
 class TestNodeInstanceChecks:
     # `Node` uses a metaclass that answers `isinstance()`/`issubclass()` nominally, i.e. like
-    #  `type`, instead of the `Protocol` metaclass it inherits from `trees.Tree`.
+    #  `type`, so a class with the same attributes is not a node.
 
     def test_instances_and_subclasses(self):
         class Base(eve.Node):
@@ -160,10 +157,7 @@ class TestNodeInstanceChecks:
 
     def test_structural_tree_is_not_a_node(self):
         class StructuralTree:
-            def iter_children_values(self):
-                return iter(())
-
-            def iter_children_items(self):
+            def walk_values(self):
                 return iter(())
 
         assert not isinstance(StructuralTree(), eve.Node)
@@ -174,9 +168,3 @@ class TestNodeInstanceChecks:
         #  `register()` and `isinstance()` answers the nominal question, at `type`'s speed.
         assert not hasattr(eve.Node, "register")
         assert type(eve.Node).__instancecheck__ is type.__instancecheck__
-
-    def test_nodes_are_still_trees(self, sample_node: eve.Node):
-        from gt4py.eve import trees
-
-        assert isinstance(sample_node, trees.TreeLike)
-        assert [id(node) for node in trees.pre_walk_values(sample_node)]

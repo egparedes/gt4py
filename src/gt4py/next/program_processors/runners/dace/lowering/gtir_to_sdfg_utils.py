@@ -14,8 +14,9 @@ from typing import Dict, Final, Mapping, Optional, TypeVar
 import dace
 
 from gt4py import eve
+from gt4py.eve import trees
 from gt4py.eve.xtyping import NestedTuple
-from gt4py.next import common as gtx_common, utils as gtx_utils, visitors
+from gt4py.next import common as gtx_common, visitors
 from gt4py.next.iterator import ir as gtir
 from gt4py.next.iterator.ir_utils import ir_makers as im
 from gt4py.next.program_processors.runners.dace.lowering import gtir_python_codegen
@@ -142,7 +143,7 @@ def flatten_tuple_fields(tuple_name: str, tuple_type: ts.TupleType) -> list[gtir
     ... ]
     """
     symbol_tree = make_symbol_tree(tuple_name, tuple_type)
-    return list(gtx_utils.flatten_nested_tuple(symbol_tree))
+    return trees.TUPLE_TREE.leaves(symbol_tree)
 
 
 def replace_invalid_symbols(ir: gtir.Program) -> gtir.Program:

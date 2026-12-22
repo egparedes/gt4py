@@ -252,7 +252,7 @@ class WhereBuiltinFunction(
                 raise ValueError(
                     f"Either both or none can be a named collection of the same type in '{true_field=}' and '{false_field=}'."
                 )
-            return named_collections.tree_map_named_collection(lambda t, f: self(cond, t, f))(  # type: ignore[return-value] # `NamedCollection` is not `_R`
+            return named_collections.NAMED_COLLECTION_TREE.map(lambda t, f: self(cond, t, f))(
                 true_field, false_field
             )
         if isinstance(true_field, tuple) or isinstance(false_field, tuple):

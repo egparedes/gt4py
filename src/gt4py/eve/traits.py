@@ -99,7 +99,7 @@ class SymbolRefsValidatorTrait:
     def _validate_symbol_refs(cls: type[SymbolRefsValidatorTrait], instance: concepts.Node) -> None:
         validator = cls.SymbolRefsValidator()
         symtable = instance.annex.symtable
-        for child_node in instance.iter_children_values():
+        for child_node in concepts.NODE_TREE.children(instance):
             validator.visit(child_node, symtable=symtable)
 
         if validator.missing_symbols:

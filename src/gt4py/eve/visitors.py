@@ -10,10 +10,8 @@
 
 from __future__ import annotations
 
-import collections.abc
 import copy
 import enum
-from collections.abc import Iterable
 from typing import Any, ClassVar, Final
 
 from . import concepts, trees
@@ -33,17 +31,6 @@ _IMMUTABLE_LEAF_TYPES: Final = (
     bytes,
     enum.Enum,
 )
-
-
-def _make_named_tuple(node: Any, new_children: Iterable) -> tuple:
-    """Create a named tuple of the same class as `node` from its new children."""
-    new_values = tuple(new_children)
-    if len(new_values) != len(node):
-        raise TypeError(
-            f"Cannot remove fields from named tuple '{node.__class__.__name__}': "
-            f"all its {len(node)} fields are required."
-        )
-    return node._make(new_values)
 
 
 class NodeVisitor:
@@ -118,6 +105,10 @@ class NodeVisitor:
 
     """
 
+    #: Definition of the children visited by `generic_visit()`. Immutable leaves (e.g. `None`,
+    #: strings, numbers or enums) are never opened, even if the definition has a branch for them.
+    tree_definition: ClassVar[trees.TreeDefinition] = concepts.NODE_TREE
+
     #: Cache for visitor method names per node class to speed up dispatching.
     #: Note that we cache the visitor method name, not the bound method itself,
     #: to avoid implicitly caching the visitor state, which could lead to
@@ -137,49 +128,52 @@ class NodeVisitor:
         described in the class docstring. Keyword arguments are
         forwarded to the visitor method.
         """
-        node_class = node.__class__
-
         if (cache := self.__class__._node_visitor_cache_) is None or (
-            visitor_name := cache.get(node_class, None)
+            visitor_name := cache.get(node.__class__, None)
         ) is None:
-            # For concretized data model classes, use the generic name
-            node_class_name = getattr(node_class, "__datamodel_generic_name__", node_class.__name__)
-            visitor_name = "visit_" + node_class_name
+            visitor_name = self._find_visitor_name(node)
 
-            if not hasattr(self, visitor_name):
-                visitor_name = "generic_visit"
-                if isinstance(node, concepts.Node):
-                    for base_class in node_class.__mro__[1:-1]:
-                        if "__datamodel_generic_name__" in base_class.__dict__:
-                            node_class_name = base_class.__datamodel_generic_name__  # type: ignore[union-attr]
-                        else:
-                            node_class_name = base_class.__name__
-                        base_visitor_name = "visit_" + node_class_name
+        return getattr(self, visitor_name)(node, **kwargs)
 
-                        if hasattr(self, base_visitor_name):
-                            visitor_name = base_visitor_name
-                            break
-                        if base_class is concepts.Node:
-                            break
-                elif isinstance(node, _IMMUTABLE_LEAF_TYPES):
-                    # Marks the children that `generic_visit` does not need to dispatch.
-                    visitor_name = "_visit_leaf"
+    def _find_visitor_name(self, node: concepts.RootNode) -> str:
+        """Find, and add to the cache, the name of the visitor method for the class of `node`."""
+        node_class = node.__class__
+        # For concretized data model classes, use the generic name
+        node_class_name = getattr(node_class, "__datamodel_generic_name__", node_class.__name__)
+        visitor_name = "visit_" + node_class_name
 
-            assert hasattr(self, visitor_name)
-            if cache is not None:
-                cache[node_class] = visitor_name
+        if not hasattr(self, visitor_name):
+            visitor_name = "generic_visit"
+            if isinstance(node, concepts.Node):
+                for base_class in node_class.__mro__[1:-1]:
+                    if "__datamodel_generic_name__" in base_class.__dict__:
+                        node_class_name = base_class.__datamodel_generic_name__  # type: ignore[union-attr]
+                    else:
+                        node_class_name = base_class.__name__
+                    base_visitor_name = "visit_" + node_class_name
 
-        visitor = getattr(self, visitor_name)
+                    if hasattr(self, base_visitor_name):
+                        visitor_name = base_visitor_name
+                        break
+                    if base_class is concepts.Node:
+                        break
+            elif isinstance(node, _IMMUTABLE_LEAF_TYPES):
+                # Marks the children that `generic_visit` does not need to dispatch.
+                visitor_name = "_visit_leaf"
 
-        return visitor(node, **kwargs)
+        assert hasattr(self, visitor_name)
+        if (cache := self.__class__._node_visitor_cache_) is not None:
+            cache[node_class] = visitor_name
+        return visitor_name
 
     def _visit_leaf(self, node: concepts.RootNode, **kwargs: Any) -> Any:
         return self.generic_visit(node, **kwargs)
 
     def generic_visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
-        visitor_names = self.__class__._node_visitor_cache_ or {}
-        for child in trees.iter_children_values(node):
-            if visitor_names.get(child.__class__) != "_visit_leaf":
+        cache = self.__class__._node_visitor_cache_
+        for child in self.tree_definition.children(node) or ():
+            visitor_name = cache.get(child.__class__) if cache is not None else None
+            if (visitor_name or self._find_visitor_name(child)) != "_visit_leaf":
                 self.visit(child, **kwargs)
 
         return None
@@ -220,54 +214,46 @@ class NodeTranslator(NodeVisitor):
     IMMUTABLE_LEAF_TYPES: ClassVar[tuple[type, ...]] = _IMMUTABLE_LEAF_TYPES
 
     def generic_visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
-        memo = kwargs.get("__memo__", None)
-
-        if isinstance(node, concepts.Node):
-            visitor_names = self.__class__._node_visitor_cache_ or {}
-            new_node = node.__class__(  # type: ignore
-                **{
-                    name: new_child
-                    for name, child in node.iter_children_items()
-                    if (
-                        new_child := child
-                        if visitor_names.get(child.__class__) == "_visit_leaf"
-                        else self.visit(child, **kwargs)
-                    )
-                    is not NOTHING
-                }
-            )
-            if self.PRESERVED_ANNEX_ATTRS and getattr(node, "__node_annex__", None):
-                self._preserve_annex(node, new_node)
-
-            return new_node
-
-        if isinstance(node, self.IMMUTABLE_LEAF_TYPES):
-            # A `deepcopy` of these would only produce an equal object.
-            return node
-
-        if isinstance(node, (list, set, collections.abc.Set, collections.abc.Sequence)):
-            # Sequence or set: create a new container instance with the new values.
-            #  `str`, `bytes` and `Enum` are sequences too, but the branch above returned them.
-            new_children = (
-                new_child
-                for child in trees.iter_children_values(node)
-                if (new_child := self.visit(child, **kwargs)) is not NOTHING
-            )
-            if isinstance(node, tuple) and hasattr(node, "_make"):
-                return _make_named_tuple(node, new_children)
-            return node.__class__(new_children)  # type: ignore
-
-        if isinstance(node, (dict, collections.abc.Mapping)):
-            # Mapping: create a new mapping instance with the new values
-            return node.__class__(  # type: ignore[call-arg]
-                {
-                    name: new_child
-                    for name, child in trees.iter_children_items(node)
-                    if (new_child := self.visit(child, **kwargs)) is not NOTHING
-                }
+        branch = self.tree_definition.branches[type(node)]
+        if (
+            branch is None
+            or (children := branch.children(node)) is None
+            or (not isinstance(node, concepts.Node) and isinstance(node, self.IMMUTABLE_LEAF_TYPES))
+        ):
+            # A `deepcopy` of an immutable leaf would only produce an equal object.
+            return (
+                node
+                if isinstance(node, self.IMMUTABLE_LEAF_TYPES)
+                else copy.deepcopy(node, memo=kwargs.get("__memo__", None))
             )
 
-        return copy.deepcopy(node, memo=memo)
+        cache = self.__class__._node_visitor_cache_
+        new_children: Any = [
+            child
+            if (
+                (cache.get(child.__class__) if cache is not None else None)
+                or self._find_visitor_name(child)
+            )
+            == "_visit_leaf"
+            else self.visit(child, **kwargs)
+            for child in children
+        ]
+        if branch.keys is None:
+            new_children = [child for child in new_children if child is not NOTHING]
+        else:
+            new_children = {
+                key: child
+                for key, child in zip(branch.keys(node), new_children)
+                if child is not NOTHING
+            }
+        new_node = branch.rebuild(node, new_children)
+        if (
+            self.PRESERVED_ANNEX_ATTRS
+            and isinstance(node, concepts.Node)
+            and getattr(node, "__node_annex__", None)
+        ):
+            self._preserve_annex(node, new_node)
+        return new_node
 
     def visit(self, node: concepts.RootNode, **kwargs: Any) -> Any:
         new_node = super().visit(node, **kwargs)

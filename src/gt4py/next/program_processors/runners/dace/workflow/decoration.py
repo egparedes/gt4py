@@ -14,7 +14,8 @@ from typing import TYPE_CHECKING, Any, Sequence
 import numpy as np
 
 from gt4py._core import definitions as core_defs
-from gt4py.next import common as gtx_common, utils as gtx_utils
+from gt4py.eve import trees
+from gt4py.next import common as gtx_common
 from gt4py.next.instrumentation import metrics
 from gt4py.next.program_processors.runners.dace import sdfg_callable
 from gt4py.next.program_processors.runners.dace.workflow import common as gtx_wfdcommon
@@ -74,7 +75,7 @@ class DaCeDecoratedProgram:
         except TypeError:
             # First call. Construct the initial argument vector of the `CompiledDaceProgram`.
             assert self._fun.csdfg_argv is None and self._fun.csdfg_init_argv is None
-            flat_args: Sequence[Any] = gtx_utils.flatten_nested_tuple(args)
+            flat_args: Sequence[Any] = trees.TUPLE_TREE.leaves(args)
             this_call_args = sdfg_callable.get_sdfg_args(
                 self._fun.sdfg_program.sdfg,
                 offset_provider,

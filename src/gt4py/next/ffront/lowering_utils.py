@@ -73,8 +73,8 @@ def _process_elements_impl(
             return process_func(*el_exprs)
         return process_func(*el_exprs, tuple(el_arg_types))
 
-    return type_info.tree_map_type(
+    return type_info.TYPE_TREE.map(
         process_leaf,
-        result_collection_constructor=lambda _, elements: im.make_tuple(*elements),
-        with_path_arg=True,
+        rebuild=lambda _, elements: im.make_tuple(*elements),
+        with_path=True,
     )(current_el_type, *(arg_types or ()))

@@ -15,7 +15,8 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
 from gt4py._core import ndarray_utils as core_ndarray_utils
-from gt4py.next import common, errors, named_collections, utils
+from gt4py.eve import trees
+from gt4py.next import common, errors, named_collections
 from gt4py.next.embedded import array_ops, context as embedded_context, nd_array_field
 from gt4py.next.ffront import type_info as ffront_type_info, type_specifications as ts_ffront
 from gt4py.next.otf import arguments
@@ -92,7 +93,7 @@ def runner(
                 raise errors.MissingArgumentError(None, "out", True)
             if "domain" in kwargs:
                 # a `Domain` can be a static argument of a tracing compiler, a `dict` cannot
-                kwargs["domain"] = utils.tree_map(common.domain)(kwargs["domain"])
+                kwargs["domain"] = trees.TUPLE_TREE.map(common.domain)(kwargs["domain"])
         if constructors:
             args, kwargs = (
                 (),

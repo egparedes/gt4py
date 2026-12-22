@@ -11,9 +11,10 @@
 from __future__ import annotations
 
 import copy
+import functools
 import re
-from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, Any, ClassVar, Final, Generic, Optional, TypeVar, Union
+from collections.abc import Callable
+from typing import Any, ClassVar, Final, Generic, Optional, TypeVar, Union
 
 from . import datamodels, exceptions, trees, utils, xtyping
 from .datamodels import validators as _validators
@@ -179,25 +180,34 @@ class Node(datamodels.DataModel, Generic[_NodeParamsT], kw_only=True):  # type: 
             object.__setattr__(self, "__node_annex__", utils.Namespace())
         return self.__node_annex__  # type: ignore[attr-defined]  # __node_annex__ added dynamically
 
-    def iter_children_values(self) -> Iterable:
-        for name in self.__datamodel_fields__.keys():
-            yield getattr(self, name)
+    # Walks over the node and all the objects below it in `NODE_TREE`.
+    def walk_values(
+        self, traversal_order: trees.TraversalOrder = trees.TraversalOrder.PRE_ORDER
+    ) -> utils.XIterable[Any]:
+        return NODE_TREE.walk_values(self, traversal_order)
 
-    def iter_children_items(self) -> Iterable[tuple[trees.TreeKey, Any]]:
-        for name in self.__datamodel_fields__.keys():
-            yield name, getattr(self, name)
+    def walk_items(
+        self, traversal_order: trees.TraversalOrder = trees.TraversalOrder.PRE_ORDER
+    ) -> utils.XIterable[tuple[Any, Any]]:
+        return NODE_TREE.walk_items(self, traversal_order)
 
-    pre_walk_items = trees.pre_walk_items
-    pre_walk_values = trees.pre_walk_values
+    def pre_walk_values(self) -> utils.XIterable[Any]:
+        return NODE_TREE.walk_values(self, trees.TraversalOrder.PRE_ORDER)
 
-    post_walk_items = trees.post_walk_items
-    post_walk_values = trees.post_walk_values
+    def pre_walk_items(self) -> utils.XIterable[tuple[Any, Any]]:
+        return NODE_TREE.walk_items(self, trees.TraversalOrder.PRE_ORDER)
 
-    bfs_walk_items = trees.bfs_walk_items
-    bfs_walk_values = trees.bfs_walk_values
+    def post_walk_values(self) -> utils.XIterable[Any]:
+        return NODE_TREE.walk_values(self, trees.TraversalOrder.POST_ORDER)
 
-    walk_items = trees.walk_items
-    walk_values = trees.walk_values
+    def post_walk_items(self) -> utils.XIterable[tuple[Any, Any]]:
+        return NODE_TREE.walk_items(self, trees.TraversalOrder.POST_ORDER)
+
+    def bfs_walk_values(self) -> utils.XIterable[Any]:
+        return NODE_TREE.walk_values(self, trees.TraversalOrder.BFS_ORDER)
+
+    def bfs_walk_items(self) -> utils.XIterable[tuple[Any, Any]]:
+        return NODE_TREE.walk_items(self, trees.TraversalOrder.BFS_ORDER)
 
     def copy(self: _T, update: dict[str, Any]) -> _T:
         new_node = copy.deepcopy(self)
@@ -206,8 +216,32 @@ class Node(datamodels.DataModel, Generic[_NodeParamsT], kw_only=True):  # type: 
         return new_node
 
 
-if TYPE_CHECKING:
-    _node_implements_tree: type[trees.Tree] = Node
+#: Trees of nodes and collections, whose children are the fields of the nodes.
+NODE_TREE: Final = trees.CONTAINER_TREE.extended(
+    {Node: lambda cls: trees.fields_branch(cls, vars(cls.__datamodel_fields__))}  # type: ignore[attr-defined] # subclass of `Node`
+)
+
+# The walks of `Node` as functions, which also accept collections of nodes.
+walk_values: Final = NODE_TREE.walk_values
+walk_items: Final = NODE_TREE.walk_items
+pre_walk_values: Final = functools.partial(
+    walk_values, traversal_order=trees.TraversalOrder.PRE_ORDER
+)
+pre_walk_items: Final = functools.partial(
+    walk_items, traversal_order=trees.TraversalOrder.PRE_ORDER
+)
+post_walk_values: Final = functools.partial(
+    walk_values, traversal_order=trees.TraversalOrder.POST_ORDER
+)
+post_walk_items: Final = functools.partial(
+    walk_items, traversal_order=trees.TraversalOrder.POST_ORDER
+)
+bfs_walk_values: Final = functools.partial(
+    walk_values, traversal_order=trees.TraversalOrder.BFS_ORDER
+)
+bfs_walk_items: Final = functools.partial(
+    walk_items, traversal_order=trees.TraversalOrder.BFS_ORDER
+)
 
 
 NodeT = TypeVar("NodeT", bound="Node")

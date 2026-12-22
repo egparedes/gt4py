@@ -26,8 +26,9 @@ from typing import Iterable, Sequence
 import dace
 from dace import nodes as dace_nodes, subsets as dace_subsets
 
+from gt4py.eve import trees
 from gt4py.eve.xtyping import MaybeNestedInTuple
-from gt4py.next import common as gtx_common, utils as gtx_utils
+from gt4py.next import common as gtx_common
 from gt4py.next.iterator import ir as gtir
 from gt4py.next.iterator.ir_utils import domain_utils, ir_makers as im
 from gt4py.next.iterator.transforms import infer_domain
@@ -82,7 +83,7 @@ def parse_fieldop_arg(
 
     arg = sdfg_builder.visit(node, ctx=ctx)
 
-    return gtx_utils.tree_map(parse_arg)(arg)
+    return trees.TUPLE_TREE.map(parse_arg)(arg)
 
 
 def _create_field_operator_impl(
@@ -276,14 +277,14 @@ def create_field_operator(
         edge.connect(map_entry)
 
     # Note that `output_symbols` below is not used, we only need the tree-like
-    # structure to get the type of each nested field in the `tree_map` visitor.
+    # structure to get the type of each nested field in the mapped function.
     output_symbols = (
         gtir_to_sdfg_utils.make_symbol_tree("__gtir_unused_dummy_var", node_type)
         if isinstance(node_type, ts.TupleType)
         else im.sym("__gtir_unused_dummy_var", node_type)
     )
 
-    return gtx_utils.tree_map(
+    return trees.TUPLE_TREE.map(
         lambda edge, field_domain, sym: _create_field_operator_impl(
             ctx=ctx,
             sdfg_builder=sdfg_builder,

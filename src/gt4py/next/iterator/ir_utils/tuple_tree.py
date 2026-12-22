@@ -7,68 +7,46 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 """
-Helpers for trees of `make_tuple` calls in the iterator IR.
+Trees of `make_tuple` calls in the iterator IR.
 
-Only `make_tuple` calls are containers. This is different from `gt4py.next.utils.tree_map`,
-which works on Python collections: a `make_tuple` call is a `FunCall`, like any other call.
+Only `make_tuple` calls are branches. All other expressions are leaves, also other calls.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any
+from typing import Final
 
+from gt4py.eve import trees
 from gt4py.next.iterator import ir as itir
 from gt4py.next.iterator.ir_utils import common_pattern_matcher as cpm
 
 
-def map_make_tuple_tree(expr: itir.Node, leaf: Callable[[Any], Any]) -> Any:
-    """
-    Map `leaf` over the leaves of a (possibly nested) `make_tuple` expression.
-
-    The result is a tuple with the structure of the `make_tuple` calls. Any other expression,
-    including a `tuple_get`, is a leaf.
-
-    Examples:
-        >>> from gt4py.next.iterator.ir_utils import ir_makers as im
-        >>> map_make_tuple_tree(im.make_tuple("a", im.make_tuple("b", "c")), str)
-        ('a', ('b', 'c'))
-
-        >>> map_make_tuple_tree(im.ref("a"), str)
-        'a'
-    """
-    if cpm.is_call_to(expr, "make_tuple"):
-        return tuple(map_make_tuple_tree(arg, leaf) for arg in expr.args)
-    return leaf(expr)
+#: Trees of nested `make_tuple` calls. The branches of a new tree are Python tuples.
+MAKE_TUPLE_TREE: Final = trees.TreeDefinition(
+    {
+        itir.FunCall: trees.Branch(
+            lambda call: call.args if cpm.is_call_to(call, "make_tuple") else None,
+            rebuild=lambda _, items: tuple(items),
+        )
+    }
+)
 
 
-def all_tuple_expr(predicate: Callable[[itir.Node], bool], expr: itir.Node) -> bool:
-    """
-    Check that `predicate` holds for all leaves of a (possibly nested) `make_tuple` expression.
-
-    For a `tuple_get` call with two arguments, the expression it selects from is checked.
-
-    Examples:
-        >>> from gt4py.next.iterator.ir_utils import ir_makers as im
-        >>> is_ref = lambda e: isinstance(e, itir.SymRef)
-        >>> all_tuple_expr(is_ref, im.make_tuple("a", im.tuple_get(0, "b")))
-        True
-
-        >>> all_tuple_expr(is_ref, im.make_tuple("a", im.plus("b", "c")))
-        False
-    """
-    if cpm.is_call_to(expr, "make_tuple"):
-        return all(all_tuple_expr(predicate, arg) for arg in expr.args)
-    if cpm.is_call_to(expr, "tuple_get") and len(expr.args) == 2:
-        return all_tuple_expr(predicate, expr.args[1])
-    return predicate(expr)
+def _is_tuple_expr_of(expr: itir.Node, *types: type[itir.Node]) -> bool:
+    """Check the leaves of a `make_tuple` tree. For a `tuple_get`, check what it selects from."""
+    return all(
+        _is_tuple_expr_of(leaf.args[1], *types)
+        if cpm.is_call_to(leaf, "tuple_get") and len(leaf.args) == 2
+        else isinstance(leaf, types)
+        for leaf in MAKE_TUPLE_TREE.leaves(expr)
+    )
 
 
 def is_literal_tuple_expr(expr: itir.Node) -> bool:
-    """Check that `expr` is a `Literal` or a tuple expression of them, see `all_tuple_expr`."""
-    return all_tuple_expr(lambda e: isinstance(e, itir.Literal), expr)
+    """Check that `expr` is a `Literal` or a (nested) tuple expression of them."""
+    return _is_tuple_expr_of(expr, itir.Literal)
 
 
 def is_ref_or_literal_tuple_expr(expr: itir.Node) -> bool:
-    """Check that `expr` is a `SymRef`, a `Literal` or a tuple expression of them, see `all_tuple_expr`."""
-    return all_tuple_expr(lambda e: isinstance(e, (itir.SymRef, itir.Literal)), expr)
+    """Check that `expr` is a `SymRef`, a `Literal` or a (nested) tuple expression of them."""
+    return _is_tuple_expr_of(expr, itir.SymRef, itir.Literal)

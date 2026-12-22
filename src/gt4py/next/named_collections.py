@@ -18,9 +18,9 @@ from typing import Any, Final, TypeAlias, TypeGuard, TypeVar
 
 import typing_extensions
 
-from gt4py.eve import xtyping
+from gt4py.eve import trees, xtyping
 from gt4py.eve.xtyping import NestedTuple
-from gt4py.next import common, utils
+from gt4py.next import common
 from gt4py.next.type_system import type_info, type_specifications as ts
 
 
@@ -374,23 +374,13 @@ def make_constructor_expr(
     return value_expr
 
 
-# typing of this function is sketchy
-def tree_map_named_collection(
-    fun: Callable[utils._P, utils._R],
-) -> Callable[..., utils._R | NamedCollection]:  # nested NamedCollection[_R]
-    # TODO(havogt): if we figure out the concept of the collection category that tree_map accepts, we could simplify this implementation,
-    # currently `tree_map` requires `Iterable` collections, therefore we have to manually extract/construct here.
-    def impl(
-        *args: Any | NamedCollection,
-    ) -> utils._R | NamedCollection:  # type annotation for human...
-        # TODO assert all inputs have the same (nested) collection structure
-        if is_named_collection_type(type(args[0])):
-            extract = make_named_collection_extractor(type(args[0]))  # type: ignore[arg-type]
-            construct = make_named_collection_constructor(type(args[0]), nested=True)  # type: ignore[arg-type]
-        else:
-            extract = construct = lambda x: x
-        plain_tuples = (extract(arg) for arg in args)
-        result = utils.tree_map(fun=fun)(*plain_tuples)
-        return construct(result)  # type: ignore[arg-type]
+def _dataclass_branch(cls: type) -> trees.Branch | None:
+    if not issubclass(cls, CustomDataclassNamedCollectionABC):
+        return trees.LEAF
+    return trees.fields_branch(cls, (field.name for field in dataclasses.fields(cls)))
 
-    return impl
+
+#: Trees of tuples, also named ones, and the dataclasses which are custom named collections.
+NAMED_COLLECTION_TREE: Final = trees.TreeDefinition(
+    {tuple: trees.tuple_branch}, default=_dataclass_branch
+)

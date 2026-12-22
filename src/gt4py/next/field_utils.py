@@ -11,10 +11,11 @@ from typing import cast
 import numpy as np
 
 from gt4py._core import definitions as core_defs
+from gt4py.eve import trees, xtyping
 from gt4py.eve.xtyping import NestedTuple
-from gt4py.next import common, named_collections, utils
+from gt4py.next import common, named_collections
 from gt4py.next.embedded import array_ops
-from gt4py.next.type_system import type_specifications as ts, type_translation
+from gt4py.next.type_system import type_info, type_specifications as ts, type_translation
 
 
 try:
@@ -23,9 +24,11 @@ except ImportError:
     cp = None
 
 
-@utils.tree_map
-def asnumpy(field: common.Field | np.ndarray) -> np.ndarray:
-    return field.asnumpy() if isinstance(field, common.Field) else field
+def asnumpy(
+    field: xtyping.MaybeNestedInTuple[common.Field | np.ndarray],
+) -> xtyping.MaybeNestedInTuple[np.ndarray]:
+    """Convert a field, or all the fields in a (nested) tuple, to NumPy arrays."""
+    return trees.TUPLE_TREE.map(lambda f: f.asnumpy() if isinstance(f, common.Field) else f)(field)
 
 
 def field_from_typespec(
@@ -68,11 +71,7 @@ def field_from_typespec(
             return named_collections.make_named_collection_constructor_from_type_spec(type_)(elems)
         return tuple(elems)
 
-    @utils.tree_map(
-        collection_type=ts.COLLECTION_TYPE_SPECS,
-        result_collection_constructor=_constructor,
-    )
-    def impl(type_: ts.ScalarType) -> common.MutableField:
+    def _allocate(type_: ts.ScalarType) -> common.MutableField:
         res = common._field(
             ops.empty(domain.shape, dtype=type_translation.as_dtype(type_).scalar_type, like=like),
             domain=domain,
@@ -80,14 +79,14 @@ def field_from_typespec(
         assert isinstance(res, common.MutableField)
         return res
 
-    return impl(type_)
+    return type_info.TYPE_TREE.map(_allocate, rebuild=_constructor)(type_)
 
 
 def first_buffer(
     *args: core_defs.Scalar | common.Field | tuple[core_defs.Scalar | common.Field | tuple, ...],
 ) -> core_defs.NDArrayObject | None:
     """The buffer of the first buffer-backed field in the (nested tuples of) `args`, or `None`."""
-    for arg in utils.flatten_nested_tuple(args):
+    for arg in trees.TUPLE_TREE.leaves(args):
         # only buffer-backed fields provide `__gt_buffer_info__`; checked on the type, as it is a
         # cached property on the instance
         if hasattr(type(arg), "__gt_buffer_info__"):

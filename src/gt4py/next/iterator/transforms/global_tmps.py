@@ -11,6 +11,7 @@ from __future__ import annotations
 import functools
 from typing import Callable, Literal, Optional, cast
 
+from gt4py.eve import trees
 from gt4py.eve.xtyping import NestedTuple
 from gt4py.next import common, utils as next_utils
 from gt4py.next.iterator import ir as itir
@@ -39,7 +40,7 @@ def select_elems_by_domain(
     """
     new_targets = []
     new_els = []
-    for el_domain, path in next_utils.tree_leaves(domains, with_path_arg=True):
+    for el_domain, path in trees.TUPLE_TREE.leaves(domains, with_path=True):
         assert isinstance(el_domain, SymbolicDomain)
         if el_domain == select_domain:
             new_targets.append(im.tuple_get_path(path, target))
@@ -73,7 +74,7 @@ def _populate_and_homogenize_domains(stmts: list[itir.Stmt]) -> list[itir.Stmt]:
             # ordered set for reproducibility
             domains: dict[
                 SymbolicDomain | Literal[infer_domain.DomainAccessDescriptor.NEVER], None
-            ] = dict.fromkeys(next_utils.flatten_nested_tuple(stmt.expr.annex.domain))
+            ] = dict.fromkeys(trees.TUPLE_TREE.leaves(stmt.expr.annex.domain))
             # don't count NEVER as a different domain
             domains.pop(infer_domain.DomainAccessDescriptor.NEVER, None)
             distinct_domains: list[domain_utils.SymbolicDomain] = list(
@@ -169,15 +170,15 @@ def _transform_by_pattern(
         #  - one `SetAt` statement that materializes the expression into the temporary
         for tmp_sym, tmp_expr in extracted_fields.items():
             assert isinstance(tmp_expr.type, ts.TypeSpec)
-            tmp_names: str | tuple[str | tuple, ...] = type_info.tree_map_type(
+            tmp_names: str | tuple[str | tuple, ...] = type_info.TYPE_TREE.map(
                 lambda x: next(uids["__tmp"]),
-                result_collection_constructor=as_tuple,
+                rebuild=as_tuple,
             )(tmp_expr.type)
             tmp_dtypes: (
                 ts.ScalarType | ts.ListType | tuple[ts.ScalarType | ts.ListType | tuple, ...]
-            ) = type_info.tree_map_type(
+            ) = type_info.TYPE_TREE.map(
                 type_info.extract_dtype,
-                result_collection_constructor=as_tuple,
+                rebuild=as_tuple,
             )(tmp_expr.type)
 
             tmp_domains: SymbolicDomain | tuple[SymbolicDomain | tuple, ...] = tmp_expr.annex.domain
@@ -186,7 +187,7 @@ def _transform_by_pattern(
                 # In this case all tuple elements have the same size (or will be `NEVER`).
                 # Create the tuple structure with that domain.
                 domain = list(
-                    set(next_utils.flatten_nested_tuple((tmp_domains,)))
+                    set(trees.TUPLE_TREE.leaves(tmp_domains))
                     - {infer_domain.DomainAccessDescriptor.NEVER}
                 )
                 assert len(domain) == 1
@@ -206,28 +207,28 @@ def _transform_by_pattern(
 
             # The following propagates the domains to the tuple structure of `tmp_expr.type`.
             # `tmp_domains` might not have this structure because domain inference was not able to infer the tuple structure.
-            tmp_domains = type_info.tree_map_type(
+            tmp_domains = type_info.TYPE_TREE.map(
                 get_domain,
-                result_collection_constructor=as_tuple,
-                with_path_arg=True,
+                rebuild=as_tuple,
+                with_path=True,
             )(tmp_expr.type)
 
             declarations.extend(
                 itir.Temporary(id=tmp_name, domain=domain.as_expr(), dtype=dtype)
                 for tmp_name, domain, dtype in zip(
-                    next_utils.flatten_nested_tuple((tmp_names,)),
-                    next_utils.flatten_nested_tuple((tmp_domains,)),
-                    next_utils.flatten_nested_tuple((tmp_dtypes,)),
+                    trees.TUPLE_TREE.leaves(tmp_names),
+                    trees.TUPLE_TREE.leaves(tmp_domains),
+                    trees.TUPLE_TREE.leaves(tmp_dtypes),
                     strict=True,
                 )
             )
 
             # if the expr is a field this just gives a simple `itir.SymRef`, otherwise we generate a
             #  `make_tuple` expression.
-            target_expr: itir.Expr = next_utils.tree_map(
+            target_expr: itir.Expr = trees.TUPLE_TREE.map(
                 lambda name, domain: im.ref(name, annex={"domain": domain}),
-                result_collection_constructor=lambda _, elts: im.make_tuple(*elts),
-            )(tmp_names, tmp_domains)  # type: ignore[assignment]  # typing of tree_map does not reflect action of `result_collection_constructor` yet
+                rebuild=lambda _, elts: im.make_tuple(*elts),
+            )(tmp_names, tmp_domains)
 
             # note: the let would be removed automatically by the `cse.extract_subexpression`, but
             # we remove it here for readability & debuggability.

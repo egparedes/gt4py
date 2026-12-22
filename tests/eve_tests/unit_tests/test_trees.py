@@ -8,315 +8,355 @@
 
 from __future__ import annotations
 
+import collections
 import itertools
 import sys
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional
 
 import pytest
 
 from gt4py import eve
+from gt4py.eve.trees import CONTAINER_TREE, LEAF, TUPLE_TREE, Branch, TreeDefinition
 
 
-class SampleTree(eve.concepts.Node):
-    children: List[Union[SampleTree, int]]
-
-
-def _make_tree(values_list):
-    children = [_make_tree(item) if isinstance(item, list) else item for item in values_list]
-    SampleTree.update_forward_refs()
-    return SampleTree(children=children)
-
-
-def _collect_shallow_tree_nodes(nodes_list):
-    # Collect lower levels of the tree
-    collected = []
-    for item in nodes_list:
-        if isinstance(item, eve.Node) and any(isinstance(c, eve.Node) for c in item.children):
-            continue
-        if isinstance(item, list) and any(isinstance(c, eve.Node) for c in item):
-            continue
-        collected.append(item)
-    return collected
-
-
-@pytest.fixture
-def dfs_ordered_tree():
-    dfs_ordered_values = [
-        [[1, 2, 3], [4, 5, 6]],
-        [7, [8, 9], 10],
-        [11, 12, [13, [14, [15, [16, 17]]], 18]],
-    ]
-    yield _make_tree(dfs_ordered_values)
-
-
-@pytest.fixture
-def bfs_ordered_tree():
-    bfs_ordered_values = [[[1], [2], [3], [4, 5]], [[6, 7], [8]], [[9], [10, 11], [12]]]
-    yield _make_tree(bfs_ordered_values)
-
-
-def test_iter_tree_pre(dfs_ordered_tree):
-    values = [
-        value for value in eve.trees.pre_walk_values(dfs_ordered_tree) if isinstance(value, int)
-    ]
-    assert values == list(sorted(values))
-
-    # Test if collected values and nodes are sorted in the right order
-    simple_levels = _collect_shallow_tree_nodes(values)
-    for i, item in enumerate(simple_levels):
-        if isinstance(item, eve.Node):
-            assert item.children == simple_levels[i + 1]
-        elif isinstance(item, list):
-            assert item == simple_levels[i + 1 : i + 1 + len(item)]
-
-
-def test_iter_tree_post(dfs_ordered_tree):
-    values = [
-        value for value in eve.trees.post_walk_values(dfs_ordered_tree) if isinstance(value, int)
-    ]
-    assert values == list(range(1, 19))
-
-
-def test_iter_tree_levels(bfs_ordered_tree):
-    values = [
-        value for value in eve.trees.bfs_walk_values(bfs_ordered_tree) if isinstance(value, int)
-    ]
-    assert values == list(range(1, 13))
-
-
-def test_walk_items_order():
-    tree = _make_tree([[1], 2])
-    subtree = tree.children[0]
-    pre_order = [
-        (None, tree),
-        ("children", tree.children),
-        (0, subtree),
-        ("children", subtree.children),
-        (0, 1),
-        (1, 2),
-    ]
-    post_order = [
-        (0, 1),
-        ("children", subtree.children),
-        (0, subtree),
-        (1, 2),
-        ("children", tree.children),
-        (None, tree),
-    ]
-
-    assert list(eve.trees.pre_walk_items(tree)) == pre_order
-    assert list(eve.trees.pre_walk_values(tree)) == [value for _, value in pre_order]
-    assert list(eve.trees.post_walk_items(tree)) == post_order
-
-
-class Mixed(eve.concepts.Node):
+class Mixed(eve.Node):
     items: List[Any]
     mapping: Dict[str, Any]
     tail: Optional[Any] = None
 
 
-@pytest.fixture
-def mixed_tree():
-    """A tree with lists, dicts, nested nodes, a `str` leaf and a `None` leaf.
-
-    The root has `items=[1, inner]`, `mapping={"k": [3]}` and `tail="s"`,
-    and `inner` has `items=[2]`, `mapping={}` and `tail=None`.
-    """
-    inner = Mixed(items=[2], mapping={})
-    return Mixed(items=[1, inner], mapping={"k": [3]}, tail="s")
-
-
-def _expected_items(tree, order):
-    inner = tree.items[1]
-    by_name = {
-        "root": (None, tree),
-        "items": ("items", tree.items),
-        "one": (0, 1),
-        "inner": (1, inner),
-        "inner_items": ("items", inner.items),
-        "two": (0, 2),
-        "inner_mapping": ("mapping", inner.mapping),
-        "inner_tail": ("tail", None),
-        "mapping": ("mapping", tree.mapping),
-        "k": ("k", tree.mapping["k"]),
-        "three": (0, 3),
-        "tail": ("tail", "s"),
-    }
-    names = {
-        "pre": "root items one inner inner_items two inner_mapping inner_tail mapping k three tail",
-        "post": "one two inner_items inner_mapping inner_tail inner items three k mapping tail root",
-        "bfs": "root items mapping tail one inner k inner_items inner_mapping inner_tail three two",
-    }[order]
-    return [by_name[name] for name in names.split()]
-
-
-@pytest.mark.parametrize(
-    "walk, order",
-    [
-        (eve.trees.pre_walk_items, eve.trees.TraversalOrder.PRE_ORDER),
-        (eve.trees.post_walk_items, eve.trees.TraversalOrder.POST_ORDER),
-        (eve.trees.bfs_walk_items, eve.trees.TraversalOrder.BFS_ORDER),
-    ],
-)
-def test_walk_items_on_lists_and_dicts(mixed_tree, walk, order):
-    expected = _expected_items(mixed_tree, order.value)
-
-    assert list(walk(mixed_tree)) == expected
-    assert list(eve.trees.walk_items(mixed_tree, order)) == expected
-
-
-@pytest.mark.parametrize(
-    "walk, order",
-    [
-        (eve.trees.pre_walk_values, eve.trees.TraversalOrder.PRE_ORDER),
-        (eve.trees.post_walk_values, eve.trees.TraversalOrder.POST_ORDER),
-        (eve.trees.bfs_walk_values, eve.trees.TraversalOrder.BFS_ORDER),
-    ],
-)
-def test_walk_values_on_lists_and_dicts(mixed_tree, walk, order):
-    expected = [value for _, value in _expected_items(mixed_tree, order.value)]
-
-    assert list(walk(mixed_tree)) == expected
-    assert list(eve.trees.walk_values(mixed_tree, order)) == expected
-
-
-@pytest.mark.parametrize(
-    "walk, expected",
-    [
-        (eve.trees.pre_walk_items, [("r", [1, [2]]), (0, 1), (1, [2]), (0, 2)]),
-        (eve.trees.post_walk_items, [(0, 1), (0, 2), (1, [2]), ("r", [1, [2]])]),
-        (eve.trees.bfs_walk_items, [("r", [1, [2]]), (0, 1), (1, [2]), (0, 2)]),
-    ],
-)
-def test_walk_items_starts_with_given_key(walk, expected):
-    assert list(walk([1, [2]], __key__="r")) == expected
-
-
-_CHILDREN_OF_OBJECTS = {
-    "list": ([1, [2]], [(0, 1), (1, [2])]),
-    "tuple": ((1, [2]), [(0, 1), (1, [2])]),
-    "frozenset": (frozenset({1}), [(0, 1)]),
-    "dict": ({"a": 1, "b": [2]}, [("a", 1), ("b", [2])]),
-    "node": (Mixed(items=[1], mapping={}), [("items", [1]), ("mapping", {}), ("tail", None)]),
-    "str": ("abc", []),
-    "bytes": (b"abc", []),
-    "int": (3, []),
-    "none": (None, []),
-    "class": (object, []),
-}
-
-
-@pytest.mark.parametrize("obj, children", _CHILDREN_OF_OBJECTS.values(), ids=_CHILDREN_OF_OBJECTS)
-def test_children_of_objects(obj, children):
-    assert list(eve.trees.iter_children_items(obj)) == children
-    assert list(eve.trees.iter_children_values(obj)) == [value for _, value in children]
-
-
-def test_children_of_sets():
-    assert sorted(eve.trees.iter_children_values({3, 1, 2})) == [1, 2, 3]
-    assert sorted(value for _, value in eve.trees.iter_children_items({3, 1, 2})) == [1, 2, 3]
-    assert [key for key, _ in eve.trees.iter_children_items({3, 1, 2})] == [0, 1, 2]
-
-
-@pytest.mark.parametrize("leaf", ["abc", b"abc", 3, None], ids=type)
-@pytest.mark.parametrize("walk", [eve.trees.pre_walk_values, eve.trees.post_walk_values])
-def test_leaf_root_is_its_only_item(walk, leaf):
-    assert list(walk(leaf)) == [leaf]
-
-
-class Chain(eve.concepts.Node):
+class Chain(eve.Node):
     value: int
     next: Optional[Chain] = None
 
 
-@pytest.fixture
-def deep_chain():
-    depth = 5 * sys.getrecursionlimit()
-    chain = Chain(value=depth - 1)
-    for i in reversed(range(depth - 1)):
-        chain = Chain(value=i, next=chain)
-    Chain.update_forward_refs()
-    yield depth, chain
+Chain.update_forward_refs()
+
+DEPTH = 5 * sys.getrecursionlimit()
 
 
-@pytest.mark.parametrize(
-    "walk, reverse",
-    [
-        (eve.trees.pre_walk_values, False),
-        (lambda tree: (value for _, value in eve.trees.pre_walk_items(tree)), False),
-        (eve.trees.post_walk_values, True),
-        (lambda tree: (value for _, value in eve.trees.post_walk_items(tree)), True),
-        (eve.trees.bfs_walk_values, False),
-        (lambda tree: (value for _, value in eve.trees.bfs_walk_items(tree)), False),
-    ],
-)
-def test_walk_deep_tree(deep_chain, walk, reverse):
-    depth, chain = deep_chain
-    values = [value.value for value in walk(chain) if isinstance(value, Chain)]
-
-    assert values == (list(reversed(range(depth))) if reverse else list(range(depth)))
+class Box:
+    def __init__(self, items):
+        self.items = items
 
 
-@pytest.mark.parametrize(
-    "walk",
-    [
-        eve.trees.pre_walk_values,
-        eve.trees.post_walk_values,
-        eve.trees.bfs_walk_values,
-        lambda tree: (value for _, value in eve.trees.pre_walk_items(tree)),
-        lambda tree: (value for _, value in eve.trees.post_walk_items(tree)),
-        lambda tree: (value for _, value in eve.trees.bfs_walk_items(tree)),
-    ],
-)
-def test_walk_wide_tree(walk):
-    width = 5 * sys.getrecursionlimit()
-    tree = Mixed(items=list(range(width)), mapping={})
-
-    assert sum(isinstance(value, int) for value in walk(tree)) == width
+BOX = Branch(lambda box: box.items, rebuild=lambda _, items: Box(items))
 
 
-class LazyTree:
-    def __init__(self, children):
-        self.children = children
+class TestDefinition:
+    CHILDREN = {
+        "list": ([1, [2]], [(0, 1), (1, [2])]),
+        "tuple": ((1, [2]), [(0, 1), (1, [2])]),
+        "frozenset": (frozenset({1}), [(0, 1)]),
+        "dict": ({"a": 1, "b": [2]}, [("a", 1), ("b", [2])]),
+        "node": (Mixed(items=[1], mapping={}), [("items", [1]), ("mapping", {}), ("tail", None)]),
+        "empty": ([], []),
+    }
+
+    @pytest.mark.parametrize("obj, items", CHILDREN.values(), ids=CHILDREN)
+    def test_children(self, obj, items):
+        assert eve.NODE_TREE.child_items(obj) == items
+        assert list(eve.NODE_TREE.children(obj)) == [child for _, child in items]
+
+    @pytest.mark.parametrize("leaf", ["abc", b"abc", 3, None, object], ids=str)
+    def test_children_of_leaves(self, leaf):
+        assert eve.NODE_TREE.children(leaf) is None
+        assert eve.NODE_TREE.child_items(leaf) is None
+
+    def test_nodes_are_leaves_of_container_trees(self):
+        assert CONTAINER_TREE.children(Mixed(items=[], mapping={})) is None
+
+    def test_extended_does_not_change_the_original(self):
+        box = Box([1])
+        assert TUPLE_TREE.children(box) is None
+        assert TUPLE_TREE.extended({Box: BOX}).children(box) == [1]
+        assert TUPLE_TREE.children(box) is None
+
+    def test_rule_can_be_replaced_by_leaf(self):
+        assert CONTAINER_TREE.extended({list: LEAF}).leaves(([1, 2], 3)) == [[1, 2], 3]
+
+    def test_rule_of_base_class_precedes_rule_of_abstract_class(self):
+        class MyTuple(tuple):
+            pass
+
+        by_class = {collections.abc.Sequence: LEAF, tuple: Branch(lambda t: t)}
+        assert TreeDefinition(by_class).children(MyTuple([1])) == (1,)
+
+    @pytest.mark.parametrize("order", [1, -1])
+    def test_most_specific_abstract_class_is_used(self, order):
+        reverse = Branch(lambda obj: tuple(obj)[::-1])
+        rules = [(collections.abc.Sequence, reverse), (collections.abc.Iterable, LEAF)]
+        assert TreeDefinition(dict(rules[::order])).children([1, 2]) == (2, 1)
+
+    def test_extended_precedes_rules_for_unrelated_abstract_classes(self):
+        definition = TreeDefinition({collections.abc.Sized: Branch(list)})
+        assert definition.extended({collections.abc.Iterable: LEAF}).children([1]) is None
+
+    def test_equivalent_abstract_classes(self):
+        class HasLenMeta(type):
+            def __subclasscheck__(cls, subclass):
+                return issubclass(subclass, collections.abc.Sized) or subclass in (First, Second)
+
+        class First(metaclass=HasLenMeta): ...
+
+        class Second(metaclass=HasLenMeta): ...
+
+        rules = {First: Branch(tuple), Second: LEAF}
+        assert TreeDefinition(rules).children([1, 2]) == (1, 2)
+
+    def test_rule_with_wrong_result(self):
+        with pytest.raises(TypeError, match="Expected a `Branch` or `LEAF` for 'Box'"):
+            TreeDefinition({Box: lambda cls: cls.__name__}).children(Box([]))
+
+    def test_factory_is_called_once_per_class(self):
+        calls = []
+
+        class SubBox(Box):
+            pass
+
+        def rule(cls):
+            calls.append(cls)
+            return BOX
+
+        TreeDefinition({Box: rule, tuple: BOX}).leaves(Box([Box([]), SubBox([]), SubBox([1])]))
+        assert calls == [Box, SubBox]
 
 
-eve.trees.register_tree_like(
-    LazyTree,
-    iter_values_fn=lambda tree: tree.children,
-    iter_items_fn=lambda tree: enumerate(tree.children),
-)
+PRE_ORDER, POST_ORDER, BFS_ORDER = eve.TraversalOrder
 
 
-@pytest.mark.parametrize(
-    "walk, n_items",
-    [(eve.trees.pre_walk_values, 2), (eve.trees.pre_walk_items, 2), (eve.trees.post_walk_items, 1)],
-)
-def test_walk_pulls_children_lazily(walk, n_items):
-    def children():
-        yield LazyTree([])
-        raise AssertionError("second child requested")
+class TestWalk:
+    WALKS = {
+        "pre": (PRE_ORDER, eve.pre_walk_values, eve.pre_walk_items),
+        "post": (POST_ORDER, eve.post_walk_values, eve.post_walk_items),
+        "bfs": (BFS_ORDER, eve.bfs_walk_values, eve.bfs_walk_items),
+    }
 
-    tree = LazyTree(children())
+    @pytest.fixture
+    def mixed(self):
+        inner = Mixed(items=[2], mapping={})
+        return Mixed(items=[1, inner], mapping={"k": [3]}, tail="s")
 
-    assert len(list(itertools.islice(walk(tree), n_items))) == n_items
+    @pytest.fixture(params=WALKS)
+    def expected_items(self, request, mixed):
+        inner = mixed.items[1]
+        items = {
+            "root": (None, mixed),
+            "items": ("items", mixed.items),
+            "one": (0, 1),
+            "inner": (1, inner),
+            "inner_items": ("items", inner.items),
+            "two": (0, 2),
+            "inner_mapping": ("mapping", {}),
+            "inner_tail": ("tail", None),
+            "mapping": ("mapping", mixed.mapping),
+            "k": ("k", [3]),
+            "three": (0, 3),
+            "tail": ("tail", "s"),
+        }
+        names = {
+            "pre": "root items one inner inner_items two inner_mapping inner_tail mapping k three tail",
+            "post": "one two inner_items inner_mapping inner_tail inner items three k mapping tail root",
+            "bfs": "root items mapping tail one inner k inner_items inner_mapping inner_tail three two",
+        }
+        return request.param, [items[name] for name in names[request.param].split()]
+
+    def test_order(self, mixed, expected_items):
+        name, items = expected_items
+        values = [value for _, value in items]
+        order, walk_values, walk_items = self.WALKS[name]
+
+        assert list(eve.NODE_TREE.walk_values(mixed, order)) == values
+        assert list(eve.NODE_TREE.walk_items(mixed, order)) == items
+        assert list(walk_values(mixed)) == values
+        assert list(walk_items(mixed)) == items
+        assert list(getattr(mixed, f"{name}_walk_values")()) == values
+        assert list(getattr(mixed, f"{name}_walk_items")()) == items
+
+    def test_default_order(self, mixed):
+        items = list(eve.pre_walk_items(mixed))
+        values = [value for _, value in items]
+
+        assert list(eve.walk_items(mixed)) == list(mixed.walk_items()) == items
+        assert list(eve.walk_values(mixed)) == list(mixed.walk_values()) == values
+
+    def test_invalid_order(self):
+        with pytest.raises(ValueError, match="traversal order"):
+            list(TUPLE_TREE.walk_values((1,), "pre"))
+
+    @pytest.mark.parametrize("order", eve.TraversalOrder)
+    @pytest.mark.parametrize("leaf", ["abc", b"abc", 3, None], ids=type)
+    def test_leaf_is_its_only_object(self, leaf, order):
+        assert list(eve.walk_values(leaf, order)) == [leaf]
+        assert list(eve.walk_items(leaf, order)) == [(None, leaf)]
+
+    @pytest.mark.parametrize("order", eve.TraversalOrder)
+    def test_deep_tree(self, order):
+        chain = None
+        for i in reversed(range(DEPTH)):
+            chain = Chain(value=i, next=chain)
+        expected = list(range(DEPTH))[:: -1 if order is POST_ORDER else 1]
+        chains = [obj for _, obj in chain.walk_items(order) if isinstance(obj, Chain)]
+
+        assert [obj.value for obj in chains] == expected
+        assert chain.walk_values(order).if_isinstance(Chain).getattr("value").to_list() == expected
+
+    @pytest.mark.parametrize("order", eve.TraversalOrder)
+    def test_wide_tree(self, order):
+        assert eve.walk_values(range(DEPTH), order).if_isinstance(int).to_list() == [*range(DEPTH)]
+
+    @pytest.mark.parametrize("order", [PRE_ORDER, BFS_ORDER])
+    def test_branches_are_only_opened_when_needed(self, order):
+        opened = []
+        tree = TreeDefinition({Box: Branch(lambda box: opened.append(box) or box.items)})
+        boxes = Box([Box([]), Box([])])
+
+        assert len(list(itertools.islice(tree.walk_values(boxes, order), 2))) == 2
+        assert opened == [boxes]
+
+    def test_node_with_fields_called_like_methods(self):
+        class Keys(eve.Node):
+            keys: int
+            values: int
+
+        assert list(Keys(keys=1, values=2).walk_items())[1:] == [("keys", 1), ("values", 2)]
 
 
-@pytest.mark.parametrize(
-    "walk",
-    [
-        eve.trees.pre_walk_values,
-        eve.trees.post_walk_values,
-        eve.trees.bfs_walk_values,
-        lambda node: (value for _, value in eve.trees.pre_walk_items(node)),
-        lambda node: (value for _, value in eve.trees.post_walk_items(node)),
-        lambda node: (value for _, value in eve.trees.bfs_walk_items(node)),
-    ],
-)
-def test_walk_treats_none_children_method_as_leaf(walk):
-    class NoChildren:
-        iter_children_values = None
-        iter_children_items = None
+class TestMap:
+    def test_containers_are_rebuilt_with_their_class(self):
+        Pair = collections.namedtuple("Pair", "a b")
+        tree = [Pair(1, {"k": 2}), collections.OrderedDict(x=(3,)), {4}]
+        result = CONTAINER_TREE.map(lambda x: x + 1)(tree)
 
-    leaf = NoChildren()
-    assert list(walk(leaf)) == [leaf]
-    assert sorted(walk([leaf]), key=lambda value: value is leaf) == [[leaf], leaf]
+        assert result == [Pair(2, {"k": 3}), collections.OrderedDict(x=(4,)), {5}]
+        assert [type(x) for x in result] == [Pair, collections.OrderedDict, set]
+
+    def test_tuples(self):
+        increment = TUPLE_TREE.map(lambda x: x + 1)
+
+        assert increment(1) == 2
+        assert increment(()) == ()
+        assert increment(((), (1, 2), 3)) == ((), (2, 3), 4)
+
+    def test_tuple_tree_forgets_subclasses(self):
+        Pair = collections.namedtuple("Pair", "a b")
+        result = TUPLE_TREE.map(lambda x: x + 1)((Pair(1, 2), 3))
+
+        assert result == ((2, 3), 4)
+        assert type(result[0]) is tuple
+
+    def test_with_path(self):
+        testee = TUPLE_TREE.map(lambda x, path: (path, x), with_path=True)
+        assert testee(7) == ((), 7)
+        assert testee(((1, 2), 3)) == ((((0, 0), 1), ((0, 1), 2)), ((1,), 3))
+
+        testee = TUPLE_TREE.map(lambda x, y, path: (x + y, path), with_path=True)
+        assert testee((1, (2,)), (10, (20,))) == ((11, (0,)), ((22, (1, 0)),))
+
+    def test_rebuild_gets_the_first_tree_and_the_new_children(self):
+        calls = []
+
+        def rebuild(first, children):
+            calls.append((first, children))
+            return children
+
+        testee = TUPLE_TREE.map(lambda x, y: x + y, rebuild=rebuild)
+
+        assert testee((1, (2,)), (10, (20,))) == [11, [22]]
+        assert calls == [((2,), [22]), ((1, (2,)), [11, [22]])]
+
+    def test_first_tree_defines_the_structure(self):
+        # Where the first tree has a leaf, the others are passed on unchecked.
+        assert TUPLE_TREE.map(lambda x, y: (x, y))((1, 2), (3, (4, 5))) == ((1, 3), (2, (4, 5)))
+
+    @pytest.mark.parametrize("with_path", [False, True])
+    @pytest.mark.parametrize(
+        "first, second, error",
+        [
+            ((1, 2), (10,), ValueError),
+            (((1, 2), 3), ((1,), 3), ValueError),
+            ((1, 2), 10, TypeError),
+            (((1, 2), 3), (1, (2, 3)), TypeError),
+            ((1, 2), [10, 20], TypeError),
+        ],
+        ids=["length", "nested-length", "leaf", "nested-leaf", "list"],
+    )
+    def test_different_structures(self, first, second, error, with_path):
+        with pytest.raises(error, match="Expected (a tree|trees)"):
+            TUPLE_TREE.map(lambda *args: args, with_path=with_path)(first, second)
+
+    def test_rebuild_by_key(self):
+        result = eve.NODE_TREE.map(lambda x: x, rebuild=lambda _, children: children)(
+            Mixed(items=[1], mapping={"k": 2})
+        )
+        assert result == {"items": [1], "mapping": {"k": 2}, "tail": None}
+
+    def test_unpack_results(self):
+        # A function with several results can create several trees.
+        make = TUPLE_TREE.map(
+            lambda x: (x, -x), rebuild=lambda _, pairs: tuple(tuple(p) for p in zip(*pairs))
+        )
+        assert make(((1, 2), 3)) == (((1, 2), 3), ((-1, -2), -3))
+
+    def test_children_are_matched_by_key(self):
+        pair = CONTAINER_TREE.map(lambda x, y: (x, y))
+        assert pair({"a": 1, "b": 2}, {"b": 20, "a": 10}) == {"a": (1, 10), "b": (2, 20)}
+
+    @pytest.mark.parametrize(
+        "first, second, error",
+        [
+            ({"a": 1}, {"b": 1}, ValueError),
+            ({"a": 1}, {"a": 1, "b": 2}, ValueError),
+            ({"a": 1}, [1], TypeError),
+            ([1], {"a": 1}, TypeError),
+            ({1}, {1}, TypeError),  # no order
+            ([1], {1}, TypeError),
+            ({1}, [1], TypeError),
+        ],
+    )
+    def test_children_which_cannot_be_matched(self, first, second, error):
+        with pytest.raises(error):
+            CONTAINER_TREE.map(lambda x, y: x)(first, second)
+
+    def test_missing_rebuild_is_an_error(self):
+        with pytest.raises(TypeError, match="'tuple'.* no `rebuild`"):
+            TreeDefinition({tuple: Branch(lambda t: t)}).map(lambda x: x)((1, 2))
+
+
+class TestLeaves:
+    @pytest.mark.parametrize(
+        "definition, tree, expected",
+        [
+            (TUPLE_TREE, 1, [1]),
+            (TUPLE_TREE, (), []),
+            (TUPLE_TREE, ((), ((),)), []),
+            (TUPLE_TREE, (1, (2, 3), ((4,), ())), [1, 2, 3, 4]),
+            (TUPLE_TREE, ([1, 2], (3,)), [[1, 2], 3]),
+            (CONTAINER_TREE, [1, (2, [3], {"k": 4}), "ab"], [1, 2, 3, 4, "ab"]),
+        ],
+    )
+    def test_leaves(self, definition, tree, expected):
+        assert definition.leaves(tree) == expected
+
+    def test_same_paths_as_in_map(self):
+        tree = (1, ((2, 3), (), 4), (5,))
+        visited = []
+        TUPLE_TREE.map(lambda x, path: visited.append((x, path)), with_path=True)(tree)
+
+        assert TUPLE_TREE.leaves(tree, with_path=True) == visited
+
+    def test_deep_tree(self):
+        tree: Any = "leaf"
+        for _ in range(DEPTH):
+            tree = (tree,)
+
+        assert TUPLE_TREE.leaves(tree) == ["leaf"]
+        assert TUPLE_TREE.leaves(tree, with_path=True) == [("leaf", (0,) * DEPTH)]
+
+    def test_paths_lead_to_the_leaves(self):
+        tree = ((1, ()), 2, ((3, 4),))
+        for leaf, path in TUPLE_TREE.leaves(tree, with_path=True):
+            obj = tree
+            for i in path:
+                obj = obj[i]
+            assert obj is leaf

@@ -14,7 +14,8 @@ from typing import TYPE_CHECKING, Optional, Protocol
 import dace
 from dace import nodes as dace_nodes, subsets as dace_subsets
 
-from gt4py.next import common as gtx_common, utils as gtx_utils
+from gt4py.eve import trees
+from gt4py.next import common as gtx_common
 from gt4py.next.iterator import ir as gtir
 from gt4py.next.iterator.ir_utils import (
     common_pattern_matcher as cpm,
@@ -296,7 +297,7 @@ def translate_if(
     true_br_result = sdfg_builder.visit(true_expr, ctx=tbranch_ctx)
     false_br_result = sdfg_builder.visit(false_expr, ctx=fbranch_ctx)
 
-    node_output = gtx_utils.tree_map(
+    node_output = trees.TUPLE_TREE.map(
         lambda domain, true_br, false_br: _construct_if_branch_output(
             ctx, sdfg_builder, domain, true_br, false_br
         )
@@ -305,10 +306,10 @@ def translate_if(
         true_br_result,
         false_br_result,
     )
-    gtx_utils.tree_map(lambda src, dst: _write_if_branch_output(tbranch_ctx, src, dst))(
+    trees.TUPLE_TREE.map(lambda src, dst: _write_if_branch_output(tbranch_ctx, src, dst))(
         true_br_result, node_output
     )
-    gtx_utils.tree_map(lambda src, dst: _write_if_branch_output(fbranch_ctx, src, dst))(
+    trees.TUPLE_TREE.map(lambda src, dst: _write_if_branch_output(fbranch_ctx, src, dst))(
         false_br_result, node_output
     )
 
@@ -388,7 +389,7 @@ def _get_data_nodes(
 
     elif isinstance(data_type, ts.TupleType):
         symbol_tree = gtir_to_sdfg_utils.make_symbol_tree(data_name, data_type)
-        return gtx_utils.tree_map(
+        return trees.TUPLE_TREE.map(
             lambda sym: _get_data_nodes(sdfg, state, sdfg_builder, str(sym.id), sym.type)
         )(symbol_tree)
 
@@ -481,7 +482,7 @@ def translate_tuple_get(
         raise ValueError(f"Invalid tuple expression {node}.")
     # Now we remove the tuple fields that are not used, to avoid an SDFG validation
     # error because of isolated access nodes.
-    unused_data_nodes = gtx_utils.flatten_nested_tuple(
+    unused_data_nodes = trees.TUPLE_TREE.leaves(
         tuple(arg for i, arg in enumerate(data_nodes) if i != index)
     )
     # For temporary fields inside the tuple (non-globals and non-scalar values,

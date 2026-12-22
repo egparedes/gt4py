@@ -32,8 +32,9 @@ from dace import nodes as dace_nodes, subsets as dace_subsets
 from dace.libraries import standard as dace_stdlib
 
 from gt4py import eve
+from gt4py.eve import trees
 from gt4py.eve.xtyping import MaybeNestedInTuple, NestedTuple
-from gt4py.next import common as gtx_common, utils as gtx_utils
+from gt4py.next import common as gtx_common
 from gt4py.next.iterator import ir as gtir
 from gt4py.next.iterator.ir_utils import (
     common_pattern_matcher as cpm,
@@ -390,9 +391,7 @@ def get_tuple_type(
             return dataitem.get_field_type()
         return dataitem.gt_dtype
 
-    return gtx_utils.tree_map(  # type: ignore[return-value]  # `tree_map` result is not narrowed
-        get_leaf_type, result_collection_constructor=lambda _, types: ts.TupleType(list(types))
-    )(data)
+    return trees.TUPLE_TREE.map(get_leaf_type, rebuild=lambda _, types: ts.TupleType(types))(data)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -808,7 +807,7 @@ class LambdaToDataflow(eve.NodeVisitor):
                 psymbol = im.sym(pname, ptype)
                 psymbol_tree = gtir_to_sdfg_utils.make_symbol_tree(pname, ptype)
                 deref_on_input_memlet = pname in direct_deref_iterators
-                inner_arg = gtx_utils.tree_map(
+                inner_arg = trees.TUPLE_TREE.map(
                     lambda tsym, targ, deref_on_input_memlet=deref_on_input_memlet: (
                         self._visit_if_branch_arg(
                             sdfg,
@@ -992,7 +991,7 @@ class LambdaToDataflow(eve.NodeVisitor):
                 else im.sym("__output", node.type)
             )
 
-            outer_value = gtx_utils.tree_map(
+            outer_value = trees.TUPLE_TREE.map(
                 lambda edge, sym, nstate_=nstate: self._visit_if_branch_result(
                     nsdfg, nstate_, edge, sym
                 )
@@ -1001,7 +1000,7 @@ class LambdaToDataflow(eve.NodeVisitor):
         else:
             result = outer_value
 
-        outputs = {outval.dc_node.data for outval in gtx_utils.flatten_nested_tuple((result,))}
+        outputs = {outval.dc_node.data for outval in trees.TUPLE_TREE.leaves(result)}
 
         # map the connectivities that were used inside the nested SDFG
         used_connectivities = [
@@ -1043,7 +1042,7 @@ class LambdaToDataflow(eve.NodeVisitor):
                 conn,
             )
 
-        return gtx_utils.tree_map(write_output_of_nested_sdfg_to_temporary)(result)
+        return trees.TUPLE_TREE.map(write_output_of_nested_sdfg_to_temporary)(result)
 
     def _visit_neighbors(self, node: gtir.FunCall) -> ValueExpr:
         assert isinstance(node.type, ts.ListType)
@@ -1888,7 +1887,7 @@ class LambdaToDataflow(eve.NodeVisitor):
         ):
             result = self._broadcast_const_list(result, node.expr.type)
 
-        return gtx_utils.tree_map(_visit_Lambda_impl)(result)
+        return trees.TUPLE_TREE.map(_visit_Lambda_impl)(result)
 
     def visit_Literal(self, node: gtir.Literal) -> SymbolExpr:
         dc_dtype = gtx_dace_args.as_dace_type(node.type)
@@ -1938,8 +1937,8 @@ def translate_lambda_to_dataflow(
 
     # remove access nodes to lambda symbols which were not used
     flat_arg_nodes = (
-        x.field if isinstance(x, IteratorExpr) else x.dc_node  # type: ignore[attr-defined]
-        for x in gtx_utils.flatten_nested_tuple(tuple(args))
+        x.field if isinstance(x, IteratorExpr) else x.dc_node
+        for x in trees.TUPLE_TREE.leaves(tuple(args))
     )
     state.remove_nodes_from([node for node in flat_arg_nodes if state.degree(node) == 0])
 

@@ -6,16 +6,17 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""The tree registry, `NodeTranslator` and `TemplatedGenerator` agree on what the children are.
+"""`NODE_TREE`, `NodeTranslator` and `TemplatedGenerator` agree on what the children are.
 
-For every kind of container, the children found by `trees.iter_children_values()` are the ones
-visited by `NodeTranslator` and rendered by `TemplatedGenerator`, and `NodeTranslator` rebuilds
-the container with the same class.
+For every kind of container, the children in `NODE_TREE` are the ones visited by `NodeTranslator`
+and rendered by `TemplatedGenerator`, and `NodeTranslator` rebuilds the container with the same
+class.
 """
 
 from __future__ import annotations
 
 import collections
+import enum
 import typing
 from collections.abc import Iterable, Iterator
 from typing import Any
@@ -23,7 +24,7 @@ from typing import Any
 import pytest
 
 from gt4py import eve
-from gt4py.eve import codegen, trees
+from gt4py.eve import codegen
 
 
 class ListSubclass(list):
@@ -109,9 +110,9 @@ class Recorder(eve.NodeTranslator):
     def __init__(self) -> None:
         self.visited: list = []
 
-    def visit(self, node: Any, **kwargs: Any) -> Any:
+    def visit_int(self, node: int, **kwargs: Any) -> int:
         self.visited.append(node)
-        return super().visit(node, **kwargs)
+        return node
 
 
 class IntRenderer(codegen.TemplatedGenerator):
@@ -121,12 +122,12 @@ class IntRenderer(codegen.TemplatedGenerator):
 
 @pytest.mark.parametrize("container, rendered_class", CONTAINERS.values(), ids=CONTAINERS)
 def test_containers_agree_on_children(container, rendered_class):
-    children = list(trees.iter_children_values(container))
+    children = list(eve.NODE_TREE.children(container))
     assert sorted(children) == [1, 2, 3]
 
     recorder = Recorder()
     translated = recorder.visit(container)
-    assert recorder.visited == [container, *children]
+    assert recorder.visited == children
     assert type(translated) is type(container)
     assert translated == container
     assert translated is not container
@@ -140,11 +141,9 @@ def test_containers_agree_on_children(container, rendered_class):
 
 @pytest.mark.parametrize("leaf", STRING_LEAVES.values(), ids=STRING_LEAVES)
 def test_strings_are_leaves_for_all_helpers(leaf):
-    assert list(trees.iter_children_values(leaf)) == []
+    assert eve.NODE_TREE.children(leaf) is None
 
-    recorder = Recorder()
-    assert recorder.visit(leaf) is leaf
-    assert recorder.visited == [leaf]
+    assert eve.NodeTranslator().visit(leaf) is leaf
 
     assert IntRenderer.apply(leaf) == str(leaf)
 
@@ -154,22 +153,18 @@ class Unknown:
         self.items = items
 
 
-def test_registered_tree_likes_are_traversed_but_copied_by_translator():
-    trees.register_tree_like(
-        Unknown,
-        iter_values_fn=lambda value: iter(value.items),
-        iter_items_fn=lambda value: enumerate(value.items),
+def test_visitor_with_extended_tree():
+    unknown_tree = eve.NODE_TREE.extended(
+        {Unknown: eve.Branch(lambda u: u.items, rebuild=lambda _, items: Unknown(items))}
     )
+
+    class ExtendedIncrement(Increment):
+        tree_definition = unknown_tree
+
     unknown = Unknown([1, 2, 3])
 
-    assert list(trees.iter_children_values(unknown)) == [1, 2, 3]
-
-    recorder = Recorder()
-    translated = recorder.visit(unknown)
-    assert recorder.visited == [unknown]
-    assert type(translated) is Unknown
-    assert translated is not unknown
-    assert translated.items == [1, 2, 3]
+    assert Increment().visit([unknown])[0].items == [1, 2, 3]  # copied
+    assert ExtendedIncrement().visit([unknown])[0].items == [2, 3, 4]
 
 
 class Holder(eve.Node):
@@ -209,7 +204,52 @@ def test_named_tuple_with_nested_nodes_and_containers():
 
 @pytest.mark.parametrize("named_tuple_class", [Named, CollectionsNamed])
 def test_removing_fields_of_named_tuples_fails(named_tuple_class):
-    with pytest.raises(TypeError, match=rf"'{named_tuple_class.__name__}'.* 3 fields"):
+    with pytest.raises(TypeError, match="3 arguments"):
         DropOdd().visit(named_tuple_class(1, 2, 3))
 
     assert DropOdd().visit(named_tuple_class(2, 4, 6)) == named_tuple_class(2, 4, 6)
+
+
+class Sealable:
+    def __init__(self, items: list, sealed: bool) -> None:
+        self.items = items
+        self.sealed = sealed
+
+
+def test_branches_without_children_are_leaves_for_all_helpers():
+    # `Branch.children` returns `None` for objects which are leaves in spite of their class.
+    definition = eve.NODE_TREE.extended(
+        {
+            Sealable: eve.Branch(
+                lambda obj: None if obj.sealed else obj.items,
+                rebuild=lambda obj, items: Sealable(items, obj.sealed),
+            )
+        }
+    )
+
+    class Translator(Increment):
+        tree_definition = definition
+
+    class Generator(IntRenderer):
+        tree_definition = definition
+
+    sealed, unsealed = Sealable([1, 2], sealed=True), Sealable([1, 2], sealed=False)
+
+    assert definition.leaves([sealed, unsealed]) == [sealed, 1, 2]
+    assert [obj.items for obj in Translator().visit([sealed, unsealed])] == [[1, 2], [2, 3]]
+    assert Generator.apply([sealed, unsealed]) == [str(sealed), ["i1", "i2"]]
+
+
+def test_immutable_containers_are_shared():
+    class TupleEnum(tuple, enum.Enum):
+        MEMBER = (1, 2)
+
+    class Translator(Increment):
+        IMMUTABLE_LEAF_TYPES = (*eve.NodeTranslator.IMMUTABLE_LEAF_TYPES, SequenceSubclass)
+
+    shared = SequenceSubclass([1])
+    for _ in range(2):
+        translated = Translator().visit([shared, TupleEnum.MEMBER, 1])
+        assert translated[0] is shared
+        assert translated[1] is TupleEnum.MEMBER
+        assert translated[2] == 2

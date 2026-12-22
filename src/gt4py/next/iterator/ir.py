@@ -8,10 +8,10 @@
 from __future__ import annotations
 
 import typing
-from typing import TYPE_CHECKING, ClassVar, List, Optional
+from typing import TYPE_CHECKING, ClassVar, Final, List, Optional
 
 import gt4py.eve as eve
-from gt4py.eve import Coerced, SymbolName, SymbolRef, concepts, utils as eve_utils
+from gt4py.eve import Coerced, SymbolName, SymbolRef, concepts, trees, utils as eve_utils
 from gt4py.eve.traits import SymbolTableTrait, ValidatedSymbolTableTrait
 from gt4py.next import common, fingerprinting
 from gt4py.next.iterator.builtins import BUILTINS
@@ -27,6 +27,21 @@ lenient_ir_fingerprinter: fingerprinting.Fingerprinter = fingerprinting.make_fin
     deconstructor=fingerprinting.make_lenient_data_deconstructor(
         {concepts.Node: fingerprinting.skipping_fields_node_deconstructor("location", "type")}
     )
+)
+
+
+#: Trees of nodes without the "location" and "type" attributes.
+_VALUE_TREE: Final = eve.NODE_TREE.extended(
+    {
+        eve.Node: lambda cls: trees.fields_branch(
+            cls,
+            [
+                name
+                for name in vars(cls.__datamodel_fields__)  # type: ignore[attr-defined] # subclass of `Node`
+                if name not in ("location", "type")
+            ],
+        )
+    }
 )
 
 
@@ -46,11 +61,7 @@ class Node(eve.Node):
         return hash(
             (
                 type(self),
-                *(
-                    tuple(v) if isinstance(v, list) else v
-                    for (k, v) in self.iter_children_items()
-                    if k not in ["location", "type"]
-                ),
+                *(tuple(v) if isinstance(v, list) else v for v in _VALUE_TREE.children(self) or ()),
             )
         )
 

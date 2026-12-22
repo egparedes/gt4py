@@ -23,7 +23,7 @@ from typing import Any, Generic, Optional, Self, Sequence, TypeAlias, Unpack, ov
 
 from gt4py import eve
 from gt4py._core import definitions as core_defs, ndarray_utils as core_ndarray_utils
-from gt4py.eve import xtyping
+from gt4py.eve import trees, xtyping
 from gt4py.next import (
     backend as next_backend,
     common,
@@ -224,7 +224,7 @@ def _field_domain_descriptor_mapping_from_func_type(func_type: ts.FunctionType) 
     static_domain_args = []
     param_types = func_type.pos_or_kw_args | func_type.kw_only_args
     for name, type_ in param_types.items():
-        for el_type_, path in type_info.primitive_constituents(type_, with_path_arg=True):
+        for el_type_, path in type_info.TYPE_TREE.leaves(type_, with_path=True):
             if isinstance(el_type_, ts.FieldType):
                 path_as_expr = "".join(f"[{idx}]" for idx in path)
                 static_domain_args.append(f"{name}{path_as_expr}")
@@ -551,10 +551,10 @@ class FieldOperator(_CompilableGTEntryPointMixin[ffront_stages.DSLFieldOperatorD
                 raise errors.MissingArgumentError(None, "out", True)
             out = kwargs.pop("out")
             if "domain" in kwargs:
-                domain = utils.tree_map(common.domain)(kwargs.pop("domain"))
+                domain = trees.TUPLE_TREE.map(common.domain)(kwargs.pop("domain"))
                 if not isinstance(domain, tuple):
-                    domain = utils.tree_map(lambda _: domain)(out)
-                out = utils.tree_map(lambda f, dom: f[dom])(out, domain)
+                    domain = trees.TUPLE_TREE.map(lambda _: domain)(out)
+                out = trees.TUPLE_TREE.map(lambda f, dom: f[dom])(out, domain)
 
             return self._compiled_programs(
                 *args,

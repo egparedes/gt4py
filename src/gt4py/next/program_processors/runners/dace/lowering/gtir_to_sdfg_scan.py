@@ -30,7 +30,8 @@ import sympy
 from dace import nodes as dace_nodes, subsets as dace_subsets
 
 from gt4py import eve
-from gt4py.next import common as gtx_common, utils as gtx_utils
+from gt4py.eve import trees
+from gt4py.next import common as gtx_common
 from gt4py.next.iterator import ir as gtir
 from gt4py.next.iterator.ir_utils import (
     common_pattern_matcher as cpm,
@@ -174,7 +175,7 @@ def _lower_lambda_to_nested_sdfg(
         ]
 
     assert init_data is not None
-    lambda_result_shape = gtx_utils.tree_map(get_scan_output_shape)(init_data)
+    lambda_result_shape = trees.TUPLE_TREE.map(get_scan_output_shape)(init_data)
 
     # Create a loop region over the vertical dimension corresponding to the scan column
     if scan_forward:
@@ -251,7 +252,7 @@ def _lower_lambda_to_nested_sdfg(
             lambda_ctx.sdfg.make_array_memlet(input_scan_carry_dataname),
         )
 
-    gtx_utils.tree_map(init_scan_carry)(scan_carry_input)
+    trees.TUPLE_TREE.map(init_scan_carry)(scan_carry_input)
 
     def connect_scan_output(
         scan_output_edge: gtir_to_sdfg_lambda.DataflowOutputEdge,
@@ -309,7 +310,7 @@ def _lower_lambda_to_nested_sdfg(
 
     # write the stencil result (value on one vertical level) into a 1D field
     # with full vertical shape representing one column
-    lambda_output = gtx_utils.tree_map(connect_scan_output)(
+    lambda_output = trees.TUPLE_TREE.map(connect_scan_output)(
         lambda_result, lambda_result_shape, scan_carry_input
     )
 
@@ -559,7 +560,7 @@ def translate_scan_fieldop(
 
     # for output connections, we create temporary arrays that contain the computation
     # results of a column slice for each point in the horizontal domain
-    output_tree = gtx_utils.tree_map(
+    output_tree = trees.TUPLE_TREE.map(
         lambda output_data, output_domain: _handle_dataflow_result_of_nested_sdfg(
             sdfg_builder=sdfg_builder,
             nsdfg_node=nsdfg_node,
