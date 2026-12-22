@@ -15,13 +15,14 @@ from typing import Callable, Iterable, TypeVar, Union, cast
 
 import gt4py.next.iterator.ir_utils.ir_makers as im
 from gt4py.eve import (
+    NodeTranslator,
     NodeVisitor,
     PreserveLocationVisitor,
     SymbolTableTrait,
     VisitorWithSymbolTableTrait,
     utils as eve_utils,
 )
-from gt4py.next import common, utils, visitors
+from gt4py.next import common, utils
 from gt4py.next.iterator import ir as itir
 from gt4py.next.iterator.ir_utils import common_pattern_matcher as cpm, tuple_tree
 from gt4py.next.iterator.transforms.inline_lambdas import inline_lambda
@@ -30,7 +31,7 @@ from gt4py.next.type_system import type_info, type_specifications as ts
 
 
 @dataclasses.dataclass
-class _NodeReplacer(PreserveLocationVisitor, visitors.ImmutableLeafSharingTranslator):
+class _NodeReplacer(PreserveLocationVisitor, NodeTranslator):
     PRESERVED_ANNEX_ATTRS = ("type", "domain")
 
     expr_map: dict[int, itir.SymRef]
@@ -404,9 +405,7 @@ ProgramOrExpr = TypeVar("ProgramOrExpr", bound=itir.Program | itir.Expr)
 
 
 @dataclasses.dataclass(frozen=True)
-class CommonSubexpressionElimination(
-    PreserveLocationVisitor, visitors.ImmutableLeafSharingTranslator
-):
+class CommonSubexpressionElimination(PreserveLocationVisitor, NodeTranslator):
     """
     Perform common subexpression elimination.
 

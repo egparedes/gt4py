@@ -52,7 +52,7 @@ named_collections_to_tuple_types = cast(
     Callable[..., ts.TupleType],
     type_info.tree_map_type(
         lambda x: x,
-        result_collection_constructor=lambda _, elems: ts.TupleType(types=list(elems)),
+        result_collection_constructor=lambda _, elems: ts.TupleType(types=tuple(elems)),
     ),
 )
 
@@ -210,7 +210,7 @@ def _scan_param_promotion(
     ...         dims=[common.Dimension("I")], dtype=ts.ScalarType(kind=ts.ScalarKind.FLOAT64)
     ...     ),
     ... )
-    FieldType(dims=[Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)], dtype=ScalarType(kind=<ScalarKind.INT64: 8>, shape=None))
+    FieldType(dims=(Dimension(value='I', kind=<DimensionKind.HORIZONTAL: 'horizontal'>),), dtype=ScalarType(kind=<ScalarKind.INT64: 8>, shape=None))
     """
 
     def _as_field(dtype: ts.TypeSpec, path: tuple[int, ...]) -> ts.FieldType:
