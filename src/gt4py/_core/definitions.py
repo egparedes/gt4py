@@ -21,6 +21,7 @@ from typing import (
     Final,
     Generic,
     Literal,
+    Protocol,
     Self,
     TypeAlias,
     TypeGuard,
@@ -32,7 +33,6 @@ from typing import (
 
 import numpy as np
 import numpy.typing as npt
-from typing_extensions import Protocol
 
 import gt4py.eve as eve
 from gt4py._core import types as core_types

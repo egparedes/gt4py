@@ -24,6 +24,7 @@ from typing import (
     Literal,
     NoReturn,
     Optional,
+    Protocol,
     Self,
     SupportsFloat,
     SupportsInt,
@@ -33,11 +34,11 @@ from typing import (
     Union,
     cast,
     overload,
+    runtime_checkable,
 )
 
 import numpy as np
 import numpy.typing as npt
-from typing_extensions import Protocol, runtime_checkable
 
 from gt4py import eve
 from gt4py._core import definitions as core_defs, types as core_types
