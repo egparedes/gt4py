@@ -8,11 +8,16 @@
 
 from __future__ import annotations
 
+from typing import Generic, Optional, TypeVar
+
 import pytest
 
 from gt4py import eve
 
 from .. import definitions
+
+
+T = TypeVar("T")
 
 
 def test_annex_preservation(compound_node: eve.Node):
@@ -242,3 +247,238 @@ def test_disabled_visitor_cache_sees_new_leaf_visitor_methods():
         visitor.visit(["a"])
 
         assert collected == ["a"]
+
+
+class Base(eve.Node):
+    value: int = 0
+
+
+class Child(Base):
+    pass
+
+
+class GrandChild(Child):
+    pass
+
+
+class GenericBox(eve.GenericNode, Generic[T]):
+    value: T
+
+
+class _Recorder(eve.NodeVisitor):
+    def __init__(self):
+        self.calls = []
+
+    def generic_visit(self, node, **kwargs):
+        self.calls.append(("generic_visit", type(node).__name__))
+
+
+def _make_recorder_class(*visit_methods):
+    def make_method(name):
+        def method(self, node, **kwargs):
+            self.calls.append((name, type(node).__name__))
+
+        return method
+
+    return type(
+        "Recorder", (_Recorder,), {f"visit_{name}": make_method(name) for name in visit_methods}
+    )
+
+
+@pytest.mark.parametrize(
+    "visit_methods, node, expected",
+    [
+        (["GrandChild", "Child", "Base"], GrandChild(), ("GrandChild", "GrandChild")),
+        (["Child", "Base"], GrandChild(), ("Child", "GrandChild")),
+        (["Base"], GrandChild(), ("Base", "GrandChild")),
+        (["Child", "Base"], Base(), ("Base", "Base")),
+        (["Child"], Base(), ("generic_visit", "Base")),
+        (["Node"], GrandChild(), ("Node", "GrandChild")),
+        (["Base", "Node"], Child(), ("Base", "Child")),
+        ([], Base(), ("generic_visit", "Base")),
+        (["GenericBox"], GenericBox[int](value=1), ("GenericBox", "GenericBox__int")),
+    ],
+)
+def test_visit_dispatches_on_the_class_hierarchy(visit_methods, node, expected):
+    recorder_class = _make_recorder_class(*visit_methods)
+
+    for _ in range(2):  # the second visit uses the dispatch cache
+        recorder = recorder_class()
+        recorder.visit(node)
+        assert recorder.calls == [expected]
+
+
+class Wrapper(eve.Node):
+    bases: list
+    by_name: dict
+    base: Base
+
+
+class _DepthVisitor(eve.NodeVisitor):
+    def __init__(self):
+        self.depths = []
+
+    def visit_Base(self, node, *, depth=0, **kwargs):
+        self.depths.append((type(node).__name__, depth))
+        self.generic_visit(node, depth=depth + 1, **kwargs)
+
+    def visit_int(self, node, *, depth=0, **kwargs):
+        self.depths.append((node, depth))
+
+
+def test_visit_forwards_keyword_arguments_to_children():
+    node = Wrapper(bases=[Base(value=1)], by_name={"k": Child(value=2)}, base=GrandChild(value=3))
+
+    visitor = _DepthVisitor()
+    visitor.visit(node, depth=10)
+
+    assert visitor.depths == [
+        ("Base", 10),
+        (1, 11),
+        ("Child", 10),
+        (2, 11),
+        ("GrandChild", 10),
+        (3, 11),
+    ]
+
+
+class _LeafLogger(eve.NodeVisitor):
+    def __init__(self):
+        self.visited = []
+
+    def visit(self, node, **kwargs):
+        self.visited.append(node)
+        return super().visit(node, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "root, expected_visited",
+    [
+        ([1, (2, [3])], [[1, (2, [3])], 1, (2, [3]), 2, [3], 3]),
+        ((1, 2), [(1, 2), 1, 2]),
+        ({"key": [1], "other": 2}, [{"key": [1], "other": 2}, [1], 1, 2]),
+        (["ab", b"cd"], [["ab", b"cd"], "ab", b"cd"]),
+        ("ab", ["ab"]),
+        (b"ab", [b"ab"]),
+    ],
+)
+def test_visit_descends_into_containers_but_not_strings(root, expected_visited):
+    class Logger(_LeafLogger):
+        def visit_int(self, node, **kwargs):
+            pass
+
+        def visit_str(self, node, **kwargs):
+            pass
+
+        def visit_bytes(self, node, **kwargs):
+            pass
+
+    logger = Logger()
+    logger.visit(root)
+
+    assert logger.visited == expected_visited
+
+
+@pytest.mark.parametrize("root", [{1, 2}, frozenset({1, 2})])
+def test_visit_descends_into_sets(root):
+    assert sorted(IntCollector.apply(root)) == [1, 2]
+
+
+def test_generic_visit_returns_nothing():
+    class Returning(eve.NodeVisitor):
+        def visit_Child(self, node, **kwargs):
+            return "child"
+
+    assert Returning().visit(Child()) == "child"
+    assert Returning().visit(Base()) is None
+    assert Returning().visit([Child()]) is None
+
+
+class DropOdd(eve.NodeTranslator):
+    def visit_int(self, node, **kwargs):
+        return eve.NOTHING if node % 2 else node
+
+    def visit_NoneType(self, node, **kwargs):
+        return eve.NOTHING
+
+
+class Containers(eve.Node):
+    items: list
+    mapping: dict
+    tail: Optional[int] = None
+
+
+def test_nothing_removes_elements_from_node_fields_and_containers():
+    node = Containers(items=[1, 2, 3, 4], mapping={"a": 1, "b": 2}, tail=3)
+
+    assert DropOdd().visit(node) == Containers(items=[2, 4], mapping={"b": 2}, tail=None)
+
+
+@pytest.mark.parametrize(
+    "root, expected",
+    [([1, 2, 3, 4], [2, 4]), ((1, 2, 3, 4), (2, 4)), ({1, 2, 3, 4}, {2, 4})],
+    ids=type,
+)
+def test_nothing_removes_elements_from_containers(root, expected):
+    assert DropOdd().visit(root) == expected
+
+
+def test_nothing_in_a_required_field_fails():
+    class Required(eve.Node):
+        value: int
+
+    with pytest.raises(TypeError, match="value"):
+        DropOdd().visit(Required(value=1))
+
+
+def test_translator_replaces_nodes_by_visitor_results():
+    class Replace(eve.NodeTranslator):
+        def visit_Child(self, node, **kwargs):
+            return GrandChild(value=node.value + 1)
+
+    result = Replace().visit(
+        Wrapper(bases=[Child(value=1)], by_name={"k": Child(value=2)}, base=Base())
+    )
+
+    assert result == Wrapper(
+        bases=[GrandChild(value=2)], by_name={"k": GrandChild(value=3)}, base=Base()
+    )
+
+
+def test_translator_forwards_keyword_arguments_to_children():
+    class AddDepth(eve.NodeTranslator):
+        def visit_Base(self, node, *, depth=0, **kwargs):
+            return self.generic_visit(node, depth=depth + 1, **kwargs)
+
+        def visit_int(self, node, *, depth=0, **kwargs):
+            return depth * 100 + node
+
+    result = AddDepth().visit(
+        Wrapper(bases=[Base(value=1)], by_name={"k": Child(value=2)}, base=Base(value=3))
+    )
+
+    assert result == Wrapper(
+        bases=[Base(value=101)], by_name={"k": Child(value=102)}, base=Base(value=103)
+    )
+
+
+class Opaque:
+    """Neither a node nor a registered tree-like type: copied with `deepcopy`."""
+
+    def __init__(self, items):
+        self.items = items
+
+
+def test_translator_deep_copies_other_objects_with_the_given_memo():
+    shared = Opaque([1])
+
+    result = eve.NodeTranslator().visit([shared, shared])
+    assert result[0] is not shared
+    assert result[0].items == [1] and result[0].items is not shared.items
+    assert result[0] is not result[1]
+
+    memo = {}
+    result = eve.NodeTranslator().visit([shared, shared], __memo__=memo)
+    assert result[0] is not shared
+    assert result[0] is result[1]
+    assert memo

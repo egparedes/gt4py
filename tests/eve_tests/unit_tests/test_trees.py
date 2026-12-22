@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import itertools
 import sys
-from typing import List, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 import pytest
 
@@ -127,6 +127,114 @@ def test_walk_items_order():
     assert list(eve.trees.pre_walk_items(tree)) == pre_order
     assert list(eve.trees.pre_walk_values(tree)) == [value for _, value in pre_order]
     assert list(eve.trees.post_walk_items(tree)) == post_order
+
+
+class Mixed(eve.concepts.Node):
+    items: List[Any]
+    mapping: Dict[str, Any]
+    tail: Optional[Any] = None
+
+
+@pytest.fixture
+def mixed_tree():
+    """A tree with lists, dicts, nested nodes, a `str` leaf and a `None` leaf.
+
+    The root has `items=[1, inner]`, `mapping={"k": [3]}` and `tail="s"`,
+    and `inner` has `items=[2]`, `mapping={}` and `tail=None`.
+    """
+    inner = Mixed(items=[2], mapping={})
+    return Mixed(items=[1, inner], mapping={"k": [3]}, tail="s")
+
+
+def _expected_items(tree, order):
+    inner = tree.items[1]
+    by_name = {
+        "root": (None, tree),
+        "items": ("items", tree.items),
+        "one": (0, 1),
+        "inner": (1, inner),
+        "inner_items": ("items", inner.items),
+        "two": (0, 2),
+        "inner_mapping": ("mapping", inner.mapping),
+        "inner_tail": ("tail", None),
+        "mapping": ("mapping", tree.mapping),
+        "k": ("k", tree.mapping["k"]),
+        "three": (0, 3),
+        "tail": ("tail", "s"),
+    }
+    names = {
+        "pre": "root items one inner inner_items two inner_mapping inner_tail mapping k three tail",
+        "post": "one two inner_items inner_mapping inner_tail inner items three k mapping tail root",
+        "bfs": "root items mapping tail one inner k inner_items inner_mapping inner_tail three two",
+    }[order]
+    return [by_name[name] for name in names.split()]
+
+
+@pytest.mark.parametrize(
+    "walk, order",
+    [
+        (eve.trees.pre_walk_items, eve.trees.TraversalOrder.PRE_ORDER),
+        (eve.trees.post_walk_items, eve.trees.TraversalOrder.POST_ORDER),
+        (eve.trees.bfs_walk_items, eve.trees.TraversalOrder.BFS_ORDER),
+    ],
+)
+def test_walk_items_on_lists_and_dicts(mixed_tree, walk, order):
+    expected = _expected_items(mixed_tree, order.value)
+
+    assert list(walk(mixed_tree)) == expected
+    assert list(eve.trees.walk_items(mixed_tree, order)) == expected
+
+
+def test_pre_walk_values_on_lists_and_dicts(mixed_tree):
+    expected = [value for _, value in _expected_items(mixed_tree, "pre")]
+
+    assert list(eve.trees.pre_walk_values(mixed_tree)) == expected
+    assert list(eve.trees.walk_values(mixed_tree)) == expected
+    assert list(mixed_tree.pre_walk_values()) == expected
+
+
+@pytest.mark.parametrize(
+    "walk, expected",
+    [
+        (eve.trees.pre_walk_items, [("r", [1, [2]]), (0, 1), (1, [2]), (0, 2)]),
+        (eve.trees.post_walk_items, [(0, 1), (0, 2), (1, [2]), ("r", [1, [2]])]),
+        (eve.trees.bfs_walk_items, [("r", [1, [2]]), (0, 1), (1, [2]), (0, 2)]),
+    ],
+)
+def test_walk_items_starts_with_given_key(walk, expected):
+    assert list(walk([1, [2]], __key__="r")) == expected
+
+
+_CHILDREN_OF_OBJECTS = {
+    "list": ([1, [2]], [(0, 1), (1, [2])]),
+    "tuple": ((1, [2]), [(0, 1), (1, [2])]),
+    "frozenset": (frozenset({1}), [(0, 1)]),
+    "dict": ({"a": 1, "b": [2]}, [("a", 1), ("b", [2])]),
+    "node": (Mixed(items=[1], mapping={}), [("items", [1]), ("mapping", {}), ("tail", None)]),
+    "str": ("abc", []),
+    "bytes": (b"abc", []),
+    "int": (3, []),
+    "none": (None, []),
+    "class": (object, []),
+}
+
+
+@pytest.mark.parametrize("obj, children", _CHILDREN_OF_OBJECTS.values(), ids=_CHILDREN_OF_OBJECTS)
+def test_children_of_objects(obj, children):
+    assert list(eve.trees.iter_children_items(obj)) == children
+    assert list(eve.trees.iter_children_values(obj)) == [value for _, value in children]
+
+
+def test_children_of_sets():
+    assert sorted(eve.trees.iter_children_values({3, 1, 2})) == [1, 2, 3]
+    assert sorted(value for _, value in eve.trees.iter_children_items({3, 1, 2})) == [1, 2, 3]
+    assert [key for key, _ in eve.trees.iter_children_items({3, 1, 2})] == [0, 1, 2]
+
+
+@pytest.mark.parametrize("leaf", ["abc", b"abc", 3, None], ids=type)
+@pytest.mark.parametrize("walk", [eve.trees.pre_walk_values, eve.trees.post_walk_values])
+def test_leaf_root_is_its_only_item(walk, leaf):
+    assert list(walk(leaf)) == [leaf]
 
 
 class Chain(eve.concepts.Node):

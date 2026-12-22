@@ -213,3 +213,22 @@ def test_templated_generator(templated_generator, fixed_compound_node):
 def test_templated_generator_exceptions(faulty_templated_generator, fixed_compound_node):
     with pytest.raises(codegen.TemplateRenderingError, match="when rendering node"):
         faulty_templated_generator.apply(fixed_compound_node)
+
+
+class _ContainerGenerator(codegen.TemplatedGenerator):
+    def visit_int(self, node, **kwargs):
+        return f"i{node}"
+
+
+@pytest.mark.parametrize(
+    "node, expected",
+    [
+        ([1, (2, [3])], ["i1", ["i2", ["i3"]]]),
+        ({"a": [1], 2: 3}, {"a": ["i1"], 2: "i3"}),
+        (b"abc", "b'abc'"),
+        (None, "None"),
+    ],
+    ids=lambda value: type(value).__name__,
+)
+def test_templated_generator_renders_containers(node, expected):
+    assert _ContainerGenerator.apply(node) == expected
