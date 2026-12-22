@@ -11,7 +11,8 @@ import re
 
 import pytest
 
-from gt4py.next import config, fingerprinting
+from gt4py.eve import fingerprinting
+from gt4py.next import config
 from gt4py.next.otf.compilation import cache
 
 from next_tests.unit_tests.otf_tests.compilation_tests.build_systems_tests.conftest import (

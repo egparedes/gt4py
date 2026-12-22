@@ -23,9 +23,10 @@ import unittest.mock as mock
 import numpy as np
 import pytest
 
+from gt4py.eve import fingerprinting
 import gt4py.next as gtx
 from gt4py._core import definitions as core_defs
-from gt4py.next import backend as next_backend, common, config, fingerprinting
+from gt4py.next import backend as next_backend, common, config
 from gt4py.next.otf import arguments, compilation_tasks, compiled_program, runners
 
 from next_tests.fixtures import compilation as fixtures_compilation

@@ -23,6 +23,7 @@ Writing a new ADR is simple:
 - [0023 - Fingerprinting](0023-Fingerprinting.md)
 - [0026 - Staggered Dimensions](0026-Staggered_Dimensions.md)
 - [0033 - Tree Definitions](0033-Tree_Definitions.md)
+- [0034 - Fingerprints as Folds over Trees](0034-Fingerprints_as_Folds.md)
 
 ### Frontend and Parsing #frontend
 

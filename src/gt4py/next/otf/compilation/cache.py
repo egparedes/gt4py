@@ -13,7 +13,8 @@ import tempfile
 from typing import Final, TypeVar
 
 from gt4py._core import filecache
-from gt4py.next import config, fingerprinting
+from gt4py.eve import fingerprinting
+from gt4py.next import config
 from gt4py.next.otf import artifacts, workflow
 
 

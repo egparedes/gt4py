@@ -30,7 +30,8 @@ import numpy as np
 import xxhash
 
 from gt4py._core import definitions as core_defs
-from gt4py.next import backend as gtx_backend, common, utils as next_utils
+from gt4py.eve import fingerprinting
+from gt4py.next import backend as gtx_backend, common
 from gt4py.next.embedded import nd_array_field
 from gt4py.next.otf import arguments, artifacts, runners, stages
 from gt4py.next.otf.compilation import cache as _cache
@@ -58,7 +59,7 @@ class _CompileTimeConnectivity(nd_array_field.NdArrayConnectivityField):
     """
 
     _ndarray: core_defs.NDArrayObject = dataclasses.field(
-        metadata=next_utils.gt4py_metadata(fingerprint=False)
+        metadata=fingerprinting.gt4py_metadata(fingerprint=False)
     )
     _digest: str = dataclasses.field(init=False)
 

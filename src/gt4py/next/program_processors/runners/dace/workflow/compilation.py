@@ -21,8 +21,8 @@ import dace
 import dace.codegen.compiler as dace_compiler
 
 from gt4py._core import definitions as core_defs, locking
-from gt4py.eve import xtyping
-from gt4py.next import common, config, fingerprinting
+from gt4py.eve import fingerprinting, xtyping
+from gt4py.next import common, config
 from gt4py.next.otf import artifacts, workflow
 from gt4py.next.otf.compilation import cache as gtx_cache
 from gt4py.next.program_processors.runners.dace.workflow import (

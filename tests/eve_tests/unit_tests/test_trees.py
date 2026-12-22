@@ -370,3 +370,89 @@ class TestLeaves:
             for i in path:
                 obj = obj[i]
             assert obj is leaf
+
+
+def _depth(obj, branch, results):
+    return 0 if branch is None else 1 + max(results, default=0)
+
+
+class TestFold:
+    def test_children_are_reduced_before_their_parents(self):
+        reduced = []
+
+        def combine(obj, branch, results):
+            reduced.append(obj)
+            return obj if branch is None else list(results)
+
+        assert CONTAINER_TREE.fold([1, [2, 3]], combine) == [1, [2, 3]]
+        assert reduced == [1, 2, 3, [2, 3], [1, [2, 3]]]
+
+    def test_empty_branches(self):
+        def combine(obj, branch, results):
+            return (type(obj), *results)
+
+        assert CONTAINER_TREE.fold([[], ()], combine) == (list, (list,), (tuple,))
+
+    def test_deep_tree(self):
+        tree: tuple = ()
+        for _ in range(100_000):
+            tree = (tree,)
+        assert TUPLE_TREE.fold(tree, _depth) == 100_001
+
+    def test_shared_objects_are_reduced_once(self):
+        shared = [1, 2]
+        reduced = []
+
+        def combine(obj, branch, results):
+            reduced.append(obj)
+            return sum(results) if branch else obj
+
+        assert CONTAINER_TREE.fold([shared, (shared,)], combine) == 6
+        assert sum(obj is shared for obj in reduced) == 1
+
+    def test_objects_after_a_closed_cycle_are_reduced_once(self):
+        cyclic: list = []
+        cyclic.append(cyclic)
+        shared = [1, 2]
+        reduced = []
+
+        def combine(obj, branch, results):
+            reduced.append(obj)
+
+        CONTAINER_TREE.fold([cyclic, [shared], (shared,)], combine, on_cycle=lambda levels: None)
+        assert sum(obj is shared for obj in reduced) == 1
+
+    def test_children_can_be_any_sequence(self):
+        definition = TUPLE_TREE.extended({Box: BOX})
+        assert definition.fold(Box(collections.deque([1, (2, 3)])), _depth) == 2
+
+    def test_cycles_are_errors_by_default(self):
+        cyclic: list = [1]
+        cyclic.append(cyclic)
+        with pytest.raises(ValueError, match="'list' contains itself"):
+            CONTAINER_TREE.fold(cyclic, _depth)
+
+    @staticmethod
+    def _render(tree):
+        return CONTAINER_TREE.fold(
+            tree,
+            lambda obj, branch, results: str(obj) if branch is None else f"[{' '.join(results)}]",
+            on_cycle=lambda levels: f"^{levels}",
+        )
+
+    def test_cycles(self):
+        cyclic: list = [1]
+        cyclic.append([cyclic, 2])
+        assert self._render(cyclic) == "[1 [^2 2]]"
+
+    def test_results_inside_of_cycles_depend_on_the_position(self):
+        # `inner` is reached at two different depths below `outer`, which it contains.
+        inner: list = []
+        outer = [inner, [inner]]
+        inner.append(outer)
+        assert self._render(outer) == "[[^2] [[^3]]]"
+
+    def test_closed_cycles_are_reduced_once(self):
+        cyclic: list = []
+        cyclic.append(cyclic)
+        assert self._render([cyclic, [cyclic]]) == "[[^1] [[^1]]]"

@@ -7,7 +7,9 @@ tags: []
 - **Status**: valid
 - **Authors**: Enrique González Paredes (@egparedes)
 - **Created**: 2026-06-09
-- **Updated**: 2026-06-15
+- **Updated**: 2026-12-22
+
+The implementation (*Layer 1* to *Layer 3*, *Customizing per type*, and the names in the code) is superseded by [0034 - Fingerprints as Folds over Trees](0034-Fingerprints_as_Folds.md).
 
 In the context of identifying GT4Py objects (frontend stages, IR nodes, OTF
 workflow steps, ...) for caching and content-based comparison, facing a

@@ -17,6 +17,7 @@ import weakref
 import numpy as np
 import pytest
 
+from gt4py.eve import fingerprinting
 from gt4py import eve, next as gtx
 from gt4py.next import utils
 from gt4py.next import errors, backend, broadcast, common
@@ -24,7 +25,7 @@ from gt4py.next.iterator.transforms.collapse_tuple import CollapseTuple
 from gt4py.next.iterator.ir_utils import ir_makers as im
 from gt4py._core import definitions as core_defs
 from gt4py.next.otf import arguments, compilation_tasks, compiled_program, runners, workflow
-from gt4py.next import config, fingerprinting
+from gt4py.next import config
 from gt4py.next.type_system import type_specifications as ts
 from gt4py.next.iterator import ir as itir
 from gt4py.next.program_processors.runners import gtfn

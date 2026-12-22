@@ -8,41 +8,29 @@
 from __future__ import annotations
 
 import typing
-from typing import TYPE_CHECKING, ClassVar, Final, List, Optional
+from typing import TYPE_CHECKING, Any, ClassVar, Final, List, Optional
 
 import gt4py.eve as eve
-from gt4py.eve import Coerced, SymbolName, SymbolRef, concepts, trees, utils as eve_utils
+from gt4py.eve import Coerced, SymbolName, SymbolRef, concepts, fingerprinting, utils as eve_utils
 from gt4py.eve.traits import SymbolTableTrait, ValidatedSymbolTableTrait
-from gt4py.next import common, fingerprinting
+from gt4py.next import common
 from gt4py.next.iterator.builtins import BUILTINS
 from gt4py.next.type_system import type_specifications as ts
 
 
 DimensionKind = common.DimensionKind
 
-# Generate an unique fingerprint for `eve.Node`s ignoring the "location" and "type" attribute.
+# Content of `eve.Node`s without the "location" and "type" attributes.
 # TODO(tehrengruber): this is a workaround for the fact that `eve.Node`s type can be
 # set after creation, in the type inference passes.
-lenient_ir_fingerprinter: fingerprinting.Fingerprinter = fingerprinting.make_fingerprinter(
-    deconstructor=fingerprinting.make_lenient_data_deconstructor(
-        {concepts.Node: fingerprinting.skipping_fields_node_deconstructor("location", "type")}
-    )
+_CONTENT_TREE: Final = fingerprinting.LENIENT_CONTENT_TREE.extended(
+    {eve.Node: lambda cls: fingerprinting.content_branch(cls, skip=("location", "type"))}
 )
 
 
-#: Trees of nodes without the "location" and "type" attributes.
-_VALUE_TREE: Final = eve.NODE_TREE.extended(
-    {
-        eve.Node: lambda cls: trees.fields_branch(
-            cls,
-            [
-                name
-                for name in vars(cls.__datamodel_fields__)  # type: ignore[attr-defined] # subclass of `Node`
-                if name not in ("location", "type")
-            ],
-        )
-    }
-)
+def lenient_ir_fingerprinter(obj: Any) -> str:
+    """Fingerprint which ignores the "location" and "type" attributes of nodes."""
+    return fingerprinting.fingerprint(obj, _CONTENT_TREE)
 
 
 @eve_utils.noninstantiable
@@ -58,10 +46,14 @@ class Node(eve.Node):
         return pformat(self)
 
     def __hash__(self) -> int:
+        # The content must not have fields which are ignored in comparisons.
         return hash(
             (
                 type(self),
-                *(tuple(v) if isinstance(v, list) else v for v in _VALUE_TREE.children(self) or ()),
+                *(
+                    tuple(v) if isinstance(v, list) else v
+                    for v in _CONTENT_TREE.children(self) or ()
+                ),
             )
         )
 

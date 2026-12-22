@@ -19,7 +19,8 @@ The operations are methods of the definition:
 - `walk_values()`, `walk_items()`: iterate over all the objects of a tree, for `walk_items()`
   together with the key of each one,
 - `leaves()`: collect the leaves of a tree,
-- `map()`: create a new tree by applying a function to the leaves.
+- `map()`: create a new tree by applying a function to the leaves,
+- `fold()`: reduce a tree to one value, from the leaves to the root.
 
 Examples:
     >>> TUPLE_TREE.leaves(((1, [2, 3]), 4))
@@ -55,6 +56,7 @@ from .type_definitions import Enum
 
 
 _T = TypeVar("_T")
+_R = TypeVar("_R")
 
 
 def _not_rebuildable(obj: Any, children: Any) -> Any:
@@ -364,6 +366,86 @@ class TreeDefinition:
             raise ValueError(
                 f"Expected trees with the same keys, got '{tree!r}' and '{other!r}'."
             ) from error
+
+    def fold(
+        self,
+        tree: Any,
+        combine: Callable[[Any, Branch | None, list[_R]], _R],
+        *,
+        on_cycle: Callable[[int], _R] | None = None,
+    ) -> _R:
+        """
+        Reduce a tree to one value, from the leaves to the root.
+
+        The tree can have any depth. An object which appears more than once is only reduced once.
+
+        Args:
+            tree: The tree, which can also be a single leaf.
+            combine: Return the result for an object from the object, its branch (`None` for
+                a leaf) and the results for its children. The result must not depend on anything
+                else, since it is used for all the positions of the object.
+            on_cycle: Return the result for an object found inside of itself, from the number of
+                levels between both positions.
+
+        Raises:
+            ValueError: If an object contains itself and there is no `on_cycle`.
+
+        Examples:
+            >>> def depth(obj, branch, results):
+            ...     return 0 if branch is None else 1 + max(results, default=0)
+            >>> TUPLE_TREE.fold(((1, (2,)), 3), depth)
+            3
+        """
+        branches = self.branches
+        done: dict[int, _R] = {}
+        done_objects = []  # the `id()` of an object is only valid while the object is alive
+        open_levels: dict[int, int] = {}
+        # The result for an object is only valid at its position, and not added to `done`, while
+        # it depends on an object above it which is still open. This is the level of that one.
+        cycle_level: float = float("inf")
+
+        results: list[_R] = []
+        open_branches: list[tuple[Any, Branch, int]] = []
+        close_branch = object()
+        todo: list[Any] = [tree]
+        while todo:
+            obj = todo.pop()
+
+            if obj is close_branch:
+                obj, open_branch, n_children = open_branches.pop()
+                start = len(results) - n_children
+                result = combine(obj, open_branch, results[start:])
+                results[start:] = [result]
+                level = open_levels.pop(id(obj))
+                if level <= cycle_level:
+                    done[id(obj)] = result
+                    done_objects.append(obj)
+                    if level == cycle_level:
+                        cycle_level = float("inf")
+                continue
+
+            key = id(obj)
+            if key in done:
+                results.append(done[key])
+            elif key in open_levels:
+                if on_cycle is None:
+                    raise ValueError(f"An object of type '{type(obj).__name__}' contains itself.")
+                level = open_levels[key]
+                cycle_level = min(cycle_level, level)
+                results.append(on_cycle(len(open_levels) - level))
+            elif (branch := branches[type(obj)]) is None or (
+                children := branch.children(obj)
+            ) is None:
+                result = done[key] = combine(obj, None, [])
+                done_objects.append(obj)
+                results.append(result)
+            else:
+                open_levels[key] = len(open_levels)
+                open_branches.append((obj, branch, len(children)))
+                todo.append(close_branch)
+                todo += reversed(children)
+
+        return results[0]
 
 
 def fields_branch(cls: type, names: Iterable[str]) -> Branch:
