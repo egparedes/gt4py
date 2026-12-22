@@ -6,6 +6,10 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+import sys
+
+import pytest
+
 from gt4py.next.iterator import ir
 from gt4py.next.iterator.ir_utils import ir_makers as im
 from gt4py.next.iterator.transforms.trace_shifts import Sentinel, TraceShifts
@@ -164,6 +168,43 @@ def test_if_tuple_branch_broadcasting():
 
     actual = TraceShifts.trace_stencil(testee)
     assert actual == expected
+
+
+_ONE, _TWO = im.literal_from_value(1), im.literal_from_value(2)
+
+
+@pytest.mark.parametrize(
+    "true_branch, false_branch",
+    [
+        # a nested tuple in one branch is broadcast against a scalar in the other
+        (im.make_tuple(im.make_tuple(_ONE, _TWO), _ONE), im.make_tuple(_ONE, _TWO)),
+        (im.make_tuple(_ONE, _TWO), im.make_tuple(im.make_tuple(_ONE, _TWO), _ONE)),
+    ],
+)
+def test_if_nested_tuple_branch_broadcasting(true_branch, false_branch):
+    testee = im.lambda_("cond")(
+        im.tuple_get(1, im.if_(im.deref("cond"), true_branch, false_branch))
+    )
+
+    assert TraceShifts.trace_stencil(testee) == [{()}]
+
+
+def test_if_tuple_branches_of_different_length():
+    testee = im.lambda_("cond")(
+        im.tuple_get(
+            0,
+            im.if_(
+                im.deref("cond"),
+                im.make_tuple(_ONE, _TWO),
+                im.make_tuple(_ONE, _TWO, _ONE),
+            ),
+        )
+    )
+
+    old_recursionlimit = sys.getrecursionlimit()
+    with pytest.raises(ValueError):
+        TraceShifts.trace_stencil(testee)
+    assert sys.getrecursionlimit() == old_recursionlimit  # restored after an error
 
 
 def test_if_of_iterators():

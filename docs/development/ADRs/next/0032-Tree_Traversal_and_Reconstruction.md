@@ -38,6 +38,12 @@ Every view has one place that defines the children of an object:
 - `utils.tree_map(fun, collection_type=..., ...)` maps one or several trees bottom-up. The first tree defines the structure: where it has a leaf, the others are passed to `fun` unchecked. Where it has a collection, all trees must be collections of the same length (`TypeError` and `ValueError` otherwise, also under `python -O`).
 - `utils.tree_leaves(tree, collection_type=..., with_path_arg=...)` returns the list of leaves in pre-order, optionally with their paths. It returns a list and not an iterator, because the trees are small and a generator costs more than it saves. `utils.flatten_nested_tuple` and `type_info.primitive_constituents` are built on it.
 
+### `make_tuple` trees in the iterator IR
+
+A nested `make_tuple` expression is a value tree written as IR. Neither view fits: a `make_tuple` is a `FunCall`, so a map over `itir.FunCall` would descend into every call. `iterator/ir_utils/tuple_tree.py` has a map for these trees, where only `make_tuple` calls are containers, and a check of all leaves, which also looks through `tuple_get`.
+
+### When to use the helpers
+
 New code uses these helpers unless a plain recursion is clearer. Recursions with logic per level (early exits, context, side effects before the children) and hot runtime paths, e.g. the argument conversion in `runners/gtfn.py`, stay hand-written: on small tuples a generic map is slower than a specialized recursion.
 
 ### Out of scope

@@ -23,36 +23,10 @@ from gt4py.eve import (
 )
 from gt4py.next import common, utils, visitors
 from gt4py.next.iterator import ir as itir
-from gt4py.next.iterator.ir_utils import common_pattern_matcher as cpm
+from gt4py.next.iterator.ir_utils import common_pattern_matcher as cpm, tuple_tree
 from gt4py.next.iterator.transforms.inline_lambdas import inline_lambda
 from gt4py.next.iterator.type_system import inference as itir_type_inference
 from gt4py.next.type_system import type_info, type_specifications as ts
-
-
-def _is_literal_expr(node: itir.Node) -> bool:
-    """Return if node is a `Literal` or a tuple thereof."""
-    if isinstance(node, itir.Literal):
-        return True
-    if cpm.is_call_to(node, "make_tuple") and all(_is_literal_expr(arg) for arg in node.args):
-        return True
-    if cpm.is_call_to(node, "tuple_get") and _is_literal_expr(node.args[1]):
-        return True
-    return False
-
-
-def _is_trivial_tuple_expr(node: itir.Expr):
-    """Return if node is a `make_tuple` call with all elements `SymRef`s, `Literal`s or tuples thereof."""
-    if cpm.is_call_to(node, "make_tuple") and all(
-        isinstance(arg, (itir.SymRef, itir.Literal)) or _is_trivial_tuple_expr(arg)
-        for arg in node.args
-    ):
-        return True
-    if cpm.is_call_to(node, "tuple_get") and (
-        isinstance(node.args[1], (itir.SymRef, itir.Literal))
-        or _is_trivial_tuple_expr(node.args[1])
-    ):
-        return True
-    return False
 
 
 @dataclasses.dataclass
@@ -88,7 +62,7 @@ class _NodeReplacer(PreserveLocationVisitor, visitors.ImmutableLeafSharingTransl
 
 
 def _is_collectable_expr(node: itir.Node) -> bool:
-    if _is_literal_expr(node):
+    if tuple_tree.is_literal_tuple_expr(node):
         # do not collect literal expressions
         return False
     if isinstance(node, itir.FunCall):
@@ -518,7 +492,7 @@ class CommonSubexpressionElimination(
                     if all(
                         isinstance(stype, ts.FieldType)
                         for stype in type_info.primitive_constituents(subexpr.type)
-                    ) and not _is_trivial_tuple_expr(subexpr):
+                    ) and not tuple_tree.is_ref_or_literal_tuple_expr(subexpr):
                         return True
             return False
 

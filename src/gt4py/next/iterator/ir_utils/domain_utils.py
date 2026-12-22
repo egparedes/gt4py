@@ -15,9 +15,15 @@ from typing import Callable, Iterable, Literal, Optional
 
 import numpy as np
 
+from gt4py.eve.xtyping import MaybeNestedInTuple
 from gt4py.next import common
 from gt4py.next.iterator import builtins, ir as itir
-from gt4py.next.iterator.ir_utils import common_pattern_matcher as cpm, ir_makers as im, misc
+from gt4py.next.iterator.ir_utils import (
+    common_pattern_matcher as cpm,
+    ir_makers as im,
+    misc,
+    tuple_tree,
+)
 from gt4py.next.iterator.transforms import trace_shifts
 from gt4py.next.iterator.transforms.constant_folding import ConstantFolding
 from gt4py.next.type_system import type_info
@@ -251,6 +257,16 @@ class SymbolicDomain:
             )
         else:
             raise AssertionError("Number of shifts must be a multiple of 2.")
+
+
+def symbolic_domain_from_expr(expr: itir.Node) -> MaybeNestedInTuple[SymbolicDomain]:
+    """
+    Convert a domain expression, or a (possibly nested) `make_tuple` of them, to symbolic domains.
+
+    The result has the structure of the `make_tuple` calls. Anything else, including a
+    `tuple_get`, has to be a domain expression, see `SymbolicDomain.from_expr`.
+    """
+    return tuple_tree.map_make_tuple_tree(expr, SymbolicDomain.from_expr)
 
 
 def _reduce_ranges(

@@ -20,6 +20,7 @@ from gt4py.next.iterator.transforms import (
 from gt4py.next.iterator.type_system import inference as type_inference
 from gt4py.next.type_system import type_specifications as ts
 from gt4py.next.iterator.ir_utils import (
+    domain_utils,
     ir_makers as im,
     misc as ir_utils_misc,
 )
@@ -295,6 +296,27 @@ def test_nested_if(uids: utils.IDGeneratorPool):
 
     actual = global_tmps.create_global_tmps(testee, offset_provider, uids=uids)
     assert actual == expected
+
+
+def test_select_elems_by_domain():
+    domain01 = domain_utils.SymbolicDomain.from_expr(im.domain("cartesian_domain", {IDim: (0, 1)}))
+    domain12 = domain_utils.SymbolicDomain.from_expr(im.domain("cartesian_domain", {IDim: (1, 2)}))
+    domains = (domain01, (domain12, domain01, ()), domain12, (domain01,))
+
+    targets, sources = global_tmps.select_elems_by_domain(
+        domain01, im.ref("target"), im.ref("source"), domains
+    )
+
+    assert targets == [
+        im.tuple_get(0, "target"),
+        im.tuple_get(1, im.tuple_get(1, "target")),
+        im.tuple_get(0, im.tuple_get(3, "target")),
+    ]
+    assert sources == [
+        im.tuple_get(0, "source"),
+        im.tuple_get(1, im.tuple_get(1, "source")),
+        im.tuple_get(0, im.tuple_get(3, "source")),
+    ]
 
 
 def test_tuple_different_domain(uids: utils.IDGeneratorPool):

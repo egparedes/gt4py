@@ -535,13 +535,6 @@ def infer_expr(
     return typing.cast(_Expr_T, inferred_expr), accessed_domains
 
 
-def _make_symbolic_domain_tuple(domains: itir.Node) -> DomainAccess:
-    if cpm.is_call_to(domains, "make_tuple"):
-        return tuple(_make_symbolic_domain_tuple(arg) for arg in domains.args)
-    else:
-        return SymbolicDomain.from_expr(domains)
-
-
 def _infer_stmt(
     stmt: itir.Stmt,
     **kwargs: Unpack[InferenceOptions],
@@ -551,7 +544,7 @@ def _infer_stmt(
         # between the domain stored in IR and in the annex
         domain = constant_folding.ConstantFolding.apply(stmt.domain)
 
-        symbolic_domain = _make_symbolic_domain_tuple(domain)
+        symbolic_domain = domain_utils.symbolic_domain_from_expr(domain)
 
         transformed_call, _ = infer_expr(stmt.expr, symbolic_domain, **kwargs)
 

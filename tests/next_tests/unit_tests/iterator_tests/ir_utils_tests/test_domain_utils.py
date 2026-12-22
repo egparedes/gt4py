@@ -374,3 +374,23 @@ def test_oob_error():
         match=r"out-of-bounds",
     ):
         domain.translate(shift_chain, offset_provider).as_expr()
+
+
+def test_symbolic_domain_from_expr():
+    domain_a = im.domain("cartesian_domain", {I: (0, 10)})
+    domain_b = im.domain("cartesian_domain", {J: (5, 15)})
+    symbolic_a = domain_utils.SymbolicDomain.from_expr(domain_a)
+    symbolic_b = domain_utils.SymbolicDomain.from_expr(domain_b)
+
+    assert domain_utils.symbolic_domain_from_expr(domain_a) == symbolic_a
+    assert domain_utils.symbolic_domain_from_expr(im.make_tuple()) == ()
+    assert domain_utils.symbolic_domain_from_expr(
+        im.make_tuple(domain_a, im.make_tuple(domain_b, domain_a))
+    ) == (symbolic_a, (symbolic_b, symbolic_a))
+
+
+def test_symbolic_domain_from_expr_tuple_get_is_not_transparent():
+    domain = im.domain("cartesian_domain", {I: (0, 10)})
+
+    with pytest.raises(AssertionError):
+        domain_utils.symbolic_domain_from_expr(im.tuple_get(0, im.make_tuple(domain)))
