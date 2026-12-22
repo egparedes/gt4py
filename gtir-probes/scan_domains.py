@@ -15,7 +15,7 @@ d = lambda a, b: f"c⟨ KDimᵥ: [{a}, {b}[ ⟩"
 sc = "(as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ){dom})(a))"
 sh = "·⟪KDimᵥ→KDimᵥ, 1⟫(s)"
 A = lambda: ((f([1, 2, 3, 4]), f([0] * 4)), {})
-W = ["roundtrip", "rt_notransf", "gtir", "gtfn", "dace", "dace_noopt"]
+W = ["roundtrip", "rt_notransf", "gtir", "gtfn", "gtfn_notransf", "dace", "dace_noopt"]
 probe(
     "domainless scan, consumer shifted by +1",
     f"p(a, out) {{ out @ {d(0, 3)} ← as_fieldop(λ(s) → {sh})({sc.format(dom='')}); }}",

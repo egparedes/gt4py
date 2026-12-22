@@ -63,7 +63,7 @@
 ## alias shifted self-assign
    p(a) { a @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·⟪IDimₕ→IDimₕ, -1⟫(x), c⟨ IDimₕ: [0, 4[ ⟩)(a); }
    ok   [[9.0, 9.0, 1.0, 2.0, 3.0]]   <- roundtrip, rt_notransf, gtir
-   ok   [[9.0, 9.0, 9.0, 9.0, 9.0]]   <- gtfn
+   ok   [[9.0, 9.0, 1.0, 2.0, 2.0]]   <- gtfn
    ok   [[9.0, 9.0, 1.0, 1.0, 1.0]]   <- gtfn_notransf
    ok   [[9.0, 1.0, 2.0, 3.0, 4.0]]   <- dace, dace_noopt
 
@@ -84,8 +84,8 @@
 ## out of bounds read
    p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·⟪IDimₕ→IDimₕ, 1⟫(x), c⟨ IDimₕ: [0, 4[ ⟩)(a); }
    ERR  TypeError: Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined' to a 'Field': assign a 'Field' or a s   <- roundtrip, rt_notransf, gtir
-   ok   [[2.0, 3.0, 4.0, 0.0]]   <- gtfn, gtfn_notransf, dace
-   ok   [[2.0, 3.0, 4.0, 6.3496499355155e-310]]   <- dace_noopt
+   ok   [[2.0, 3.0, 4.0, 0.0]]   <- gtfn, gtfn_notransf, dace_noopt
+   ok   [[2.0, 3.0, 4.0, 6.84363965879963e-310]]   <- dace
 
 ## guarded out of bounds via if_ on index
    p(a, out) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x, i) → if ·i < 3:i32 then ·⟪IDimₕ→IDimₕ, 1⟫(x) else 0.0, c⟨ IDimₕ: [0, 4[ ⟩)(a, index(IDimₕ)); }
@@ -239,7 +239,7 @@
 ## reduce map const list
    p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → reduce(plus, 0.0)(map_list(multiplies)(neighbors(V2Eₒ, x), make_const_list(2.0))), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
    ok   [[6.0, 4.0, 0.0]]   <- roundtrip, rt_notransf, gtir, gtfn, dace, dace_noopt
-   ERR  EveValueError: Symbols {SymbolRef('reduce'), SymbolRef('neighbors'), SymbolRef('make_const_list'), SymbolRef('map_list')} not   <- gtfn_notransf
+   ERR  EveValueError: Symbols {SymbolRef('make_const_list'), SymbolRef('reduce'), SymbolRef('map_list'), SymbolRef('neighbors')} not   <- gtfn_notransf
 
 ## shift neighbor
    p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → ·⟪V2Eₒ, 1⟫(x), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
@@ -249,7 +249,7 @@
    p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → ·⟪V2Eₒ, 1⟫(x), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
    ERR  TypeError: Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined' to a 'Field': assign a 'Field' or a s   <- roundtrip, rt_notransf, gtir
    ok   [[2.0, 0.0, 0.0]]   <- gtfn, gtfn_notransf, dace
-   ok   [[2.0, 1.1042948e-316, 1.1042948e-316]]   <- dace_noopt
+   ok   [[2.0, 3.60942625125e-313, 3.60942625125e-313]]   <- dace_noopt
 
 ## can_deref guard
    p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → if can_deref(⟪V2Eₒ, 1⟫(x)) then ·⟪V2Eₒ, 1⟫(x) else -1.0, u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
@@ -266,7 +266,7 @@
    p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → list_get(0, neighbors(V2Eₒ, x)), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
    ERR  AssertionError: Stencil contains an Out-Of-Bound access.   <- roundtrip
    ok   [[2.0, 2.0, 4.0]]   <- rt_notransf, gtir
-   ok   [[7.36e-322, 2.0, 4.0]]   <- gtfn
+   ok   [[6.8436353629755e-310, 2.0, 4.0]]   <- gtfn
    ERR  EveValueError: Symbols {SymbolRef('neighbors')} not found.   <- gtfn_notransf
    ERR  ValueError: Can only remove Map-Scopes on the top level.   <- dace
    ok   [[nan, 2.0, 4.0]]   <- dace_noopt
@@ -287,24 +287,24 @@
    ERR  EveValueError: Symbols {SymbolRef('reduce'), SymbolRef('neighbors')} not found.   <- gtfn_notransf
    ERR  AssertionError:    <- dace, dace_noopt
 
-## if bool True, both branches
+## if numpy.bool True, both branches
    p(c, a, b, out) { if (c) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(b); } }
    ok   [[1.0, 2.0, 3.0, 4.0]]   <- gtir
    ERR  AssertionError:    <- gtfn
    ok   [[5.0, 6.0, 7.0, 8.0]]   <- dace, dace_noopt
 
-## if bool True, both branches
+## if builtins.bool True, both branches
    p(c, a, b, out) { if (c) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(b); } }
    ok   [[1.0, 2.0, 3.0, 4.0]]   <- gtir
    ERR  AssertionError:    <- gtfn
    ok   [[5.0, 6.0, 7.0, 8.0]]   <- dace, dace_noopt
 
-## if bool False, both branches
+## if numpy.bool False, both branches
    p(c, a, b, out) { if (c) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(b); } }
    ok   [[5.0, 6.0, 7.0, 8.0]]   <- gtir, dace, dace_noopt
    ERR  AssertionError:    <- gtfn
 
-## if bool False, both branches
+## if builtins.bool False, both branches
    p(c, a, b, out) { if (c) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(a); } else { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← as_fieldop(λ(x) → ·x, c⟨ IDimₕ: [0, 4[ ⟩)(b); } }
    ok   [[5.0, 6.0, 7.0, 8.0]]   <- gtir, dace, dace_noopt
    ERR  AssertionError:    <- gtfn
@@ -329,7 +329,7 @@
 ## neighbors of lift
    p(a, out) { out @ u⟨ Vertexₕ: [0, 3[ ⟩ ← as_fieldop(λ(x) → reduce(plus, 0.0)(neighbors(V2Eₒ, (↑(λ(y) → ·y + 1.0))(x))), u⟨ Vertexₕ: [0, 3[ ⟩)(a); }
    ok   [[5.0, 8.0, 7.0]]   <- roundtrip, rt_notransf, gtir, gtfn
-   ERR  EveValueError: Symbols {SymbolRef('reduce'), SymbolRef('neighbors'), SymbolRef('lift')} not found.   <- gtfn_notransf
+   ERR  EveValueError: Symbols {SymbolRef('lift'), SymbolRef('reduce'), SymbolRef('neighbors')} not found.   <- gtfn_notransf
    ERR  NotImplementedError: Invalid 'FunCall' node: (↑(λ(y) → ·y + 1.0))(x).   <- dace, dace_noopt
 
 ## tuple swap (print both)
@@ -363,23 +363,26 @@
    p(a, out) { out @ c⟨ KDimᵥ: [0, 3[ ⟩ ← as_fieldop(λ(s) → ·⟪KDimᵥ→KDimᵥ, 1⟫(s))((as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ))(a))); }
    ok   [[2.0, 5.0, 9.0, 0.0]]   <- roundtrip, gtir, gtfn, dace, dace_noopt
    ERR  TypeError: as_fieldop() missing 1 required positional argument: 'domain'   <- rt_notransf
+   ERR  ValueError: Scans are only supported at the top level of a stencil closure.   <- gtfn_notransf
 
 ## scan with explicit [0,4[, consumer shifted by +1
    p(a, out) { out @ c⟨ KDimᵥ: [0, 3[ ⟩ ← as_fieldop(λ(s) → ·⟪KDimᵥ→KDimᵥ, 1⟫(s), c⟨ KDimᵥ: [0, 3[ ⟩)((as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ), c⟨ KDimᵥ: [0, 4[ ⟩)(a))); }
    ok   [[2.0, 5.0, 9.0, 0.0]]   <- roundtrip, gtir, gtfn, dace, dace_noopt
    ok   [[3.0, 6.0, 10.0, 0.0]]   <- rt_notransf
+   ERR  ValueError: Scans are only supported at the top level of a stencil closure.   <- gtfn_notransf
 
 ## let-shared domainless scan, used at 0 and +1
    p(a, out) { out @ c⟨ KDimᵥ: [0, 3[ ⟩ ← (λ(q) → as_fieldop(λ(s) → ·s × 100.0 + ·⟪KDimᵥ→KDimᵥ, 1⟫(s))(q))((as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ))(a))); }
    ok   [[103.0, 306.0, 610.0, 0.0]]   <- roundtrip, gtir, gtfn, dace, dace_noopt
    ERR  TypeError: as_fieldop() missing 1 required positional argument: 'domain'   <- rt_notransf
+   ERR  AssertionError: (λ(q) → (⇑(λ(s) → ·s × 100.0 + ·⟪KDimᵥ→KDimᵥ, 1⟫(s)))(q))(   <- gtfn_notransf
 
 ## domainless scan, target starts at 2
    p(a, out) { out @ c⟨ KDimᵥ: [2, 4[ ⟩ ← (as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ))(a)); }
-   ok   [[0.0, 0.0, 3.0, 7.0]]   <- roundtrip, gtir, gtfn, dace, dace_noopt
+   ok   [[0.0, 0.0, 3.0, 7.0]]   <- roundtrip, gtir, gtfn, gtfn_notransf, dace, dace_noopt
    ERR  TypeError: as_fieldop() missing 1 required positional argument: 'domain'   <- rt_notransf
 
 ## scan explicit [0,4[, target starts at 2
    p(a, out) { out @ c⟨ KDimᵥ: [2, 4[ ⟩ ← (as_fieldop(scan(λ(c, x) → c + ·x, True, 0.0, KDimᵥ), c⟨ KDimᵥ: [0, 4[ ⟩)(a)); }
-   ok   [[0.0, 0.0, 3.0, 7.0]]   <- roundtrip, gtir, gtfn, dace, dace_noopt
+   ok   [[0.0, 0.0, 3.0, 7.0]]   <- roundtrip, gtir, gtfn, gtfn_notransf, dace, dace_noopt
    ok   [[0.0, 0.0, 6.0, 10.0]]   <- rt_notransf

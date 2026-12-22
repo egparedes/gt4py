@@ -1,0 +1,11 @@
+527 programs from 455 tests
+feature: programs before -> after the gtfn passes
+as_fieldop:domain: 0->470; as_fieldop:nodomain: 398->0; bi:abs: 1->1; bi:and_: 5->83; bi:as_fieldop: 398->470; bi:bool: 3->3; bi:broadcast: 28->0; bi:can_deref: 0->35; bi:cartesian_domain: 413->413; bi:cast_: 11->11; bi:concat_where: 84->0; bi:deref: 394->458; bi:divides: 8->6; bi:eq: 38->8; bi:float32: 1->1; bi:floordiv: 2->2; bi:fmod: 1->1; bi:get_domain_range: 454->453; bi:greater: 9->4; bi:greater_equal: 6->0; bi:if_: 121->125; bi:index: 0->82; bi:int32: 2->2; bi:int64: 5->5; bi:less: 49->74; bi:less_equal: 4->42; bi:list_get: 3->6; bi:make_const_list: 24->0; bi:make_tuple: 230->143; bi:map_list: 21->0; bi:maximum: 5->16; bi:minimum: 4->13; bi:minus: 99->72; bi:mod: 1->1; bi:multiplies: 73->71; bi:named_range: 526->525; bi:neg: 10->4; bi:neighbors: 75->0; bi:not_: 9->9; bi:not_eq: 5->1; bi:or_: 3->1; bi:plus: 289->257; bi:power: 2->2; bi:reduce: 74->0; bi:scan: 38->38; bi:shift: 56->124; bi:tuple_get: 500->470; bi:unstructured_domain: 114->113; bi:xor_: 1->1; fundef: 527->0; neighbors:ref: 75->0; node:AxisLiteral: 526->525; node:CartesianOffset: 33->33; node:FunCall: 527->526; node:FunctionDefinition: 527->0; node:IfStmt: 0->35; node:Lambda: 428->456; node:Literal: 525->523; node:OffsetLiteral: 96->95; node:Program: 527->526; node:SetAt: 527->526; node:Sym: 527->526; node:SymRef: 527->526; node:Temporary: 0->112; reduce:builtin: 74->0; scan:init=FunCall: 10->9; scan:init=Literal: 29->30; setat:aliasing-by-name: 5->316; setat:target=FunCall: 138->126; setat:target=SymRef: 389->501; shift:dynamic: 8->6; shift:multi: 0->14; shift:static: 53->119
+never emitted by ffront: ['can_deref', 'float64', 'index', 'int16', 'int8', 'lift', 'map_tuple', 'tree_map_tuple', 'uint16', 'uint32', 'uint64', 'uint8']
+Counter({'KeyError: "Offset \'V2E\' not found in offset provider."': 1})
+a SetAt expression names its target:
+   test_param_shadowing_closure_var_field_operator[roundtrip.default]
+   test_solve_nonhydro_stencil_52_like[roundtrip.default]
+   test_docstring[roundtrip.default]
+   test_single_value_field[roundtrip.default]
+   test_scalar_scan[roundtrip.default]

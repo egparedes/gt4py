@@ -93,6 +93,7 @@ PROBES = []
 
 
 def probe(name, text, mk, impls=None):
+    assert name not in {p[0] for p in PROBES}, f"duplicate probe '{name}'"
     PROBES.append((name, text, mk, list(impls or IMPLS)))
 
 

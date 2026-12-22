@@ -16,7 +16,7 @@ cp = lambda src: f"out @ {D} ← as_fieldop(λ(x) → ·x, {D})({src});"
 for c in (True, False):
     for ty in (np.bool_, bool):
         probe(
-            f"if {ty.__name__} {c}, both branches",
+            f"if {ty.__module__}.{ty.__name__} {c}, both branches",
             f"p(c, a, b, out) {{ if (c) {{ {cp('a')} }} else {{ {cp('b')} }} }}",
             lambda c=c, ty=ty: ((ty(c), f([1, 2, 3, 4]), f([5, 6, 7, 8]), f([-1] * 4)), {}),
             ["gtir", "gtfn", "dace", "dace_noopt"],

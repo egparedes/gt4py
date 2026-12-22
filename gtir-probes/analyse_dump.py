@@ -28,3 +28,7 @@ from gt4py.next.iterator import builtins as b
 
 print("never emitted by ffront:", sorted(x for x in b.BUILTINS if not a["bi:" + x]))
 print(collections.Counter(r["post_error"][:110] for r in R if "post_error" in r))
+print("a SetAt expression names its target:")
+for r in R:
+    if r["pre"].get("setat:aliasing-by-name"):
+        print("  ", r["test"].split("::")[-1])
