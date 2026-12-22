@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 import dataclasses
+from typing import NamedTuple
 
 
 import numpy as np
@@ -667,6 +668,32 @@ def test_literal_tuple():
     )
 
     assert lowered.expr == reference
+
+
+class _ScalarPair(NamedTuple):
+    a: int32
+    b: float64
+
+
+def test_make_literal_nested_tuple_and_named_collection():
+    value = (_ScalarPair(int32(1), float64(2.0)), (True, int32(3)))
+    type_ = type_translation.from_value(value)
+
+    lowered = FieldOperatorLowering()._make_literal(value, type_)
+
+    assert lowered == im.make_tuple(
+        im.make_tuple(im.literal("1", "int32"), im.literal("2.0", "float64")),
+        im.make_tuple(im.literal("True", "bool"), im.literal("3", "int32")),
+    )
+
+
+def test_make_literal_tuple_length_mismatch():
+    tuple_type = ts.TupleType(types=[ts.ScalarType(kind=ts.ScalarKind.INT32)] * 2)
+
+    with pytest.raises(ValueError):
+        FieldOperatorLowering()._make_literal((1,), tuple_type)
+    with pytest.raises(ValueError):
+        FieldOperatorLowering()._make_literal((1, 2, 3), tuple_type)
 
 
 def test_binary_mult():
