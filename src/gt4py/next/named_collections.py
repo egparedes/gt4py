@@ -377,7 +377,13 @@ def make_constructor_expr(
 def _dataclass_branch(cls: type) -> trees.Branch | None:
     if not issubclass(cls, CustomDataclassNamedCollectionABC):
         return trees.LEAF
-    return trees.fields_branch(cls, (field.name for field in dataclasses.fields(cls)))
+    names = [field.name for field in dataclasses.fields(cls)]
+    branch = trees.fields_branch(cls, names)
+    if inspect.signature(cls).parameters.keys() == {*names}:
+        return branch
+    # An `__init__` written by the user can have other names for the values.
+    construct = make_named_collection_constructor(cls, nested=False)
+    return dataclasses.replace(branch, rebuild=lambda _, fields: construct((*fields.values(),)))
 
 
 #: Trees of tuples, also named ones, and the dataclasses which are custom named collections.
