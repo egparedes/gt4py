@@ -14,7 +14,7 @@ import copy
 import enum
 from typing import Any, ClassVar, Final
 
-from . import concepts, datamodels, trees
+from . import concepts, trees
 from .type_definitions import NOTHING
 
 
@@ -35,10 +35,7 @@ _IMMUTABLE_LEAF_TYPES: Final = (
 
 def _is_immutable(node: Any) -> bool:
     """Check if a value is fully immutable, so it can be shared instead of copied."""
-    if isinstance(node, _IMMUTABLE_LEAF_TYPES):
-        return True
-    params = getattr(node.__class__, datamodels.MODEL_PARAM_DEFINITIONS_ATTR, None)
-    return params is not None and params.strict_frozen is True
+    return isinstance(node, _IMMUTABLE_LEAF_TYPES) or concepts.is_strict_datamodel(node.__class__)
 
 
 class NodeVisitor:

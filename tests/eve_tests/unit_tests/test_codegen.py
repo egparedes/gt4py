@@ -232,3 +232,18 @@ class _ContainerGenerator(codegen.TemplatedGenerator):
 )
 def test_templated_generator_renders_containers(node, expected):
     assert _ContainerGenerator.apply(node) == expected
+
+
+def test_templated_generator_uses_its_tree_definition_for_nodes():
+    class Pair(eve.Node):
+        first: int
+        second: int
+
+    first_only = eve.NODE_TREE.extended({Pair: eve.trees.fields_branch(Pair, ["first"])})
+
+    class Generator(_ContainerGenerator):
+        tree_definition = first_only
+
+        Pair = codegen.FormatTemplate("{first} {_children}")
+
+    assert Generator.apply(Pair(first=1, second=2)) == "i1 {'first': 'i1'}"
