@@ -776,7 +776,6 @@ title = "`can_deref` tells whether the position is valid"
 [[rule]]
 chapter = "semantics"
 id = "gtir-sem-lift"
-pending = "whether a lifted stencil has a value if an argument that it does not read has an invalid position"
 title = "A lifted stencil is applied where the iterator is dereferenced"
 
 [[rule]]
@@ -797,13 +796,11 @@ title = "`list_get` gives the entry of a neighbor index"
 [[rule]]
 chapter = "semantics"
 id = "gtir-sem-map-list"
-pending = "whether lists with different missing entries can be combined"
 title = "`map_list` applies a function to the entries at each index"
 
 [[rule]]
 chapter = "semantics"
 id = "gtir-sem-reduce"
-pending = "whether lists with different missing entries can be combined"
 title = "`reduce` combines the entries in the order of their indices"
 
 [[rule]]
@@ -844,13 +841,11 @@ title = "`scan` passes a state along an axis"
 [[rule]]
 chapter = "semantics"
 id = "gtir-sem-demand"
-pending = "whether the demand follows from the text, so that a branch that is not selected counts"
 title = "The positions that a statement needs follow from its text and its domains"
 
 [[rule]]
 chapter = "semantics"
 id = "gtir-sem-scan-start"
-pending = "whether a `scan` is undefined if a range without positions would give another start"
 title = "A `scan` starts at the first level that is needed"
 
 [[rule]]

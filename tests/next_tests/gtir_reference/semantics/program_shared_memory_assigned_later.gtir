@@ -1,0 +1,10 @@
+# rule: gtir-sem-program
+# expect: undefined
+# params: a: [IDimₕ] i32, b: [IDimₕ] i32, out: [IDimₕ] i32
+# input: a = [1, 2], out = [0, 0]
+# shared: b = a
+
+p(a, b, out) {
+  out @ c⟨ IDimₕ: [0, 2[ ⟩ ← a;
+  b @ c⟨ IDimₕ: [0, 1[ ⟩ ← as_fieldop(λ(i) → ·i + 1, c⟨ IDimₕ: [0, 1[ ⟩)(a);
+}

@@ -1,0 +1,10 @@
+# rule: gtir-sem-program
+# expect: accept
+# params: a: [IDimₕ] i32, b: [IDimₕ] i32, c: [IDimₕ] i32, d: [IDimₕ] i32
+# input: a = [1, 2], b = [3, 4]
+# shared: c = a, d = b
+# output: a = [3, 4], b = [1, 2]
+
+p(a, b, c, d) {
+  {c, d} @ {c⟨ IDimₕ: [0, 2[ ⟩, c⟨ IDimₕ: [0, 2[ ⟩} ← {b, a};
+}

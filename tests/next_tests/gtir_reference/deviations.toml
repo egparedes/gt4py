@@ -212,7 +212,7 @@ symptoms = ["WrongResult"]
 tracking = "draft:dace-if-stmt"
 
 [[deviation]]
-cases = ["semantics/set_at_overlap_swap"]
+cases = ["semantics/program_shared_memory_swap", "semantics/set_at_overlap_swap"]
 implementations = ["gtir"]
 symptoms = ["WrongResult"]
 tracking = "draft:tuple-assignment-to-its-inputs"
@@ -222,6 +222,12 @@ cases = ["semantics/set_at_overlap_swap_domains"]
 implementations = ["roundtrip", "gtir", "gtfn"]
 symptoms = ["WrongResult"]
 tracking = "draft:tuple-assignment-to-its-inputs"
+
+[[deviation]]
+cases = ["semantics/program_shared_memory_swap"]
+implementations = ["dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:dace-exchange-through-out"
 
 [[deviation]]
 cases = ["semantics/set_at_overlap_swap_in_stencil"]

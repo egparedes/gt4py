@@ -33,7 +33,9 @@ from .undefined import Undefined, implements
 
 
 Bound = int | float  # an infinite bound is a `float`
+# The ids are of the `elements` of a field, and of the field itself.
 Reads = set[tuple[int, tuple[int, ...]]]
+Accesses = set[tuple[int, tuple[int, ...], int]]
 
 
 def _undefined(rule: str, message: str) -> NoReturn:
@@ -232,6 +234,11 @@ class _Reads:
 
     def __init__(self) -> None:
         self.current: Reads = set()
+        self.statement: Accesses = set()
+
+    def add(self, field: StoredField, key: tuple[int, ...]) -> None:
+        self.current.add((id(field.elements), key))
+        self.statement.add((id(field.elements), key, id(field)))
 
     @contextlib.contextmanager
     def record(self) -> PyIterator[Reads]:
@@ -272,7 +279,7 @@ class Field:
 
 @dataclasses.dataclass(eq=False)
 class StoredField(Field):
-    """A parameter or a temporary."""
+    """A parameter or a temporary. Parameters that share memory have the same `elements`."""
 
     elements: dict[tuple[int, ...], np.generic]
     reads: _Reads
@@ -283,10 +290,43 @@ class StoredField(Field):
     @implements("gtir-sem-temporary")
     def element(self, position: Position) -> Any:
         key = self.key(position)
-        self.reads.current.add((id(self), key))
+        self.reads.add(self, key)
         if key not in self.elements:
             _undefined("temporary", f"the element at {position} is read before it is assigned.")
         return self.elements[key]
+
+
+class _SharedMemory:
+    """Checks the accesses to memory that several parameters share.
+
+    Attributes:
+        memory: The ids of the `elements` that are shared.
+    """
+
+    def __init__(self) -> None:
+        self.memory: set[int] = set()
+        self._accessed: dict[tuple[int, tuple[int, ...]], set[int]] = {}
+        self._assigned: dict[tuple[int, tuple[int, ...]], set[int]] = {}
+
+    @implements("gtir-sem-program")
+    def check(self, reads: Accesses, writes: Accesses) -> None:
+        """Compare the accesses of a statement with each other and with the ones before it."""
+        reads = {access for access in reads if access[0] in self.memory}
+        writes = {access for access in writes if access[0] in self.memory}
+        targets: dict[tuple[int, tuple[int, ...]], set[int]] = {}
+        for memory, key, field in writes:
+            targets.setdefault((memory, key), set()).add(field)
+        conflicts = [
+            *(self._assigned.get((memory, key), set()) - {field} for memory, key, field in reads),
+            *(self._accessed.get((memory, key), set()) - {field} for memory, key, field in writes),
+            *(fields for fields in targets.values() if len(fields) > 1),
+        ]
+        if any(conflicts):
+            _undefined("program", "assignment to memory that two parameters share.")
+        for memory, key, field in reads | writes:
+            self._accessed.setdefault((memory, key), set()).add(field)
+        for memory, key, field in writes:
+            self._assigned.setdefault((memory, key), set()).add(field)
 
 
 @dataclasses.dataclass(eq=False)
@@ -405,7 +445,7 @@ class _Interpreter:
     offsets: type_checker.Offsets
     tables: Mapping[str, np.ndarray]
     reads: _Reads = dataclasses.field(default_factory=_Reads)
-    shared: frozenset[int] = frozenset()  # ids of the fields that two parameters refer to
+    shared: _SharedMemory = dataclasses.field(default_factory=_SharedMemory)
 
     # -- Types of values
 
@@ -750,13 +790,12 @@ class _Interpreter:
                 self.expr(stmt.target, env), self.expr(stmt.domain, env), self.expr(stmt.expr, env)
             )
         )
-        if any(id(target) in self.shared for target, domain, _ in parts if domain.positions()):
-            _undefined("program", "assignment to memory that two parameters share.")
+        self.reads.statement = set()
         for _, domain, value in parts:
             for product in domain.products:
                 _demand(value, Part.of(product))
         writes = {
-            (id(target), target.key(position))
+            (id(target.elements), target.key(position))
             for target, domain, _ in parts
             for position in domain.positions()
         }
@@ -776,6 +815,10 @@ class _Interpreter:
                         f"the value for {position} depends on another assigned element.",
                     )
                 assignments.append((target, own, element))
+        self.shared.check(
+            self.reads.statement,
+            {(id(target.elements), key, id(target)) for target, key, _ in assignments},
+        )
         for target, key, element in assignments:
             target.elements[key] = element
 
@@ -1037,6 +1080,13 @@ def _map_type(fun: Callable[[Any], Any], type_: Any) -> Any:
     return fun(type_)
 
 
+def _alias(value: Any) -> Any:
+    """The same memory as another parameter."""
+    if isinstance(value, tuple):
+        return tuple(map(_alias, value))
+    return dataclasses.replace(value) if isinstance(value, StoredField) else value
+
+
 def _parts(target: Any, domain: Any, value: Any) -> PyIterator[tuple[StoredField, Domain, Field]]:
     """The assignments of fields that an assignment of nested tuples consists of."""
     if not isinstance(target, tuple):
@@ -1093,8 +1143,8 @@ def run(
         **{name: interpreter.store(value, assigned=True) for name, value in inputs.items()},
     }
     if shared:
-        params |= {name: params[other] for name, other in shared.items()}
+        params |= {name: _alias(params[other]) for name, other in shared.items()}
         fields = (leaf for other in shared.values() for leaf in _leaves(params[other]))
-        interpreter = dataclasses.replace(interpreter, shared=frozenset(map(id, fields)))
+        interpreter.shared.memory.update(id(field.elements) for field in fields)
     interpreter.program(program, params)
     return {name: _load(params[name], like) for name, like in {**outputs, **inputs}.items()}

@@ -4,44 +4,44 @@ This page says what a well-typed program computes. The operations on scalars hav
 
 <!-- generated: rules-semantics -->
 
-| Rule                                                                             | Statement                                                                                   |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [gtir-sem-strict](semantics.md#rule-gtir-sem-strict)                             | An operation on `⊥` gives `⊥`, also if it does not need the operand                         |
-| [gtir-sem-name](semantics.md#rule-gtir-sem-name)                                 | A name has the value of its innermost declaration around the use                            |
-| [gtir-sem-call](semantics.md#rule-gtir-sem-call)                                 | A call gives the arguments to the parameters by value                                       |
-| [gtir-sem-if](semantics.md#rule-gtir-sem-if)                                     | `if_` evaluates only the selected branch                                                    |
-| [gtir-sem-tuple](semantics.md#rule-gtir-sem-tuple)                               | `tuple_get` gives the element that `make_tuple` was given                                   |
-| [gtir-sem-map-tuple](semantics.md#rule-gtir-sem-map-tuple)                       | `map_tuple` and `tree_map_tuple` apply a function to each element                           |
-| [gtir-sem-domain](semantics.md#rule-gtir-sem-domain)                             | A domain is the set of positions in a product of half-open ranges                           |
-| [gtir-sem-domain-set](semantics.md#rule-gtir-sem-domain-set)                     | Comparisons of a dimension and their combinations are sets of positions                     |
-| [gtir-sem-domain-range](semantics.md#rule-gtir-sem-domain-range)                 | `get_domain_range` gives the range of the domain of a field                                 |
-| [gtir-sem-field](semantics.md#rule-gtir-sem-field)                               | A field has elements on its domain only                                                     |
-| [gtir-sem-shift](semantics.md#rule-gtir-sem-shift)                               | Shifts apply from left to right, and an invalid position stays invalid                      |
-| [gtir-sem-shift-cartesian](semantics.md#rule-gtir-sem-shift-cartesian)           | A Cartesian shift adds the index to the coordinate                                          |
-| [gtir-sem-shift-neighbor](semantics.md#rule-gtir-sem-shift-neighbor)             | A shift by a connectivity looks up a neighbor                                               |
-| [gtir-sem-deref](semantics.md#rule-gtir-sem-deref)                               | `deref` gives the element at the position                                                   |
-| [gtir-sem-can-deref](semantics.md#rule-gtir-sem-can-deref)                       | `can_deref` tells whether the position is valid                                             |
-| [gtir-sem-lift](semantics.md#rule-gtir-sem-lift)                                 | A lifted stencil is applied where the iterator is dereferenced; pending decision            |
-| [gtir-sem-neighbors](semantics.md#rule-gtir-sem-neighbors)                       | `neighbors` gives a list with an entry for each neighbor that exists                        |
-| [gtir-sem-list-field](semantics.md#rule-gtir-sem-list-field)                     | A field on a local dimension has lists as elements                                          |
-| [gtir-sem-list](semantics.md#rule-gtir-sem-list)                                 | `list_get` gives the entry of a neighbor index                                              |
-| [gtir-sem-map-list](semantics.md#rule-gtir-sem-map-list)                         | `map_list` applies a function to the entries at each index; pending decision                |
-| [gtir-sem-reduce](semantics.md#rule-gtir-sem-reduce)                             | `reduce` combines the entries in the order of their indices; pending decision               |
-| [gtir-sem-as-fieldop](semantics.md#rule-gtir-sem-as-fieldop)                     | `as_fieldop` applies the stencil at each position of its domain                             |
-| [gtir-sem-as-fieldop-argument](semantics.md#rule-gtir-sem-as-fieldop-argument)   | An argument can have fewer dimensions than the position                                     |
-| [gtir-sem-as-fieldop-no-domain](semantics.md#rule-gtir-sem-as-fieldop-no-domain) | Without a domain, a field operator has a value at every position                            |
-| [gtir-sem-broadcast](semantics.md#rule-gtir-sem-broadcast)                       | `broadcast` repeats a value along new dimensions                                            |
-| [gtir-sem-index](semantics.md#rule-gtir-sem-index)                               | `index` gives the coordinate of the position                                                |
-| [gtir-sem-concat-where](semantics.md#rule-gtir-sem-concat-where)                 | `concat_where` selects one of two fields at each position                                   |
-| [gtir-sem-scan](semantics.md#rule-gtir-sem-scan)                                 | `scan` passes a state along an axis                                                         |
-| [gtir-sem-demand](semantics.md#rule-gtir-sem-demand)                             | The positions that a statement needs follow from its text and its domains; pending decision |
-| [gtir-sem-scan-start](semantics.md#rule-gtir-sem-scan-start)                     | A `scan` starts at the first level that is needed; pending decision                         |
-| [gtir-sem-program](semantics.md#rule-gtir-sem-program)                           | Statements run in order and change parameters and temporaries                               |
-| [gtir-sem-temporary](semantics.md#rule-gtir-sem-temporary)                       | A temporary has no elements until they are assigned                                         |
-| [gtir-sem-set-at](semantics.md#rule-gtir-sem-set-at)                             | An assignment changes the target on its domain only                                         |
-| [gtir-sem-set-at-tuple](semantics.md#rule-gtir-sem-set-at-tuple)                 | An assignment to a tuple assigns each element                                               |
-| [gtir-sem-set-at-overlap](semantics.md#rule-gtir-sem-set-at-overlap)             | An assignment can read what it assigns only at the same position                            |
-| [gtir-sem-if-stmt](semantics.md#rule-gtir-sem-if-stmt)                           | A conditional statement runs one of its branches                                            |
+| Rule                                                                             | Statement                                                                 |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [gtir-sem-strict](semantics.md#rule-gtir-sem-strict)                             | An operation on `⊥` gives `⊥`, also if it does not need the operand       |
+| [gtir-sem-name](semantics.md#rule-gtir-sem-name)                                 | A name has the value of its innermost declaration around the use          |
+| [gtir-sem-call](semantics.md#rule-gtir-sem-call)                                 | A call gives the arguments to the parameters by value                     |
+| [gtir-sem-if](semantics.md#rule-gtir-sem-if)                                     | `if_` evaluates only the selected branch                                  |
+| [gtir-sem-tuple](semantics.md#rule-gtir-sem-tuple)                               | `tuple_get` gives the element that `make_tuple` was given                 |
+| [gtir-sem-map-tuple](semantics.md#rule-gtir-sem-map-tuple)                       | `map_tuple` and `tree_map_tuple` apply a function to each element         |
+| [gtir-sem-domain](semantics.md#rule-gtir-sem-domain)                             | A domain is the set of positions in a product of half-open ranges         |
+| [gtir-sem-domain-set](semantics.md#rule-gtir-sem-domain-set)                     | Comparisons of a dimension and their combinations are sets of positions   |
+| [gtir-sem-domain-range](semantics.md#rule-gtir-sem-domain-range)                 | `get_domain_range` gives the range of the domain of a field               |
+| [gtir-sem-field](semantics.md#rule-gtir-sem-field)                               | A field has elements on its domain only                                   |
+| [gtir-sem-shift](semantics.md#rule-gtir-sem-shift)                               | Shifts apply from left to right, and an invalid position stays invalid    |
+| [gtir-sem-shift-cartesian](semantics.md#rule-gtir-sem-shift-cartesian)           | A Cartesian shift adds the index to the coordinate                        |
+| [gtir-sem-shift-neighbor](semantics.md#rule-gtir-sem-shift-neighbor)             | A shift by a connectivity looks up a neighbor                             |
+| [gtir-sem-deref](semantics.md#rule-gtir-sem-deref)                               | `deref` gives the element at the position                                 |
+| [gtir-sem-can-deref](semantics.md#rule-gtir-sem-can-deref)                       | `can_deref` tells whether the position is valid                           |
+| [gtir-sem-lift](semantics.md#rule-gtir-sem-lift)                                 | A lifted stencil is applied where the iterator is dereferenced            |
+| [gtir-sem-neighbors](semantics.md#rule-gtir-sem-neighbors)                       | `neighbors` gives a list with an entry for each neighbor that exists      |
+| [gtir-sem-list-field](semantics.md#rule-gtir-sem-list-field)                     | A field on a local dimension has lists as elements                        |
+| [gtir-sem-list](semantics.md#rule-gtir-sem-list)                                 | `list_get` gives the entry of a neighbor index                            |
+| [gtir-sem-map-list](semantics.md#rule-gtir-sem-map-list)                         | `map_list` applies a function to the entries at each index                |
+| [gtir-sem-reduce](semantics.md#rule-gtir-sem-reduce)                             | `reduce` combines the entries in the order of their indices               |
+| [gtir-sem-as-fieldop](semantics.md#rule-gtir-sem-as-fieldop)                     | `as_fieldop` applies the stencil at each position of its domain           |
+| [gtir-sem-as-fieldop-argument](semantics.md#rule-gtir-sem-as-fieldop-argument)   | An argument can have fewer dimensions than the position                   |
+| [gtir-sem-as-fieldop-no-domain](semantics.md#rule-gtir-sem-as-fieldop-no-domain) | Without a domain, a field operator has a value at every position          |
+| [gtir-sem-broadcast](semantics.md#rule-gtir-sem-broadcast)                       | `broadcast` repeats a value along new dimensions                          |
+| [gtir-sem-index](semantics.md#rule-gtir-sem-index)                               | `index` gives the coordinate of the position                              |
+| [gtir-sem-concat-where](semantics.md#rule-gtir-sem-concat-where)                 | `concat_where` selects one of two fields at each position                 |
+| [gtir-sem-scan](semantics.md#rule-gtir-sem-scan)                                 | `scan` passes a state along an axis                                       |
+| [gtir-sem-demand](semantics.md#rule-gtir-sem-demand)                             | The positions that a statement needs follow from its text and its domains |
+| [gtir-sem-scan-start](semantics.md#rule-gtir-sem-scan-start)                     | A `scan` starts at the first level that is needed                         |
+| [gtir-sem-program](semantics.md#rule-gtir-sem-program)                           | Statements run in order and change parameters and temporaries             |
+| [gtir-sem-temporary](semantics.md#rule-gtir-sem-temporary)                       | A temporary has no elements until they are assigned                       |
+| [gtir-sem-set-at](semantics.md#rule-gtir-sem-set-at)                             | An assignment changes the target on its domain only                       |
+| [gtir-sem-set-at-tuple](semantics.md#rule-gtir-sem-set-at-tuple)                 | An assignment to a tuple assigns each element                             |
+| [gtir-sem-set-at-overlap](semantics.md#rule-gtir-sem-set-at-overlap)             | An assignment can read what it assigns only at the same position          |
+| [gtir-sem-if-stmt](semantics.md#rule-gtir-sem-if-stmt)                           | A conditional statement runs one of its branches                          |
 
 <!-- end generated: rules-semantics -->
 
