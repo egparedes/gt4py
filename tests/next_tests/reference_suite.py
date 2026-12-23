@@ -74,6 +74,8 @@ class Suite:
         implementations: The implementations that can have known deviations.
         has_status: Whether rules and cases have a status, `implemented` or `proposed`.
         cross_chapters: Chapters whose rules have cases in the directories of other chapters.
+        value_chapters: Chapters on what valid programs compute. Their rules have no
+            rejecting cases, and need no `no_reject` for that.
         links: `sphinx` for pages built with Sphinx, `github` for pages read on GitHub.
         extra_blocks: Renders the generated blocks that only this suite has, by block name.
     """
@@ -89,6 +91,7 @@ class Suite:
     implementations: tuple[str, ...] = ()
     has_status: bool = False
     cross_chapters: tuple[str, ...] = ()
+    value_chapters: tuple[str, ...] = ()
     links: Literal["sphinx", "github"] = "sphinx"
     extra_blocks: Callable[[Suite], Mapping[str, str]] = lambda suite: {}
 
@@ -500,7 +503,12 @@ def check_coverage(suite: Suite) -> list[str]:
             ("no_accept", "accepting", not all(rejecting)),
             ("no_reject", "rejecting", any(rejecting)),
         ):
-            if covered and key in rule:
+            if key == "no_reject" and rule["chapter"] in suite.value_chapters:
+                if covered or key in rule:
+                    problems.append(
+                        f"Rule '{rule_id}' is on values, but has rejecting cases or '{key}'."
+                    )
+            elif covered and key in rule:
                 problems.append(f"Rule '{rule_id}' has {kind} cases, but also '{key}'.")
             elif not covered and key not in rule:
                 problems.append(f"Rule '{rule_id}' has no {kind} case and no '{key}'.")
