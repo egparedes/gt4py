@@ -11,9 +11,11 @@
 import pytest
 
 from next_tests import reference_cases, reference_suite
+from next_tests.reference_cases import _tables
 
 
 SUITE = reference_cases.SUITE
+TABLES = SUITE.tables
 CASES = SUITE.cases.values()
 
 
@@ -25,8 +27,10 @@ def test_suite() -> None:
     assert reference_suite.check_suite(SUITE) == []
 
 
-def test_rule_status_agrees_with_cases() -> None:
-    assert reference_suite.check_status(SUITE) == []
+def test_rule_status_agrees_with_cases_and_operator_tables() -> None:
+    drafts = {row.tracking for row in _tables.table_rows(TABLES) if row.tracking}
+    shown = {rule_id for rule_id, rule in SUITE.rules.items() if rule.get("tracking") in drafts}
+    assert reference_suite.check_status(SUITE, other_evidence=shown) == []
 
 
 def test_case_markers_are_registered(pytestconfig: pytest.Config) -> None:

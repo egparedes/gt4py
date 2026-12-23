@@ -68,9 +68,9 @@ Each rule is backed by cases in `tests/next_tests/reference_cases/`: small
 modules with a definition named `entry` and a comment header that gives the
 rule, the expected verdict and the status:
 
-```{literalinclude} ../../../../tests/next_tests/reference_cases/datatypes/param_tuple.py
+```{literalinclude} ../../../../tests/next_tests/reference_cases/numerics/floordiv_values.py
 ---
-caption: The case `datatypes/param_tuple`
+caption: The case `numerics/floordiv_values`
 lines: 9-
 ---
 ```
@@ -80,6 +80,8 @@ checked on every backend. The tests that read the cases are:
 
 - `tests/next_tests/unit_tests/ffront_tests/test_reference_verdicts.py`: the
   verdict of every case, without a backend;
+- `tests/next_tests/unit_tests/ffront_tests/test_reference_tables.py`: every
+  row of the operator tables;
 - `tests/next_tests/integration_tests/feature_tests/ffront_tests/test_reference_values.py`:
   the values of the cases with `EXAMPLES`, on every backend;
 - `tests/next_tests/unit_tests/test_reference_consistency.py`: every rule has
@@ -94,26 +96,46 @@ another symptom is not expected.
 
 <!-- generated: rules-all -->
 
-| Rule                                                                          | Chapter   | Status                                                 |
-| ----------------------------------------------------------------------------- | --------- | ------------------------------------------------------ |
-| {ref}`type-scalar <rule-type-scalar>`                                         | datatypes | implemented                                            |
-| {ref}`type-param <rule-type-param>`                                           | datatypes | proposed (issue draft `18-parameter-kinds-and-str`)    |
-| {ref}`type-annotation <rule-type-annotation>`                                 | datatypes | implemented                                            |
-| {ref}`type-tuple-index <rule-type-tuple-index>`                               | datatypes | implemented                                            |
-| {ref}`type-tuple-nonempty <rule-type-tuple-nonempty>`                         | datatypes | proposed (issue draft `25-empty-tuple`)                |
-| {ref}`type-named-collection <rule-type-named-collection>`                     | datatypes | implemented                                            |
-| {ref}`type-named-collection-inherited <rule-type-named-collection-inherited>` | datatypes | proposed (issue draft `02-inherited-dataclass-fields`) |
-| {ref}`lit-bool <rule-lit-bool>`                                               | literals  | implemented                                            |
-| {ref}`lit-context <rule-lit-context>`                                         | literals  | proposed (issue draft `13-literal-typing`)             |
-| {ref}`lit-default <rule-lit-default>`                                         | literals  | proposed (issue draft `13-literal-typing`)             |
-| {ref}`lit-int-range <rule-lit-int-range>`                                     | literals  | proposed (issue draft `13-literal-typing`)             |
-| {ref}`lit-int-in-float <rule-lit-int-in-float>`                               | literals  | proposed (issue draft `13-literal-typing`)             |
-| {ref}`lit-weak-name <rule-lit-weak-name>`                                     | literals  | proposed (issue draft `22-python-numbers`)             |
-| {ref}`lit-fold <rule-lit-fold>`                                               | literals  | proposed (issue draft `22-python-numbers`)             |
-| {ref}`lit-no-dtype <rule-lit-no-dtype>`                                       | literals  | proposed (issue draft `22-python-numbers`)             |
-| {ref}`lit-capture <rule-lit-capture>`                                         | literals  | proposed (issue draft `13-literal-typing`)             |
-| {ref}`lit-host-value <rule-lit-host-value>`                                   | literals  | proposed (issue draft `13-literal-typing`)             |
-| {ref}`lit-constructor <rule-lit-constructor>`                                 | literals  | implemented                                            |
-| {ref}`lit-python-type-call <rule-lit-python-type-call>`                       | literals  | proposed (issue draft `22-python-numbers`)             |
+| Rule                                                                          | Chapter     | Status                                                 |
+| ----------------------------------------------------------------------------- | ----------- | ------------------------------------------------------ |
+| {ref}`type-scalar <rule-type-scalar>`                                         | datatypes   | implemented                                            |
+| {ref}`type-param <rule-type-param>`                                           | datatypes   | proposed (issue draft `18-parameter-kinds-and-str`)    |
+| {ref}`type-annotation <rule-type-annotation>`                                 | datatypes   | implemented                                            |
+| {ref}`type-tuple-index <rule-type-tuple-index>`                               | datatypes   | implemented                                            |
+| {ref}`type-tuple-nonempty <rule-type-tuple-nonempty>`                         | datatypes   | proposed (issue draft `25-empty-tuple`)                |
+| {ref}`type-named-collection <rule-type-named-collection>`                     | datatypes   | implemented                                            |
+| {ref}`type-named-collection-inherited <rule-type-named-collection-inherited>` | datatypes   | proposed (issue draft `02-inherited-dataclass-fields`) |
+| {ref}`lit-bool <rule-lit-bool>`                                               | literals    | implemented                                            |
+| {ref}`lit-context <rule-lit-context>`                                         | literals    | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-default <rule-lit-default>`                                         | literals    | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-int-range <rule-lit-int-range>`                                     | literals    | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-int-in-float <rule-lit-int-in-float>`                               | literals    | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-weak-name <rule-lit-weak-name>`                                     | literals    | proposed (issue draft `22-python-numbers`)             |
+| {ref}`lit-fold <rule-lit-fold>`                                               | literals    | proposed (issue draft `22-python-numbers`)             |
+| {ref}`lit-no-dtype <rule-lit-no-dtype>`                                       | literals    | proposed (issue draft `22-python-numbers`)             |
+| {ref}`lit-capture <rule-lit-capture>`                                         | literals    | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-host-value <rule-lit-host-value>`                                   | literals    | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-constructor <rule-lit-constructor>`                                 | literals    | implemented                                            |
+| {ref}`lit-python-type-call <rule-lit-python-type-call>`                       | literals    | proposed (issue draft `22-python-numbers`)             |
+| {ref}`expr-binop-dtype <rule-expr-binop-dtype>`                               | expressions | implemented                                            |
+| {ref}`expr-arith <rule-expr-arith>`                                           | expressions | implemented                                            |
+| {ref}`expr-truediv-float <rule-expr-truediv-float>`                           | expressions | implemented                                            |
+| {ref}`expr-truediv-int <rule-expr-truediv-int>`                               | expressions | proposed (issue draft `14-integer-true-division`)      |
+| {ref}`expr-floordiv <rule-expr-floordiv>`                                     | expressions | implemented                                            |
+| {ref}`expr-mod <rule-expr-mod>`                                               | expressions | implemented                                            |
+| {ref}`expr-pow <rule-expr-pow>`                                               | expressions | proposed (issue draft `17-power-operand-types`)        |
+| {ref}`expr-compare <rule-expr-compare>`                                       | expressions | implemented                                            |
+| {ref}`expr-bitwise <rule-expr-bitwise>`                                       | expressions | implemented                                            |
+| {ref}`expr-not <rule-expr-not>`                                               | expressions | implemented                                            |
+| {ref}`expr-boolop <rule-expr-boolop>`                                         | expressions | proposed (issue draft `15-and-or`)                     |
+| {ref}`expr-ifexp <rule-expr-ifexp>`                                           | expressions | implemented                                            |
+| {ref}`expr-call <rule-expr-call>`                                             | expressions | implemented                                            |
+| {ref}`expr-attribute <rule-expr-attribute>`                                   | expressions | implemented                                            |
+| {ref}`expr-name <rule-expr-name>`                                             | expressions | implemented                                            |
+| {ref}`num-floor <rule-num-floor>`                                             | numerics    | implemented                                            |
+| {ref}`num-float-div-zero <rule-num-float-div-zero>`                           | numerics    | implemented                                            |
+| {ref}`num-float-source-order <rule-num-float-source-order>`                   | numerics    | proposed (issue draft `20-floating-point-evaluation`)  |
+| {ref}`num-undefined <rule-num-undefined>`                                     | numerics    | implemented                                            |
+| {ref}`num-selected-branch <rule-num-selected-branch>`                         | numerics    | implemented                                            |
 
 <!-- end generated: rules-all -->

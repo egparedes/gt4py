@@ -11,7 +11,7 @@
 Each module of a chapter subpackage is one case: real GT4Py code whose
 definition is named `entry`, after a comment header (see
 `docs/user/next/reference/index.md`). Pytest does not collect these modules;
-the tests in `unit_tests/ffront_tests/test_reference_verdicts.py` and
+the tests in `unit_tests/ffront_tests/test_reference_*.py` and
 `integration_tests/feature_tests/ffront_tests/test_reference_values.py` load them.
 """
 

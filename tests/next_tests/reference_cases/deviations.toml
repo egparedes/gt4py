@@ -2,8 +2,65 @@
 
 [[deviation]]
 cases = [
+  "expressions/attribute_of_tuple"
+]
+implementations = ["frontend"]
+symptoms = ["AttributeError: object has no attribute 'count'"]
+tracking = "draft:01-attribute-access-crash"
+
+[[deviation]]
+cases = [
+  "expressions/attribute_of_scalar"
+]
+implementations = ["frontend"]
+symptoms = ["AttributeError: object has no attribute 'real'"]
+tracking = "draft:01-attribute-access-crash"
+
+[[deviation]]
+cases = [
+  "expressions/attribute_unknown_field"
+]
+implementations = ["frontend"]
+symptoms = ["AttributeError: object has no attribute 'z'"]
+tracking = "draft:01-attribute-access-crash"
+
+[[deviation]]
+cases = [
   "datatypes/annotation_unresolved"
 ]
 implementations = ["frontend"]
 symptoms = ["NameError: name 'Undefined' is not defined"]
 tracking = "draft:08-local-annotation-nameerror"
+
+[[deviation]]
+cases = [
+  "expressions/name_bound_after_returning_branch"
+]
+implementations = ["frontend"]
+symptoms = ["UndefinedSymbolError: Undeclared symbol 'y'"]
+tracking = "draft:24-names-bound-on-every-path"
+
+[[deviation]]
+cases = [
+  "expressions/attribute_module_private"
+]
+implementations = ["frontend"]
+symptoms = ["AttributeError: __name__"]
+tracking = "draft:29-module-attribute-crash"
+
+[[deviation]]
+cases = [
+  "expressions/attribute_module_function"
+]
+implementations = ["frontend"]
+symptoms = ["ValueError: Type <class 'builtin_function_or_method'> not supported"]
+tracking = "draft:29-module-attribute-crash"
+
+[[deviation]]
+cases = [
+  "expressions/attribute_enum_plain",
+  "expressions/attribute_module_string"
+]
+implementations = ["frontend"]
+symptoms = ["accepted"]
+tracking = "draft:29-module-attribute-crash"

@@ -11,7 +11,16 @@
 # constrains; `category` is syntax, typing or semantics; `status` is
 # implemented or proposed. `no_accept` / `no_reject` say why the rule has no
 # accepting or no rejecting case.
-# - `meta`: the dtypes, the literals of the literal table and the exactness
+# - `operator`: scalar operators. `kinds` are the dtype kinds accepted, both
+# operands of one dtype; `result` is "operand" (the operands' dtype), "bool",
+# or a dtype per kind; `at_main` is what `main` does where it differs.
+# `promotion` (for `**`) says how operands of different dtypes combine:
+# "array-api" uses `promotion`, "base" gives the left operand's dtype.
+# - `promotion`: the array API standard's promotions between signed and
+# unsigned integer dtypes. Dtypes of one kind and signedness promote to the
+# wider one; a signed integer with `uint64`, and an integer with a
+# floating-point dtype, have no promotion.
+# - `meta`: the dtypes, the literals of the operator tables and the exactness
 # bounds of integer literals in floating-point contexts.
 #
 # `tracking` is an issue (`#1234`) or, until the issue is filed, the name of its
@@ -19,10 +28,184 @@
 # states the conservative choice taken meanwhile.
 
 [meta]
+array_api_version = "2025.12"
 dtypes = ["bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64"]
 float_exact_bound = { float32 = 16777216, float64 = 9007199254740992 }
 int_literals = ["1", "300", "16777217", "3000000000", "9007199254740993"]
 other_literals = ["1.0", "True"]
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint", "float"]
+result = "operand"
+rule = "expr-arith"
+symbol = "+"
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint", "float"]
+result = "operand"
+rule = "expr-arith"
+symbol = "-"
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint", "float"]
+result = "operand"
+rule = "expr-arith"
+symbol = "*"
+
+[[operator]]
+arity = 2
+at_main = { result = "operand" }
+kinds = ["int", "uint", "float"]
+result = { int = "float64", uint = "float64", float = "operand" }
+rule = { int = "expr-truediv-int", uint = "expr-truediv-int", float = "expr-truediv-float" }
+symbol = "/"
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint", "float"]
+result = "operand"
+rule = "expr-floordiv"
+symbol = "//"
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint"]
+result = "operand"
+rule = "expr-mod"
+symbol = "%"
+
+[[operator]]
+arity = 2
+at_main = { promotion = "base" }
+kinds = ["int", "uint", "float"]
+promotion = "array-api"
+result = "operand"
+rule = "expr-pow"
+symbol = "**"
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint", "float"]
+result = "bool"
+rule = "expr-compare"
+symbol = "<"
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint", "float"]
+result = "bool"
+rule = "expr-compare"
+symbol = "<="
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint", "float"]
+result = "bool"
+rule = "expr-compare"
+symbol = ">"
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint", "float"]
+result = "bool"
+rule = "expr-compare"
+symbol = ">="
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint", "float"]
+result = "bool"
+rule = "expr-compare"
+symbol = "=="
+
+[[operator]]
+arity = 2
+kinds = ["int", "uint", "float"]
+result = "bool"
+rule = "expr-compare"
+symbol = "!="
+
+[[operator]]
+arity = 2
+kinds = ["bool"]
+result = "operand"
+rule = "expr-bitwise"
+symbol = "&"
+
+[[operator]]
+arity = 2
+kinds = ["bool"]
+result = "operand"
+rule = "expr-bitwise"
+symbol = "|"
+
+[[operator]]
+arity = 2
+kinds = ["bool"]
+result = "operand"
+rule = "expr-bitwise"
+symbol = "^"
+
+[[operator]]
+arity = 2
+kinds = []
+result = "operand"
+rule = "expr-bitwise"
+symbol = "<<"
+
+[[operator]]
+arity = 2
+kinds = []
+result = "operand"
+rule = "expr-bitwise"
+symbol = ">>"
+
+[[operator]]
+arity = 1
+kinds = ["int", "uint", "float"]
+result = "operand"
+rule = "expr-arith"
+symbol = "-"
+
+[[operator]]
+arity = 1
+kinds = ["int", "uint", "float"]
+result = "operand"
+rule = "expr-arith"
+symbol = "+"
+
+[[operator]]
+arity = 1
+kinds = ["bool"]
+result = "operand"
+rule = "expr-bitwise"
+symbol = "~"
+
+[[operator]]
+arity = 1
+kinds = ["bool"]
+result = "operand"
+rule = "expr-not"
+symbol = "not"
+
+[promotion]
+mixed_sign = [
+  ["int8", "uint8", "int16"],
+  ["int16", "uint8", "int16"],
+  ["int32", "uint8", "int32"],
+  ["int64", "uint8", "int64"],
+  ["int8", "uint16", "int32"],
+  ["int16", "uint16", "int32"],
+  ["int32", "uint16", "int32"],
+  ["int64", "uint16", "int64"],
+  ["int8", "uint32", "int64"],
+  ["int16", "uint32", "int64"],
+  ["int32", "uint32", "int64"],
+  ["int64", "uint32", "int64"]
+]
 
 [[rule]]
 category = "typing"
@@ -206,3 +389,181 @@ judgement = "expression typing"
 status = "proposed"
 title = "Python's `int`, `float` and `bool` are not called in a definition"
 tracking = "draft:22-python-numbers"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-binop-dtype"
+judgement = "expression typing"
+status = "implemented"
+title = "The operands of a binary operator other than `**` have the same dtype"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-arith"
+judgement = "expression typing"
+status = "implemented"
+title = "`+`, `-`, `*` and unary `+` and `-` apply to numeric dtypes and keep the dtype"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-truediv-float"
+judgement = "expression typing"
+status = "implemented"
+title = "`/` on a floating-point dtype keeps the dtype"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "expressions"
+id = "expr-truediv-int"
+judgement = "expression typing"
+status = "proposed"
+title = "`/` on an integer dtype gives `float64`"
+tracking = "draft:14-integer-true-division"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-floordiv"
+judgement = "expression typing"
+status = "implemented"
+title = "`//` applies to numeric dtypes and keeps the dtype"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-mod"
+judgement = "expression typing"
+status = "implemented"
+title = "`%` applies to integer dtypes and keeps the dtype"
+
+[[rule]]
+adr = "XXXC"
+category = "typing"
+chapter = "expressions"
+id = "expr-pow"
+judgement = "expression typing"
+status = "proposed"
+title = "`**` follows the array API standard: numeric operands of one kind, promoted; an integer base takes no negative Python-number exponent"
+tracking = "draft:17-power-operand-types"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-compare"
+judgement = "expression typing"
+status = "implemented"
+title = "Comparisons apply to numeric operands of one dtype and give `bool`"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-bitwise"
+judgement = "expression typing"
+status = "implemented"
+title = "`&`, `|`, `^` and `~` apply to `bool` only; there are no shifts"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-not"
+judgement = "expression typing"
+status = "implemented"
+title = "`not` applies to a scalar `bool` and gives a Python `bool`"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "expressions"
+id = "expr-boolop"
+judgement = "expression typing"
+status = "proposed"
+title = "`and` and `or` apply to scalar `bool` operands and short-circuit"
+tracking = "draft:15-and-or"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-ifexp"
+judgement = "expression typing"
+status = "implemented"
+title = "A conditional expression has a scalar `bool` test and branches of one type"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-call"
+judgement = "call checking"
+status = "implemented"
+title = "A call to a definition matches its parameters, positionally or by keyword"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-attribute"
+judgement = "expression typing"
+status = "implemented"
+title = "Attribute access reads a field of a named collection, or a captured value through a module or an `Enum` class"
+
+[[rule]]
+category = "typing"
+chapter = "expressions"
+id = "expr-name"
+judgement = "expression typing"
+status = "implemented"
+title = "A name is a parameter, a local bound on every path to the use, or a captured value"
+
+[[rule]]
+adr = "XXXB"
+category = "semantics"
+chapter = "numerics"
+id = "num-floor"
+judgement = "evaluation"
+no_reject = "A rule of evaluation; the typing of the operators is in `expr-floordiv` and `expr-mod`."
+status = "implemented"
+title = "`//` rounds the quotient toward negative infinity; `%` has the sign of the divisor"
+
+[[rule]]
+adr = "XXXB"
+category = "semantics"
+chapter = "numerics"
+id = "num-float-div-zero"
+judgement = "evaluation"
+no_reject = "A rule of evaluation."
+status = "implemented"
+title = "Floating-point division by zero of typed operands gives the IEEE 754 result"
+
+[[rule]]
+adr = "XXXB"
+category = "semantics"
+chapter = "numerics"
+id = "num-float-source-order"
+judgement = "evaluation"
+no_accept = "Checked bit-exactly per backend in phase 4."
+no_reject = "A rule of evaluation."
+status = "proposed"
+title = "Each floating-point `+`, `-`, `*` and `/` is one IEEE 754 operation, in source order"
+tracking = "draft:20-floating-point-evaluation"
+
+[[rule]]
+adr = "XXXB"
+category = "semantics"
+chapter = "numerics"
+id = "num-undefined"
+judgement = "evaluation"
+no_reject = "An undefined operation makes an execution undefined, not a definition invalid."
+status = "implemented"
+title = "Integer overflow, integer division by zero and a negative integer exponent of typed operands are undefined"
+
+[[rule]]
+adr = "XXXB"
+category = "semantics"
+chapter = "numerics"
+id = "num-selected-branch"
+judgement = "evaluation"
+no_reject = "A rule of evaluation."
+status = "implemented"
+title = "Only the selected branch of an `if` or a conditional expression is evaluated"
