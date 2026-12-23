@@ -850,6 +850,7 @@ title = "The positions that a statement needs follow from its text and its domai
 [[rule]]
 chapter = "semantics"
 id = "gtir-sem-scan-start"
+pending = "whether a `scan` is undefined if a range without positions would give another start"
 title = "A `scan` starts at the first level that is needed"
 
 [[rule]]

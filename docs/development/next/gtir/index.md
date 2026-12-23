@@ -150,7 +150,7 @@ A row marked "pending decision" states the choice that the cases assume until th
 | [gtir-sem-concat-where](semantics.md#rule-gtir-sem-concat-where)                 | semantics                   |
 | [gtir-sem-scan](semantics.md#rule-gtir-sem-scan)                                 | semantics                   |
 | [gtir-sem-demand](semantics.md#rule-gtir-sem-demand)                             | semantics; pending decision |
-| [gtir-sem-scan-start](semantics.md#rule-gtir-sem-scan-start)                     | semantics                   |
+| [gtir-sem-scan-start](semantics.md#rule-gtir-sem-scan-start)                     | semantics; pending decision |
 | [gtir-sem-program](semantics.md#rule-gtir-sem-program)                           | semantics                   |
 | [gtir-sem-temporary](semantics.md#rule-gtir-sem-temporary)                       | semantics                   |
 | [gtir-sem-set-at](semantics.md#rule-gtir-sem-set-at)                             | semantics                   |

@@ -35,7 +35,7 @@ This page says what a well-typed program computes. The operations on scalars hav
 | [gtir-sem-concat-where](semantics.md#rule-gtir-sem-concat-where)                 | `concat_where` selects one of two fields at each position                                   |
 | [gtir-sem-scan](semantics.md#rule-gtir-sem-scan)                                 | `scan` passes a state along an axis                                                         |
 | [gtir-sem-demand](semantics.md#rule-gtir-sem-demand)                             | The positions that a statement needs follow from its text and its domains; pending decision |
-| [gtir-sem-scan-start](semantics.md#rule-gtir-sem-scan-start)                     | A `scan` starts at the first level that is needed                                           |
+| [gtir-sem-scan-start](semantics.md#rule-gtir-sem-scan-start)                     | A `scan` starts at the first level that is needed; pending decision                         |
 | [gtir-sem-program](semantics.md#rule-gtir-sem-program)                           | Statements run in order and change parameters and temporaries                               |
 | [gtir-sem-temporary](semantics.md#rule-gtir-sem-temporary)                       | A temporary has no elements until they are assigned                                         |
 | [gtir-sem-set-at](semantics.md#rule-gtir-sem-set-at)                             | An assignment changes the target on its domain only                                         |
