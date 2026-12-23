@@ -336,6 +336,18 @@ symptoms = ["InvalidSDFGEdgeError"]
 tracking = "draft:dace-concat-where-scan"
 
 [[deviation]]
+cases = ["semantics/demand_two_field_branches"]
+implementations = ["gtfn"]
+symptoms = ["OutsideWrite"]
+tracking = "draft:temporaries-widen-assignment"
+
+[[deviation]]
+cases = ["semantics/set_at_if_branches"]
+implementations = ["gtfn"]
+symptoms = ["WrongResult"]
+tracking = "draft:temporaries-widen-assignment"
+
+[[deviation]]
 cases = ["semantics/scan_start_two_elements"]
 implementations = ["gtfn", "dace"]
 symptoms = ["WrongResult"]

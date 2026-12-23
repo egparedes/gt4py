@@ -50,7 +50,7 @@ The expected values are written by hand. The reference interpreter has to give t
 
 An implementation that fails on a case has an entry in `deviations.toml`, with a reference to the defect and the way in which it fails. The test of that case is a strict expected failure, so the entry has to be removed when the defect is fixed.
 
-The backends run the cases that expect `accept`. The others run on the reference interpreter only, because a compiled program with an undefined result can end the process.
+The backends run the cases that expect `accept`. The others run on the reference interpreter only, because a compiled program with an undefined result can end the process. The fields that a backend gets are parts of larger arrays, and the test fails if the program changes an element around them.
 
 The rule tables of these pages are generated from `tables.toml`. After a change of it, run:
 
