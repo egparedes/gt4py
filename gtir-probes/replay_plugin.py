@@ -96,8 +96,15 @@ def replay(program, args, offset_provider, run):
     signal.alarm(LIMIT)
     t = time.time()
     try:
-        mine = interpreter.run(program, types, tables, before, {})
-        wrong = [n for n in names if not close(mine[n], after[n])]
+        shared = {}
+        for i, name in enumerate(names):
+            for j in range(i):
+                if args[i] is args[j] and isinstance(args[i], common.Field):
+                    shared.setdefault(name, names[j])
+        rec["shared"] = shared
+        inputs = {n: v for n, v in before.items() if n not in shared}
+        mine = interpreter.run(program, types, tables, inputs, {}, shared)
+        wrong = [n for n in inputs if not close(mine[n], after[n])]
         rec["result"] = "same" if not wrong else f"DIFFERENT {wrong}"
         if wrong:
             rec["mine"], rec["theirs"] = (
