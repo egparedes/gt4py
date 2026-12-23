@@ -64,7 +64,7 @@ def check() -> None:
     for suite in _load_suites():
         try:
             problems += [f"{suite.name}: {problem}" for problem in core.check_suite(suite)]
-        except ValueError as e:
+        except (OSError, ValueError) as e:
             problems.append(f"{suite.name}: {e}")
     for problem in problems:
         typer.echo(problem, err=True)
