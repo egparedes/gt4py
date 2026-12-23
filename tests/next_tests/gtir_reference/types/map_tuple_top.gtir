@@ -1,0 +1,6 @@
+# rule: gtir-type-map-tuple
+# expect: accept
+# params: x: f64
+# type: {f64, f64}
+
+map_tuple(λ(e) → e[0])({{x, 1}, {x, 2}})

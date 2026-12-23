@@ -1,0 +1,6 @@
+# rule: gtir-type-neighbors
+# expect: reject
+# params: f: [IDimₕ] f64
+# type: [IDimₕ] f64
+
+as_fieldop(λ(i) → list_get(1, neighbors(IDimₕ→IDimₕ, i)), c⟨ IDimₕ: [0, 4[ ⟩)(f)

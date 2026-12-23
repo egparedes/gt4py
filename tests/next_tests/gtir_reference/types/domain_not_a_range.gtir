@@ -1,0 +1,7 @@
+# rule: gtir-type-domain
+# expect: reject
+# params: a: [IDimₕ] f64, out: [IDimₕ] f64
+
+p(a, out) {
+  out @ c⟨ 4 ⟩ ← a;
+}

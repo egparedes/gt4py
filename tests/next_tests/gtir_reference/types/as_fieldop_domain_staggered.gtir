@@ -1,0 +1,6 @@
+# rule: gtir-type-as-fieldop-domain
+# expect: reject
+# params: f: [IDimₕ] f64, g: [_StaggeredIDimₕ] f64
+# type: [IDimₕ] f64
+
+as_fieldop(λ(i, j) → ·i + ·j)(f, g)

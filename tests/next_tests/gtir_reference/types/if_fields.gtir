@@ -1,0 +1,6 @@
+# rule: gtir-type-if
+# expect: accept
+# params: b: i1, f: [IDimₕ] f64, g: [IDimₕ] f64
+# type: [IDimₕ] f64
+
+if b then f else g

@@ -1,0 +1,6 @@
+# rule: gtir-type-reduce
+# expect: reject
+# params: x: f64
+# type: f64
+
+reduce(plus, 0.0)(x)

@@ -34,18 +34,29 @@ def _render_scalars(tables: core.Tables) -> str:
     return core.render_table(["Type builtin", "Name in the text form"], rows)
 
 
+def _render_builtins(suite: core.Suite) -> str:
+    rows = [
+        [", ".join(f"`{name}`" for name in entry["names"]), core.rule_link(suite, entry["rule"])]
+        for entry in suite.tables["builtin"]
+    ]
+    return core.render_table(["Builtins", "Typing rule"], rows)
+
+
 SUITE: Final = core.Suite(
     name="gtir",
     cases_dir=_HERE,
     pages_dir=core.REPO_ROOT / "docs" / "development" / "next" / "gtir",
-    chapters=("syntax",),
+    chapters=("syntax", "types"),
     case_glob="*/*.gtir",
-    # `same` is another text for the same program: the calls that a short form stands for.
-    header_keys=("same",),
-    implementations=("parser", "printer"),
+    # - `same`: another text for the same program, the calls that a short form stands for.
+    # - `params`, `offsets`: the types of the parameters and connectivities, see `notation`.
+    # - `type`: the type of the expression, in a case that is not a whole program.
+    header_keys=("same", "params", "offsets", "type"),
+    implementations=("parser", "printer", "inference"),
     links="github",
     extra_blocks=lambda suite: {
         "operators": _render_operators(suite.tables),
         "scalars": _render_scalars(suite.tables),
+        "builtins": _render_builtins(suite),
     },
 )

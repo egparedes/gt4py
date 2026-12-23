@@ -1,0 +1,6 @@
+# rule: gtir-type-scan
+# expect: accept
+# params: f: [KDimᵥ] f64
+# type: {[KDimᵥ] f64, [KDimᵥ] i1}
+
+as_fieldop(scan(λ(s, i) → {s[0] + ·i, False}, True, {0.0, True}, KDimᵥ), c⟨ KDimᵥ: [0, 4[ ⟩)(f)

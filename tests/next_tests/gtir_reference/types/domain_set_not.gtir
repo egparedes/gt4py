@@ -1,0 +1,6 @@
+# rule: gtir-type-logic
+# expect: reject
+# params: f: [IDimₕ] f64
+# type: [IDimₕ] f64
+
+concat_where(¬(IDimₕ < 2), f, f)

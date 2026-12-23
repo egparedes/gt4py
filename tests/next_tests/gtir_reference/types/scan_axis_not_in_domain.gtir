@@ -1,0 +1,6 @@
+# rule: gtir-type-scan
+# expect: reject
+# params: f: [IDimₕ] f64
+# type: [IDimₕ] f64
+
+as_fieldop(scan(λ(s, i) → s + ·i, True, 0.0, KDimᵥ), c⟨ IDimₕ: [0, 4[ ⟩)(f)

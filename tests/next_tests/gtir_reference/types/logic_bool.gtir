@@ -1,0 +1,6 @@
+# rule: gtir-type-logic
+# expect: accept
+# params: b: i1
+# type: i1
+
+xor_(¬b, b ∧ b)

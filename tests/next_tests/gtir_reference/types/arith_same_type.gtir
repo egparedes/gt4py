@@ -1,0 +1,6 @@
+# rule: gtir-type-arith
+# expect: accept
+# params: x: u8, y: u8
+# type: u8
+
+x + y × x

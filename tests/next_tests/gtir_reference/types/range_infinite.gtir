@@ -1,0 +1,6 @@
+# rule: gtir-type-range
+# expect: accept
+# params: f: [IDimₕ] f64
+# type: [IDimₕ] f64
+
+concat_where(c⟨ IDimₕ: [-∞, 2[ ⟩, f, f)

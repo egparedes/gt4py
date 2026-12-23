@@ -1,0 +1,6 @@
+# rule: gtir-type-power
+# expect: accept
+# params: x: f32
+# type: f32
+
+power(x, 2)

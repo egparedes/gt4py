@@ -1,0 +1,5 @@
+# rule: gtir-type-as-fieldop
+# expect: reject
+# type: [IDimₕ] f64
+
+as_fieldop(1.0, c⟨ IDimₕ: [0, 4[ ⟩)()

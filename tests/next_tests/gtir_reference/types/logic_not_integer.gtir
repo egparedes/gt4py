@@ -1,0 +1,6 @@
+# rule: gtir-type-logic
+# expect: reject
+# params: n: i32
+# type: i1
+
+¬n

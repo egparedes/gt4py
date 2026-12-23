@@ -1,0 +1,6 @@
+# rule: gtir-type-lift
+# expect: reject
+# params: f: [IDimₕ] f64
+# type: [IDimₕ] f64
+
+as_fieldop(λ(i) → ·(↑(·i))(i), c⟨ IDimₕ: [0, 4[ ⟩)(f)

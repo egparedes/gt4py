@@ -1,0 +1,7 @@
+# rule: gtir-type-map-list
+# expect: accept
+# params: f: [Edgeₕ] f64
+# offsets: V2E: Vertexₕ × V2Eₗ[4] → Edgeₕ
+# type: [Vertexₕ] f64
+
+as_fieldop(λ(i) → reduce(plus, 0.0)(map_list(multiplies)(neighbors(V2Eₒ, i), make_const_list(2.0))), u⟨ Vertexₕ: [0, 4[ ⟩)(f)

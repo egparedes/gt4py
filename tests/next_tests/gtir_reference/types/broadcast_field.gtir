@@ -1,0 +1,6 @@
+# rule: gtir-type-broadcast
+# expect: accept
+# params: f: [KDimᵥ] f64
+# type: [IDimₕ, KDimᵥ] f64
+
+broadcast(f, {IDimₕ, KDimᵥ})

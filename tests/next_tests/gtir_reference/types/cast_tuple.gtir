@@ -1,0 +1,6 @@
+# rule: gtir-type-cast
+# expect: reject
+# params: t: {f64, f64}
+# type: f32
+
+cast_(t, float32)

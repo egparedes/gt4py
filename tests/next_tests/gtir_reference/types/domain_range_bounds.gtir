@@ -1,0 +1,7 @@
+# rule: gtir-type-domain-range
+# expect: accept
+# params: a: [IDimₕ] f64, out: [IDimₕ] f64
+
+p(a, out) {
+  out @ c⟨ IDimₕ: [get_domain_range(out, IDimₕ)[0], get_domain_range(out, IDimₕ)[1][ ⟩ ← a;
+}

@@ -1,0 +1,6 @@
+# rule: gtir-type-if
+# expect: reject
+# params: n: i32, x: f64
+# type: f64
+
+if n then x else x

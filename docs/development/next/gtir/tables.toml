@@ -6,10 +6,115 @@
 #
 # - `rule`: the rule index. `no_accept` / `no_reject` say why a rule has no
 # accepting or no rejecting case. `pending` names an open question on the rule.
+# - `builtin`: the typing rule of each builtin.
 # - `node`: the rule that defines each node class of `iterator/ir.py`.
 # - `operator`: the operators of the text form. A higher `precedence` binds
 # tighter; binary operators of one precedence associate to the left.
 # - `scalar`: the scalar types and their names in the text form.
+
+[[builtin]]
+names = ["plus", "minus", "multiplies", "divides", "floordiv", "mod", "minimum", "maximum", "fmod", "abs", "neg"]
+rule = "gtir-type-arith"
+
+[[builtin]]
+names = ["sin", "cos", "tan", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh", "arcsinh", "arccosh", "arctanh", "sqrt", "cbrt", "exp", "log", "gamma", "floor", "ceil", "trunc", "isfinite", "isinf", "isnan"]
+rule = "gtir-type-math"
+
+[[builtin]]
+names = ["power"]
+rule = "gtir-type-power"
+
+[[builtin]]
+names = ["eq", "not_eq", "less", "less_equal", "greater", "greater_equal"]
+rule = "gtir-type-compare"
+
+[[builtin]]
+names = ["and_", "or_", "xor_", "not_"]
+rule = "gtir-type-logic"
+
+[[builtin]]
+names = ["cast_", "bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64"]
+rule = "gtir-type-cast"
+
+[[builtin]]
+names = ["if_"]
+rule = "gtir-type-if"
+
+[[builtin]]
+names = ["make_tuple"]
+rule = "gtir-type-tuple"
+
+[[builtin]]
+names = ["tuple_get"]
+rule = "gtir-type-tuple-get"
+
+[[builtin]]
+names = ["map_tuple", "tree_map_tuple"]
+rule = "gtir-type-map-tuple"
+
+[[builtin]]
+names = ["named_range"]
+rule = "gtir-type-range"
+
+[[builtin]]
+names = ["cartesian_domain", "unstructured_domain"]
+rule = "gtir-type-domain"
+
+[[builtin]]
+names = ["get_domain_range"]
+rule = "gtir-type-domain-range"
+
+[[builtin]]
+names = ["shift"]
+rule = "gtir-type-shift"
+
+[[builtin]]
+names = ["deref"]
+rule = "gtir-type-deref"
+
+[[builtin]]
+names = ["can_deref"]
+rule = "gtir-type-can-deref"
+
+[[builtin]]
+names = ["lift"]
+rule = "gtir-type-lift"
+
+[[builtin]]
+names = ["neighbors"]
+rule = "gtir-type-neighbors"
+
+[[builtin]]
+names = ["make_const_list", "list_get"]
+rule = "gtir-type-list"
+
+[[builtin]]
+names = ["map_list"]
+rule = "gtir-type-map-list"
+
+[[builtin]]
+names = ["reduce"]
+rule = "gtir-type-reduce"
+
+[[builtin]]
+names = ["as_fieldop"]
+rule = "gtir-type-as-fieldop"
+
+[[builtin]]
+names = ["scan"]
+rule = "gtir-type-scan"
+
+[[builtin]]
+names = ["broadcast"]
+rule = "gtir-type-broadcast"
+
+[[builtin]]
+names = ["index"]
+rule = "gtir-type-index"
+
+[[builtin]]
+names = ["concat_where"]
+rule = "gtir-type-concat-where"
 
 [[node]]
 name = "Program"
@@ -255,6 +360,187 @@ chapter = "syntax"
 id = "gtir-syn-unique"
 pending = "whether a program parameter can have the name of a builtin"
 title = "A scope does not declare a name twice"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-param"
+no_reject = "a case cannot declare a parameter of another type"
+title = "A parameter is a scalar, a field, or a tuple of them"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-dims"
+title = "The dimensions of a field or domain have a fixed order"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-function"
+title = "A function can use the functions defined before it"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-call"
+title = "A call has as many arguments as the function has parameters"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-temporary"
+title = "A temporary is a field on its domain"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-set-at"
+title = "The target, the value and the domain have the same structure"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-if-stmt"
+title = "The condition of a statement is a `bool`"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-arith"
+title = "Arithmetic works on numbers of one type"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-math"
+title = "Mathematical functions work on floating-point numbers"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-power"
+title = "`power` has the type of its base"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-compare"
+title = "A comparison of two scalars of one type is a `bool`"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-logic"
+title = "Logical operations work on `bool`"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-cast"
+title = "`cast_` converts a scalar to a type builtin"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-if"
+title = "The branches of `if_` have one type"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-tuple"
+title = "The elements of a tuple are values"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-tuple-get"
+title = "The index of `tuple_get` is a literal"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-map-tuple"
+title = "`map_tuple` and `tree_map_tuple` apply a function to the elements of a tuple"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-range"
+title = "The bounds of a range are integers"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-domain"
+title = "A domain is a product of ranges"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-domain-set"
+title = "Comparing a dimension with an integer gives a domain"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-domain-range"
+title = "`get_domain_range` gives two integers"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-offset"
+title = "The offset provider defines every `OffsetLiteral`"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-shift"
+title = "A shift replaces a dimension of the position"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-deref"
+title = "An iterator can be dereferenced where its field is defined"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-can-deref"
+title = "`can_deref` works on every iterator"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-lift"
+title = "`lift` turns a stencil into a function between iterators"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-neighbors"
+title = "`neighbors` gives a list over the local dimension of the offset"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-list"
+title = "A list has scalar elements"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-map-list"
+title = "`map_list` combines lists over one local dimension"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-reduce"
+title = "`reduce` keeps the type of its initial value"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-as-fieldop"
+title = "`as_fieldop` applies a stencil on a domain"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-as-fieldop-domain"
+title = "Without a domain, the dimensions follow from the iterators that are read"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-scan"
+title = "`scan` keeps the type of its state"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-broadcast"
+title = "`broadcast` adds dimensions"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-index"
+title = "`index` is a field of integers"
+
+[[rule]]
+chapter = "types"
+id = "gtir-type-concat-where"
+title = "`concat_where` combines two fields of one type"
 
 [[scalar]]
 name = "bool"

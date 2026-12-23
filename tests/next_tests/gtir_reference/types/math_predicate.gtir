@@ -1,0 +1,6 @@
+# rule: gtir-type-math
+# expect: accept
+# params: x: f64
+# type: i1
+
+isnan(x)

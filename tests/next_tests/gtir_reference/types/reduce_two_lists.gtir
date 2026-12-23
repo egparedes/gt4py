@@ -1,0 +1,7 @@
+# rule: gtir-type-reduce
+# expect: accept
+# params: f: [Edgeₕ] f64, g: [Vertexₕ, V2Eₗ] f64
+# offsets: V2E: Vertexₕ × V2Eₗ[4] → Edgeₕ
+# type: [Vertexₕ] f64
+
+as_fieldop(λ(i, l) → reduce(λ(acc, x, y) → acc + x × y, 0.0)(neighbors(V2Eₒ, i), ·l), u⟨ Vertexₕ: [0, 4[ ⟩)(f, g)

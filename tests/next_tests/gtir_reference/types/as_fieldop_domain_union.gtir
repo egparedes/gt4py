@@ -1,0 +1,6 @@
+# rule: gtir-type-as-fieldop-domain
+# expect: accept
+# params: f: [IDimₕ] f64, g: [KDimᵥ] f64
+# type: [IDimₕ, KDimᵥ] f64
+
+as_fieldop(λ(i, j) → ·i + ·j)(f, g)

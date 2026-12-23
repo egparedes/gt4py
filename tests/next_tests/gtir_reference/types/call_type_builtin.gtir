@@ -1,0 +1,6 @@
+# rule: gtir-type-call
+# expect: reject
+# params: x: f64
+# type: i32
+
+int32(x)

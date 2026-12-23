@@ -1,0 +1,6 @@
+# rule: gtir-type-deref
+# expect: accept
+# params: f: [KDimᵥ] f64
+# type: [IDimₕ, KDimᵥ] f64
+
+as_fieldop(λ(i) → ·i, c⟨ IDimₕ: [0, 4[, KDimᵥ: [0, 4[ ⟩)(f)

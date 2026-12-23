@@ -1,0 +1,6 @@
+# rule: gtir-type-call
+# expect: reject
+# params: f: [KDimᵥ] f64
+# type: [KDimᵥ] f64
+
+as_fieldop(λ(i) → scan(λ(s, j) → s + ·j, True, 0.0, KDimᵥ)(i), c⟨ KDimᵥ: [0, 4[ ⟩)(f)

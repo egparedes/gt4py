@@ -1,0 +1,6 @@
+# rule: gtir-type-map-list
+# expect: reject
+# params: x: f64
+# type: f64
+
+list_get(0, map_list(neg)(make_const_list(x)))

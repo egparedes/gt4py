@@ -1,0 +1,6 @@
+# rule: gtir-type-if
+# expect: accept
+# params: b: i1, f: [IDimₕ] f64
+# type: [IDimₕ] f64
+
+as_fieldop(λ(i) → ·(if b then i else ⟪IDimₕ→IDimₕ, 1⟫(i)), c⟨ IDimₕ: [0, 4[ ⟩)(f)

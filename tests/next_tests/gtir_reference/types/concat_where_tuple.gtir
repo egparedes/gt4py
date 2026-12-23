@@ -1,0 +1,6 @@
+# rule: gtir-type-concat-where
+# expect: accept
+# params: f: [KDimᵥ] f64
+# type: {[KDimᵥ] f64, [KDimᵥ] i32}
+
+concat_where(KDimᵥ < 2, {f, 1}, {f, 2})

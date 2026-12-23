@@ -1,0 +1,6 @@
+# rule: gtir-type-arith
+# expect: accept
+# params: n: i64
+# type: i64
+
+abs(neg(n))
