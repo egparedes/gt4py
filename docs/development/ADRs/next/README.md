@@ -31,6 +31,15 @@ Writing a new ADR is simple:
 - [0013 - Scalar vs 0d-Fields](0013-Scalar_vs_0d_Fields.md)
 - [0030 - Compile-Time Values](0030-Compile_Time_Values.md)
 
+### Language Definition #language
+
+Drafts with placeholder numbers, which are assigned at merge. They are decided by the author and not yet reviewed by the maintainers.
+
+- [XXXA - Language Reference and Conformance Suite](XXXA-Language_Reference_and_Conformance_Suite.md) (draft)
+- [XXXB - Scalar Semantics](XXXB-Scalar_Semantics.md) (draft)
+- [XXXC - Resolution of Semantic Conflicts](XXXC-Resolution_of_Semantic_Conflicts.md) (draft)
+- [XXXD - Boolean Dtype Constructor](XXXD-Boolean_Dtype_Constructor.md) (draft)
+
 ### Iterator IR #iterator
 
 - [0003 - Iterator View Tuple Support for Fields](0003-Iterator_View_Tuple_Support_for_Fields.md)
