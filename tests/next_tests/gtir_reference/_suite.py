@@ -42,9 +42,10 @@ SUITE: Final = core.Suite(
     case_glob="*/*.gtir",
     # `same` is another text for the same program: the calls that a short form stands for.
     header_keys=("same",),
+    implementations=("parser", "printer"),
     links="github",
-    extra_blocks=lambda tables: {
-        "operators": _render_operators(tables),
-        "scalars": _render_scalars(tables),
+    extra_blocks=lambda suite: {
+        "operators": _render_operators(suite.tables),
+        "scalars": _render_scalars(suite.tables),
     },
 )
