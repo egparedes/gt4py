@@ -103,3 +103,12 @@ maxdepth: 1
 ---
 python/running
 ```
+
+```{toctree}
+---
+caption: Language reference
+maxdepth: 1
+---
+reference/index
+reference/datatypes
+```
