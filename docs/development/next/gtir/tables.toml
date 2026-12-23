@@ -170,7 +170,6 @@ title = "A number without a type has a default type"
 [[rule]]
 chapter = "syntax"
 id = "gtir-syn-literal-typed"
-pending = "whether a value outside the type is rejected"
 title = "`value:type` gives a literal its type, which has to contain the value"
 
 [[rule]]
@@ -253,7 +252,6 @@ title = "Every name refers to a declaration that is visible"
 [[rule]]
 chapter = "syntax"
 id = "gtir-syn-unique"
-pending = "whether a program parameter can have the name of a builtin"
 title = "A scope does not declare a name twice"
 
 [[scalar]]

@@ -36,32 +36,30 @@ The rule tables of these pages are generated from `tables.toml`. After a change 
 ./scripts/run reference-suite generate
 ```
 
-A row marked "pending decision" states the choice that the cases assume until the question named in `tables.toml` is answered.
-
 ## All rules
 
 <!-- generated: rules-all -->
 
-| Rule                                                            | Chapter                  |
-| --------------------------------------------------------------- | ------------------------ |
-| [gtir-syn-tokens](syntax.md#rule-gtir-syn-tokens)               | syntax                   |
-| [gtir-syn-literal](syntax.md#rule-gtir-syn-literal)             | syntax                   |
-| [gtir-syn-literal-typed](syntax.md#rule-gtir-syn-literal-typed) | syntax; pending decision |
-| [gtir-syn-infinity](syntax.md#rule-gtir-syn-infinity)           | syntax                   |
-| [gtir-syn-dimension](syntax.md#rule-gtir-syn-dimension)         | syntax                   |
-| [gtir-syn-offset](syntax.md#rule-gtir-syn-offset)               | syntax                   |
-| [gtir-syn-call](syntax.md#rule-gtir-syn-call)                   | syntax                   |
-| [gtir-syn-lambda](syntax.md#rule-gtir-syn-lambda)               | syntax                   |
-| [gtir-syn-operator](syntax.md#rule-gtir-syn-operator)           | syntax                   |
-| [gtir-syn-precedence](syntax.md#rule-gtir-syn-precedence)       | syntax                   |
-| [gtir-syn-if](syntax.md#rule-gtir-syn-if)                       | syntax                   |
-| [gtir-syn-bracket](syntax.md#rule-gtir-syn-bracket)             | syntax                   |
-| [gtir-syn-program](syntax.md#rule-gtir-syn-program)             | syntax                   |
-| [gtir-syn-function](syntax.md#rule-gtir-syn-function)           | syntax                   |
-| [gtir-syn-temporary](syntax.md#rule-gtir-syn-temporary)         | syntax                   |
-| [gtir-syn-set-at](syntax.md#rule-gtir-syn-set-at)               | syntax                   |
-| [gtir-syn-if-stmt](syntax.md#rule-gtir-syn-if-stmt)             | syntax                   |
-| [gtir-syn-scope](syntax.md#rule-gtir-syn-scope)                 | syntax                   |
-| [gtir-syn-unique](syntax.md#rule-gtir-syn-unique)               | syntax; pending decision |
+| Rule                                                            | Chapter |
+| --------------------------------------------------------------- | ------- |
+| [gtir-syn-tokens](syntax.md#rule-gtir-syn-tokens)               | syntax  |
+| [gtir-syn-literal](syntax.md#rule-gtir-syn-literal)             | syntax  |
+| [gtir-syn-literal-typed](syntax.md#rule-gtir-syn-literal-typed) | syntax  |
+| [gtir-syn-infinity](syntax.md#rule-gtir-syn-infinity)           | syntax  |
+| [gtir-syn-dimension](syntax.md#rule-gtir-syn-dimension)         | syntax  |
+| [gtir-syn-offset](syntax.md#rule-gtir-syn-offset)               | syntax  |
+| [gtir-syn-call](syntax.md#rule-gtir-syn-call)                   | syntax  |
+| [gtir-syn-lambda](syntax.md#rule-gtir-syn-lambda)               | syntax  |
+| [gtir-syn-operator](syntax.md#rule-gtir-syn-operator)           | syntax  |
+| [gtir-syn-precedence](syntax.md#rule-gtir-syn-precedence)       | syntax  |
+| [gtir-syn-if](syntax.md#rule-gtir-syn-if)                       | syntax  |
+| [gtir-syn-bracket](syntax.md#rule-gtir-syn-bracket)             | syntax  |
+| [gtir-syn-program](syntax.md#rule-gtir-syn-program)             | syntax  |
+| [gtir-syn-function](syntax.md#rule-gtir-syn-function)           | syntax  |
+| [gtir-syn-temporary](syntax.md#rule-gtir-syn-temporary)         | syntax  |
+| [gtir-syn-set-at](syntax.md#rule-gtir-syn-set-at)               | syntax  |
+| [gtir-syn-if-stmt](syntax.md#rule-gtir-syn-if-stmt)             | syntax  |
+| [gtir-syn-scope](syntax.md#rule-gtir-syn-scope)                 | syntax  |
+| [gtir-syn-unique](syntax.md#rule-gtir-syn-unique)               | syntax  |
 
 <!-- end generated: rules-all -->
