@@ -54,6 +54,8 @@ The others are local:
 10. Backends are bound only on accepted programs. Rejecting invalid ones is the task of the type inference.
 11. A parameter of a lambda, also the one of a `let`, can shadow a builtin. A parameter of the program, a function definition and a temporary cannot.
 12. A literal has a value that its type contains: `300:i8` is invalid. A floating-point type contains every number, rounded to its nearest value.
+13. An undefined value that is computed makes the result undefined, also if it is not used. Only the branch of `if_` that is not selected is not computed. Otherwise every implementation would have to prove that a value is not needed.
+14. Two parameters of a program can share memory only if the program does not assign a shared element. A program that exchanges two fields has each of them as one parameter.
 
 ## Consequences
 
