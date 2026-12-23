@@ -1,0 +1,4 @@
+# rule: gtir-syn-bracket
+# expect: reject
+
+(a, b)

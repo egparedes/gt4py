@@ -1,0 +1,7 @@
+# rule: gtir-syn-function
+# expect: reject
+
+p(a, out) {
+  fun = plus;
+  out @ c⟨ IDimₕ: [0, 4[ ⟩ ← a;
+}

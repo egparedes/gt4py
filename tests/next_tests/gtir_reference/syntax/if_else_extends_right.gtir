@@ -1,0 +1,5 @@
+# rule: gtir-syn-if
+# expect: accept
+# same: if_(c, a, plus(b, 1))
+
+if c then a else b + 1

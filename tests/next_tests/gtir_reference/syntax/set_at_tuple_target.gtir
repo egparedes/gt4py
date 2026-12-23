@@ -1,0 +1,6 @@
+# rule: gtir-syn-set-at
+# expect: accept
+
+p(a, b, out) {
+  {out, b} @ {c⟨ IDimₕ: [0, 4[ ⟩, c⟨ IDimₕ: [0, 4[ ⟩} ← {a, a};
+}

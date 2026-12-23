@@ -1,0 +1,13 @@
+# Known deviations from the definition of GTIR, see `reference_suite.load_deviations`.
+
+[[deviation]]
+cases = ["syntax/literal_typed_fraction", "syntax/literal_typed_out_of_range"]
+implementations = ["parser"]
+symptoms = ["accepted"]
+tracking = "draft:literal-value-not-checked"
+
+[[deviation]]
+cases = ["syntax/set_at_closure"]
+implementations = ["parser"]
+symptoms = ["accepted"]
+tracking = "draft:removed-grammar-productions"

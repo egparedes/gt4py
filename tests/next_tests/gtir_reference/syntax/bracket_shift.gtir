@@ -1,0 +1,5 @@
+# rule: gtir-syn-bracket
+# expect: accept
+# same: shift(V2Eₒ, 0, Koffₒ, 1)
+
+⟪V2Eₒ, 0, Koffₒ, 1⟫

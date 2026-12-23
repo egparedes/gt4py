@@ -1,0 +1,4 @@
+# rule: gtir-syn-offset
+# expect: reject
+
+IDimₕ → V2Eₒ

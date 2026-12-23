@@ -1,0 +1,5 @@
+# rule: gtir-syn-precedence
+# expect: accept
+# same: lift(f)(x)
+
+(↑f)(x)

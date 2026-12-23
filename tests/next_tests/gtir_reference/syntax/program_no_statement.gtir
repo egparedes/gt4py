@@ -1,0 +1,5 @@
+# rule: gtir-syn-program
+# expect: reject
+
+p(a, out) {
+}

@@ -1,0 +1,5 @@
+# rule: gtir-syn-literal
+# expect: accept
+# same: -2147483648:i32
+
+-2147483648

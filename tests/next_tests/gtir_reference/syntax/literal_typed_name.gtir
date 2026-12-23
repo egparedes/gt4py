@@ -1,0 +1,4 @@
+# rule: gtir-syn-literal-typed
+# expect: reject
+
+x:i32

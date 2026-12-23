@@ -1,0 +1,9 @@
+# rule: gtir-syn-program
+# expect: accept
+
+p(a, out) {
+  fun = λ(x) → x;
+  tmp = temporary(domain=c⟨ IDimₕ: [0, 4[ ⟩, dtype=f64);
+  tmp @ c⟨ IDimₕ: [0, 4[ ⟩ ← fun(a);
+  out @ c⟨ IDimₕ: [0, 4[ ⟩ ← tmp;
+}

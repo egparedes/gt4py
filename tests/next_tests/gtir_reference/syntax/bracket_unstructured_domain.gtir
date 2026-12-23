@@ -1,0 +1,5 @@
+# rule: gtir-syn-bracket
+# expect: accept
+# same: unstructured_domain(named_range(Vertexₕ, 0, n), named_range(KDimᵥ, 0, 1))
+
+u⟨ Vertexₕ: [0, n[, KDimᵥ: [0, 1[ ⟩

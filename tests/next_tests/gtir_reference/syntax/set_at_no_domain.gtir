@@ -1,0 +1,6 @@
+# rule: gtir-syn-set-at
+# expect: reject
+
+p(a, out) {
+  out ← a;
+}

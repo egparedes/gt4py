@@ -1,0 +1,6 @@
+# rule: gtir-syn-if-stmt
+# expect: reject
+
+p(a, c, out) {
+  if c { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← a; } else { }
+}

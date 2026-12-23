@@ -1,0 +1,4 @@
+# rule: gtir-syn-lambda
+# expect: reject
+
+λ(1) → 1

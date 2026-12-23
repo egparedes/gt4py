@@ -1,0 +1,5 @@
+# rule: gtir-syn-infinity
+# expect: accept
+# same: named_range(IDimₕ, -∞, ∞)
+
+IDimₕ: [-∞, ∞[

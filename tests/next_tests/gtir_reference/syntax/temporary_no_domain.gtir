@@ -1,0 +1,7 @@
+# rule: gtir-syn-temporary
+# expect: reject
+
+p(a, out) {
+  tmp = temporary(dtype=f64);
+  out @ c⟨ IDimₕ: [0, 4[ ⟩ ← a;
+}

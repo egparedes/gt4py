@@ -1,0 +1,4 @@
+# rule: gtir-syn-if
+# expect: reject
+
+if c then λ(x) → x else b

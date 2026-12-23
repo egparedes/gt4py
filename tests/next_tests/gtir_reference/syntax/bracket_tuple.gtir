@@ -1,0 +1,5 @@
+# rule: gtir-syn-bracket
+# expect: accept
+# same: make_tuple(a, make_tuple(b), make_tuple())
+
+{a, {b}, {}}

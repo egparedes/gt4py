@@ -1,0 +1,5 @@
+# rule: gtir-syn-offset
+# expect: accept
+# same: IDimₕ→JDimₕ
+
+IDimₕ → JDimₕ

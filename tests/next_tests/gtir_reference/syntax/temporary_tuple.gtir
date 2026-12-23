@@ -1,0 +1,7 @@
+# rule: gtir-syn-temporary
+# expect: accept
+
+p(a, out) {
+  tmp = temporary(domain=c⟨ IDimₕ: [0, 4[ ⟩, dtype={f64, {i32}});
+  out @ c⟨ IDimₕ: [0, 4[ ⟩ ← a;
+}
