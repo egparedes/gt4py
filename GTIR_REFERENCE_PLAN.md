@@ -1,6 +1,7 @@
 # A definition of GTIR and its conformance suite: plan
 
-- **Status:** draft for the author's review. No decision below is taken, except those the author accepted before the plan was written (§1.1). Nothing in `src/` changes.
+- **Status:** accepted by the author on 2026-12-23, including the recommendations for D1 to D12 (§6). Nothing in `src/` changes.
+- **Delivery:** native PR stacks in the fork `egparedes/gt4py`, reviewed there and not merged. One PR with the infrastructure shared with the DSL reference targets the fork's `main`; the two suites are separate stacks on its branch. No PR or issue is opened upstream until the author asks for it, at the end of the work. This plan, the probes and the issue drafts stay on a branch without a PR.
 - **Base:** `main` at `5eb3fdc19` (2026-12-22).
 - **Evidence:** the probes in `gtir-probes/` (programs, harness and `results.txt`), run on the CPU backends. Appendix A says how, and what was not run.
 - **Related work:** the DSL reference in the workspace `next-dsl-reference-plan` (`DSL_REFERENCE_PLAN.md` there), called "the DSL reference" below. It is unmerged, and its decisions are not yet reviewed by the other maintainers.
@@ -21,7 +22,7 @@ Three findings shape the plan:
 - **There is no single GTIR in use.** The frontend and the backends' code generators consume different forms of it. The definition needs named profiles that follow the pipeline stages (§2.2).
 - **Agreement between backends is weak evidence.** The seven configurations probed are three executors, and most of them share one pass pipeline (§2.1).
 
-**Needed from the author now:** the twelve decisions of §6. D1 to D5 decide the shape of the semantics; the others are local. Phase 1 can start without them, phase 2 cannot.
+The twelve decisions of §6 are settled as recommended. D1 to D5 decide the shape of the semantics; the others are local.
 
 ### 1.1 Already accepted by the author
 
@@ -220,11 +221,11 @@ The DSL suite's agent agrees with splitting its `_tables.py` into a shared core 
 - **Shared:** table loading, case headers, tracking references, the rule index and generated page blocks, generic consistency checks, strict expected failures.
 - **Separate:** rule tables, cases, runners.
 - The core uses only the standard library and is loaded by path, because `next_tests/__init__.py` imports `gt4py`.
-- Its branch does not change until the author approves.
+- Its existing branch stays untouched; it splits its work into new branches.
 
-It proposes to introduce the core in a small PR of its own, before either suite, so that neither waits for the review of the other. I agree (D12).
+The core is introduced in a small PR of its own, before either suite, so that neither waits for the review of the other (D12). Tracking references name an issue or a draft, `draft:<name>`, without requiring the draft's file, because the drafts are not part of the PRs.
 
-## 6. Decisions needed from the author
+## 6. Decisions, accepted as recommended
 
 | #       | Question                                                                             | Recommendation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -265,7 +266,7 @@ First issue drafts, from §3: F3 on DaCe, DaCe's `list_get` (F5), F8, F11, F12, 
 - **The definition moves with open PRs.** Dimension classes (#2899, #2907) and the runtime scan init (#3066) change types or builtins. The definition follows `main` and is updated when they merge.
 - **Elaboration may be hard to state briefly.** Domain inference has options, such as the maximum domain on unstructured shifts. If results depend on them for `scan`, that is a further decision.
 - **Cost in CI.** Each case compiles on `gtfn` and DaCe. Cases that test the same profile can be statements of one program; the budget is set in phase 2, with measured times.
-- **Decisions pile up.** The DSL suite collected 25 before the maintainers saw any. I suggest showing D1 to D5 to them before phase 2.
+- **Decisions pile up.** The DSL suite collected 25 before the maintainers saw any. An early PR of the GTIR stack states D1 to D5, so that they can be shown to them before phase 2.
 
 ## Appendix A: method and limits
 
