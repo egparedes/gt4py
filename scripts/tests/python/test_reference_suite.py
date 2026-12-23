@@ -28,7 +28,14 @@ HERE = pathlib.Path(__file__).parent
 SUITE = reference_suite.Suite("demo", HERE, HERE, ("ops",), other_pages=())
 """
 
-PAGE = "<!-- generated: rules-ops -->\n<!-- end generated: rules-ops -->\n\n(rule-add)=\n"
+PAGE = """<!-- generated: rules-all -->
+<!-- end generated: rules-all -->
+
+<!-- generated: rules-ops -->
+<!-- end generated: rules-ops -->
+
+(rule-add)=
+"""
 
 
 @pytest.fixture
