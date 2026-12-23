@@ -27,7 +27,7 @@ import functools
 import pathlib
 import re
 import tomllib
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence, Set
 from typing import Any, Final, Literal
 
 
@@ -38,9 +38,14 @@ REPO_ROOT: Final = pathlib.Path(__file__).resolve().parents[2]
 EXPECTS: Final = ("accept", "reject", "undefined")
 STATUSES: Final = ("implemented", "proposed")
 
+_RULE_KEYS: Final = frozenset({"id", "chapter", "title"})
+_OPTIONAL_RULE_KEYS: Final = frozenset({"no_accept", "no_reject", "pending"})
+_DEVIATION_KEYS: Final = frozenset({"cases", "implementations", "tracking", "symptoms"})
 _HEADER_RE: Final = re.compile(r"^# ([a-z]+): (.+)$")
 _TRACKING_RE: Final = re.compile(r"^(#\d+|draft:[a-z0-9]+(-[a-z0-9]+)*)$")
 _SYMPTOM_RE: Final = re.compile(r"^[A-Za-z_]\w*(: .+)?$")
+#: What `pytest.raises` raises if there is no exception.
+_ACCEPTED: Final = "Failed: ^DID NOT RAISE"
 _BLOCK_RE: Final = re.compile(
     r"(<!-- generated: (?P<name>[a-z0-9-]+) -->\n)(?P<body>.*?)(<!-- end generated: (?P=name) -->)",
     re.DOTALL,
@@ -65,6 +70,8 @@ class Suite:
         case_glob: Pattern of the case files in `cases_dir`. Names that start with
             an underscore are never cases.
         header_keys: Header keys of a case in addition to the common ones.
+        rule_keys: Keys of a rule in `tables.toml` in addition to the common ones.
+        implementations: The implementations that can have known deviations.
         has_status: Whether rules and cases have a status, `implemented` or `proposed`.
         cross_chapters: Chapters whose rules have cases in the directories of other chapters.
         links: `sphinx` for pages built with Sphinx, `github` for pages read on GitHub.
@@ -78,10 +85,12 @@ class Suite:
     other_pages: tuple[str, ...] = ("index",)
     case_glob: str = "*/*.py"
     header_keys: tuple[str, ...] = ()
+    rule_keys: tuple[str, ...] = ()
+    implementations: tuple[str, ...] = ()
     has_status: bool = False
     cross_chapters: tuple[str, ...] = ()
     links: Literal["sphinx", "github"] = "sphinx"
-    extra_blocks: Callable[[Tables], Mapping[str, str]] = lambda tables: {}
+    extra_blocks: Callable[[Suite], Mapping[str, str]] = lambda suite: {}
 
     @property
     def pages(self) -> tuple[str, ...]:
@@ -96,12 +105,17 @@ class Suite:
     def rules(self) -> dict[str, dict[str, Any]]:
         """The entries of the rule index, by id."""
         rules: dict[str, dict[str, Any]] = {}
-        for rule in self.tables["rule"]:
+        optional = {*_OPTIONAL_RULE_KEYS, *self.rule_keys}
+        if self.has_status:
+            optional |= {"status", "tracking"}
+        for rule in self.tables.get("rule", []):
+            _check_keys(f"Rule '{rule.get('id')}'", rule, _RULE_KEYS, optional)
             if rule["id"] in rules:
                 raise ValueError(f"Rule '{rule['id']}' is defined twice.")
             if rule["chapter"] not in self.chapters:
                 raise ValueError(f"Rule '{rule['id']}': unknown chapter '{rule['chapter']}'.")
-            _check_status(f"Rule '{rule['id']}'", rule, self.has_status)
+            if self.has_status:
+                _check_status(f"Rule '{rule['id']}'", rule)
             rules[rule["id"]] = rule
         return rules
 
@@ -145,12 +159,16 @@ def format_tracking(tracking: str) -> str:
     return f"issue draft `{tracking.removeprefix('draft:')}`"
 
 
-def _check_status(what: str, entry: Mapping[str, Any], has_status: bool) -> None:
-    if not has_status:
-        for key in ("status", "tracking"):
-            if key in entry:
-                raise ValueError(f"{what}: this suite has no '{key}'.")
-        return
+def _check_keys(
+    what: str, entry: Mapping[str, Any], required: Set[str], optional: Set[str] = frozenset()
+) -> None:
+    if missing := required - entry.keys():
+        raise ValueError(f"{what}: missing keys: {', '.join(sorted(missing))}.")
+    if unknown := entry.keys() - required - optional:
+        raise ValueError(f"{what}: unknown keys: {', '.join(sorted(unknown))}.")
+
+
+def _check_status(what: str, entry: Mapping[str, Any]) -> None:
     status = entry.get("status")
     if status not in STATUSES:
         raise ValueError(f"{what}: 'status' must be one of {STATUSES}, got '{status}'.")
@@ -196,7 +214,8 @@ def split_header(text: str) -> tuple[dict[str, str], str]:
     """Split the text of a case into its header and the rest.
 
     The header consists of `# key: value` lines. A license header, that is, a
-    block of comment lines and the blank lines after it, can come first.
+    block of comment lines and the blank lines after it, can come first. A comment
+    directly after the header is an error, because it can be a misspelt key.
 
     Examples:
         >>> split_header("# rule: a-rule\\n# expect: accept\\n\\nx + 1\\n")
@@ -216,6 +235,8 @@ def split_header(text: str) -> tuple[dict[str, str], str]:
             raise ValueError(f"Header key '{key}' is given twice.")
         header[key] = value.strip()
         i += 1
+    if header and i < len(lines) and lines[i].startswith("#"):
+        raise ValueError(f"Not a header line: '{lines[i].strip()}'.")
     return header, "".join(lines[i:])
 
 
@@ -223,16 +244,13 @@ def load_case(suite: Suite, path: pathlib.Path) -> Case:
     case_id = f"{path.parent.name}/{path.stem}"
     try:
         header, source = split_header(path.read_text(encoding="utf-8"))
-        common = {"rule", "expect"}
-        if suite.has_status:
-            common |= {"status", "tracking", "symptoms"}
-        if unknown := header.keys() - common - set(suite.header_keys):
-            raise ValueError(f"unknown header keys: {', '.join(sorted(unknown))}.")
-        if missing := {"rule", "expect"} - header.keys():
-            raise ValueError(f"missing header keys: {', '.join(sorted(missing))}.")
+        required = {"rule", "expect"}
+        status_keys = {"status", "tracking", "symptoms"} if suite.has_status else set()
+        _check_keys("header", header, required, status_keys | set(suite.header_keys))
         if header["expect"] not in EXPECTS:
             raise ValueError(f"'expect' must be one of {EXPECTS}, got '{header['expect']}'.")
-        _check_status("header", header, suite.has_status)
+        if suite.has_status:
+            _check_status("header", header)
         if (header.get("status") == "proposed") != ("symptoms" in header):
             raise ValueError("'symptoms' goes with the status 'proposed', and only with it.")
         deviation = None
@@ -248,7 +266,7 @@ def load_case(suite: Suite, path: pathlib.Path) -> Case:
         expect=header["expect"],  # type: ignore[arg-type]  # checked above
         status=header.get("status"),  # type: ignore[arg-type]  # checked above
         deviation=deviation,
-        extra={k: v for k, v in header.items() if k not in common},
+        extra={k: v for k, v in header.items() if k in suite.header_keys},
         source=source,
     )
 
@@ -274,14 +292,21 @@ class Deviation:
 
     def __post_init__(self) -> None:
         check_tracking(self.tracking)
-        if not self.symptoms or not all(map(_SYMPTOM_RE.match, self.symptoms)):
-            raise ValueError(f"Invalid symptoms: {self.symptoms}.")
+        if not self.symptoms:
+            raise ValueError("A deviation needs at least one symptom.")
+        for symptom in self.symptoms:
+            if not _SYMPTOM_RE.match(symptom):
+                raise ValueError(f"Invalid symptom '{symptom}'.")
+            try:
+                re.compile(symptom.partition(": ")[2])
+            except re.error as e:
+                raise ValueError(f"Invalid pattern in the symptom '{symptom}': {e}.") from e
 
     def explains(self, error: BaseException) -> bool:
         for symptom in self.symptoms:
+            if symptom == "accepted":
+                symptom = _ACCEPTED
             name, _, pattern = symptom.partition(": ")
-            # `pytest.raises` raises `Failed` if there is no exception.
-            name = "Failed" if name == "accepted" else name
             if type(error).__name__ == name and re.search(pattern, str(error)):
                 return True
         return False
@@ -301,9 +326,11 @@ def load_deviations(path: pathlib.Path) -> dict[tuple[str, str], Deviation]:
     if not path.is_file():
         return {}
     with path.open("rb") as f:
-        entries = tomllib.load(f).get("deviation", [])
+        tables = tomllib.load(f)
+    _check_keys(f"'{path.name}'", tables, frozenset(), {"deviation"})
     deviations: dict[tuple[str, str], Deviation] = {}
-    for entry in entries:
+    for entry in tables.get("deviation", []):
+        _check_keys("Deviation", entry, _DEVIATION_KEYS)
         deviation = Deviation(entry["tracking"], tuple(entry["symptoms"]))
         for case in entry["cases"]:
             for implementation in entry["implementations"]:
@@ -383,7 +410,7 @@ def render_blocks(suite: Suite) -> dict[str, str]:
     All suites have `rules-all` and one `rules-<chapter>` per chapter.
     """
     blocks = {f"rules-{chapter}": render_rules(suite, chapter) for chapter in suite.chapters}
-    return {"rules-all": render_rules(suite), **blocks, **suite.extra_blocks(suite.tables)}
+    return {"rules-all": render_rules(suite), **blocks, **suite.extra_blocks(suite)}
 
 
 def update_page(text: str, blocks: Mapping[str, str]) -> str:
@@ -429,6 +456,7 @@ def outdated_pages(suite: Suite, *, write: bool = False) -> list[pathlib.Path]:
 def check_cases(suite: Suite) -> list[str]:
     """Problems of the cases and deviations: unknown rules, wrong directories, stale entries."""
     problems = []
+    known = [(case, case.deviation) for case in suite.cases.values() if case.deviation]
     for case in suite.cases.values():
         if case.rule not in suite.rules:
             problems.append(f"Case '{case.id}' names an unknown rule '{case.rule}'.")
@@ -436,11 +464,20 @@ def check_cases(suite: Suite) -> list[str]:
             chapter not in suite.cross_chapters
         ):
             problems.append(f"Case '{case.id}' shows a rule of the chapter '{chapter}'.")
-    for case_id, implementation in suite.deviations:
+    for (case_id, implementation), deviation in suite.deviations.items():
+        if implementation not in suite.implementations:
+            problems.append(f"Deviation of an unknown implementation '{implementation}'.")
         if case_id not in suite.cases:
             problems.append(f"Deviation of '{implementation}' on an unknown case '{case_id}'.")
         elif suite.cases[case_id].status == "proposed":
             problems.append(f"Deviation of '{implementation}' on a proposed case '{case_id}'.")
+        else:
+            known.append((suite.cases[case_id], deviation))
+    problems += [
+        f"Case '{case.id}' has the symptom 'accepted', but expects '{case.expect}'."
+        for case, deviation in known
+        if "accepted" in deviation.symptoms and case.expect != "reject"
+    ]
     return problems
 
 
@@ -492,6 +529,8 @@ def check_status(suite: Suite, *, other_evidence: Collection[str] = ()) -> list[
 
 def check_pages(suite: Suite) -> list[str]:
     """Problems of the pages: outdated blocks, wrong link targets of rules, missing includes."""
+    if unlisted := {path.stem for path in suite.pages_dir.glob("*.md")} - set(suite.pages):
+        return [f"Pages that the suite does not list: {', '.join(sorted(unlisted))}."]
     problems = [
         f"Page '{path.name}' is out of date: run './scripts/run reference-suite generate'."
         for path in outdated_pages(suite)
@@ -501,6 +540,11 @@ def check_pages(suite: Suite) -> list[str]:
     for page in suite.pages:
         path = suite.pages_dir / f"{page}.md"
         text = path.read_text(encoding="utf-8")
+        blocks = [m.group("name") for m in _BLOCK_RE.finditer(text)]
+        if page in suite.chapters and f"rules-{page}" not in blocks:
+            problems.append(f"Page '{path.name}' has no block 'rules-{page}'.")
+        for marker in re.findall(r"<!--.*(?:generated|rules-).*", _BLOCK_RE.sub("", text)):
+            problems.append(f"Page '{path.name}' has an unmatched marker '{marker}'.")
         targets = anchor_re.findall(text)
         rules = [rule_id for rule_id, rule in suite.rules.items() if rule["chapter"] == page]
         if missing := set(rules) - set(targets):
@@ -509,7 +553,7 @@ def check_pages(suite: Suite) -> list[str]:
             problems.append(f"Page '{path.name}' states the unknown rules {sorted(extra)}.")
         if len(set(targets)) != len(targets):
             problems.append(f"Page '{path.name}' states a rule twice.")
-        for include in re.findall(r"^```\{literalinclude\} (\S+)$", text, re.MULTILINE):
+        for include in re.findall(r"^`{3,}\{literalinclude\} (\S+)$", text, re.MULTILINE):
             if not (path.parent / include).resolve().is_file():
                 problems.append(f"Page '{path.name}' includes a missing file '{include}'.")
     return problems

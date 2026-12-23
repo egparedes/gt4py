@@ -66,19 +66,20 @@ def test_docstring_examples():
 
 @pytest.mark.parametrize("prefix", ["", LICENSE])
 def test_split_header(prefix):
-    header, source = core.split_header(prefix + "# rule: add\n# expect: accept\n# A comment\nx\n")
+    header, source = core.split_header(prefix + "# rule: add\n# expect: accept\n\n# A comment\nx\n")
     assert header == {"rule": "add", "expect": "accept"}
-    assert source == "# A comment\nx\n"
+    assert source == "\n# A comment\nx\n"
 
 
 @pytest.mark.parametrize(
     "header, message",
     [
-        ("# rule: add\n", "missing header keys: expect"),
+        ("# rule: add\n", "missing keys: expect"),
         ("# rule: add\n# rule: add\n", "'rule' is given twice"),
         ("# rule: add\n# expect: maybe\n", "'expect' must be one of"),
-        ("# rule: add\n# expect: accept\n# color: red\n", "unknown header keys: color"),
-        ("# rule: add\n# expect: accept\n# status: proposed\n", "unknown header keys: status"),
+        ("# rule: add\n# expect: accept\n# color: red\n", "unknown keys: color"),
+        ("# rule: add\n# expect: accept\n# status: proposed\n", "unknown keys: status"),
+        ("# rule: add\n# expect: accept\n# Color: red\n", "Not a header line: '# Color: red'"),
     ],
 )
 def test_invalid_header(tmp_path, header, message):
@@ -123,7 +124,7 @@ def test_invalid_tracking(tracking):
 
 
 def test_deviations(tmp_path):
-    suite = make_suite(tmp_path)
+    suite = make_suite(tmp_path, implementations=("a", "b"))
     (suite.cases_dir / "deviations.toml").write_text(
         "[[deviation]]\n"
         'cases = ["ops/add"]\n'
@@ -137,19 +138,70 @@ def test_deviations(tmp_path):
     assert core.check_cases(suite) == []
 
 
-def test_stale_deviation(tmp_path):
-    suite = make_suite(tmp_path)
-    (suite.cases_dir / "deviations.toml").write_text(
-        '[[deviation]]\ncases = ["ops/gone"]\nimplementations = ["a"]\n'
-        'symptoms = ["TypeError"]\ntracking = "#12"\n'
-    )
-    assert core.check_cases(suite) == ["Deviation of 'a' on an unknown case 'ops/gone'."]
+DEVIATION = {
+    "cases": ["ops/add"],
+    "implementations": ["a"],
+    "symptoms": ["TypeError"],
+    "tracking": "#12",
+}
 
 
-@pytest.mark.parametrize("symptoms", [(), ("",), ("Type Error",), ("TypeError:x",)])
-def test_invalid_symptoms(symptoms):
-    with pytest.raises(ValueError, match="Invalid symptoms"):
+def write_deviation(suite: core.Suite, **kwargs) -> None:
+    lines = [f"{key} = {value!r}" for key, value in (DEVIATION | kwargs).items() if value]
+    (suite.cases_dir / "deviations.toml").write_text("\n".join(["[[deviation]]", *lines]))
+
+
+@pytest.mark.parametrize(
+    "changes, problem",
+    [
+        ({"cases": ["ops/gone"]}, "Deviation of 'a' on an unknown case 'ops/gone'."),
+        ({"implementations": ["c"]}, "Deviation of an unknown implementation 'c'."),
+        (
+            {"symptoms": ["accepted"]},
+            "Case 'ops/add' has the symptom 'accepted', but expects 'accept'.",
+        ),
+    ],
+)
+def test_check_deviations(tmp_path, changes, problem):
+    suite = make_suite(tmp_path, implementations=("a",))
+    write_deviation(suite, **changes)
+    assert core.check_cases(suite) == [problem]
+
+
+@pytest.mark.parametrize(
+    "changes, message",
+    [
+        ({"tracking": None}, "missing keys: tracking"),
+        ({"symptom": "TypeError"}, "unknown keys: symptom"),
+        ({"cases": ["ops/add", "ops/add"]}, "two deviations of implementation 'a'"),
+    ],
+)
+def test_invalid_deviations(tmp_path, changes, message):
+    suite = make_suite(tmp_path, implementations=("a",))
+    write_deviation(suite, **changes)
+    with pytest.raises(ValueError, match=message):
+        suite.deviations
+
+
+@pytest.mark.parametrize(
+    "symptoms, message",
+    [
+        ((), "at least one symptom"),
+        (("",), "Invalid symptom ''"),
+        (("Type Error",), "Invalid symptom"),
+        (("TypeError:x",), "Invalid symptom"),
+        (("TypeError: (",), "Invalid pattern"),
+    ],
+)
+def test_invalid_symptoms(symptoms, message):
+    with pytest.raises(ValueError, match=message):
         core.Deviation("#12", symptoms)
+
+
+def test_accepted_is_only_a_missing_exception():
+    with pytest.raises(pytest.fail.Exception, match="timeout"):
+        with core.known_deviation(core.Deviation("#12", ("accepted",))):
+            pytest.fail("timeout")
 
 
 def test_known_deviation_replaces_the_recorded_failure():
@@ -192,7 +244,9 @@ def test_rule_links(tmp_path, links, link, anchor):
 
 def test_rule_index(tmp_path):
     tables = TABLES.replace('title = "`+` adds"', 'title = "adds"\npending = "D1"')
-    blocks = core.render_blocks(make_suite(tmp_path, tables, extra_blocks=lambda t: {"x": "y"}))
+    blocks = core.render_blocks(
+        make_suite(tmp_path, tables, extra_blocks=lambda suite: {"x": suite.name})
+    )
     assert blocks.keys() == {"rules-all", "rules-ops", "x"}
     assert "adds; pending decision" in blocks["rules-ops"]
 
@@ -208,12 +262,57 @@ def test_pages(tmp_path):
     assert core.check_suite(suite) == []
 
     text = page.read_text().replace("(rule-or)=", "(rule-xor)=")
-    page.write_text(text + "\n```{literalinclude} gone.py\n```\n")
+    page.write_text(text + "\n````{literalinclude} gone.py\n````\n")
     assert core.check_pages(suite) == [
         "Page 'ops.md' does not state the rules ['or'].",
         "Page 'ops.md' states the unknown rules ['xor'].",
         "Page 'ops.md' includes a missing file 'gone.py'.",
     ]
+
+
+@pytest.mark.parametrize(
+    "old, new, problems",
+    [
+        ("<!-- generated: rules-ops", "<!-- generatd: rules-ops", ["no block"] + 2 * ["unmatched"]),
+        (
+            "<!-- end generated: rules-ops",
+            "<!-- end generated: rules-op",
+            ["no block"] + 2 * ["unmatched"],
+        ),
+        ("generated: rules-ops", "generated: rules-all", ["no block"]),
+    ],
+)
+def test_misspelt_block(tmp_path, old, new, problems):
+    suite = make_suite(tmp_path)
+    page = suite.pages_dir / "ops.md"
+    page.write_text(PAGE.replace(old, new))
+    core.outdated_pages(suite, write=True)
+    found = core.check_pages(suite)
+    assert len(found) == len(problems)
+    assert all(problem in message for problem, message in zip(problems, found))
+
+
+def test_unlisted_page(tmp_path):
+    suite = make_suite(tmp_path)
+    (suite.pages_dir / "new.md").write_text("")
+    assert core.check_pages(suite) == ["Pages that the suite does not list: new."]
+
+
+@pytest.mark.parametrize(
+    "old, new, message",
+    [
+        ("title", "titel", "missing keys: title"),
+        ("no_reject", "no_rejct", "unknown keys: no_rejct"),
+    ],
+)
+def test_invalid_rule_keys(tmp_path, old, new, message):
+    with pytest.raises(ValueError, match=message):
+        make_suite(tmp_path, TABLES.replace(old, new)).rules
+
+
+def test_extra_rule_keys(tmp_path):
+    tables = TABLES + 'category = "x"\n'
+    assert make_suite(tmp_path, tables, rule_keys=("category",)).rules["or"]["category"] == "x"
 
 
 def test_check_cases(tmp_path):

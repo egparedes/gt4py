@@ -71,4 +71,4 @@ def test_check_reports_an_invalid_case(suite_dir):
     (suite_dir / "ops" / "bad.py").write_text("# rule: add\n")
     result = testing.CliRunner().invoke(reference_suite.cli, ["check"])
     assert result.exit_code == 1
-    assert "demo: Case 'ops/bad': missing header keys: expect." in result.output
+    assert "demo: Case 'ops/bad': header: missing keys: expect." in result.output
