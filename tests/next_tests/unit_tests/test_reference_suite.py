@@ -360,6 +360,17 @@ def test_check_coverage(tmp_path):
     ]
 
 
+def test_check_coverage_of_values(tmp_path):
+    cases = {
+        "ops/add": "# rule: add\n# expect: accept\n",
+        "ops/or": "# rule: or\n# expect: accept\n",
+    }
+    suite = make_suite(tmp_path, cases=cases, value_chapters=("ops",))
+    assert core.check_coverage(suite) == [
+        "Rule 'or' is on values, but has rejecting cases or 'no_reject'."
+    ]
+
+
 def test_check_status(tmp_path):
     tables = """
 [[rule]]
