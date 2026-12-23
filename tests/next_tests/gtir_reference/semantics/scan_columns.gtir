@@ -1,0 +1,8 @@
+# rule: gtir-sem-scan
+# expect: accept
+# params: a: [IDimₕ, KDimᵥ] i32
+# type: [IDimₕ, KDimᵥ] i32
+# input: a = [[1, 2, 3], [4, 5, 6]]
+# output: out = [[1, 12, 123], [4, 45, 456]]
+
+as_fieldop(scan(λ(s, i) → s × 10 + ·i, True, 0, KDimᵥ), c⟨ IDimₕ: [0, 2[, KDimᵥ: [0, 3[ ⟩)(a)

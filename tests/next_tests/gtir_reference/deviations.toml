@@ -91,7 +91,7 @@ symptoms = ["WrongResult"]
 tracking = "draft:constant-folding-floating-point"
 
 [[deviation]]
-cases = ["semantics/name_free_in_stencil"]
+cases = ["semantics/name_free_in_stencil", "semantics/scan_init_parameter"]
 implementations = ["roundtrip", "gtir", "gtfn", "dace"]
 symptoms = ["ValueError: Undefined symbol x"]
 tracking = "draft:names-from-outside-a-stencil"
@@ -173,7 +173,7 @@ symptoms = ["WrongResult"]
 tracking = "draft:power-of-integers"
 
 [[deviation]]
-cases = ["semantics/shift_neighbor_computed_index"]
+cases = ["semantics/list_get_computed_index", "semantics/shift_neighbor_computed_index"]
 implementations = ["gtfn"]
 symptoms = ["CompilationError"]
 tracking = "draft:gtfn-computed-neighbor-index"
@@ -228,3 +228,109 @@ cases = ["semantics/set_at_overlap_swap_in_stencil"]
 implementations = ["dace"]
 symptoms = ["WrongResult"]
 tracking = "draft:dace-tuple-stencil-to-its-inputs"
+
+[[deviation]]
+cases = [
+  "semantics/concat_where_adds_dimension",
+  "semantics/concat_where_nested",
+  "semantics/concat_where_parameter_bound",
+  "semantics/concat_where_range",
+  "semantics/concat_where_reads_selected",
+  "semantics/concat_where_shifted",
+  "semantics/concat_where_tuple",
+  "semantics/demand_concat_where_first",
+  "semantics/demand_concat_where_gap",
+  "semantics/demand_concat_where_second",
+  "semantics/demand_concat_where_two_dimensions",
+  "semantics/domain_set_bound_first",
+  "semantics/domain_set_equal",
+  "semantics/domain_set_greater",
+  "semantics/domain_set_greater_equal",
+  "semantics/domain_set_intersection",
+  "semantics/domain_set_less",
+  "semantics/domain_set_less_equal",
+  "semantics/domain_set_not_equal",
+  "semantics/domain_set_two_dimensions",
+  "semantics/domain_set_two_dimensions_union",
+  "semantics/domain_set_union"
+]
+implementations = ["gtir"]
+symptoms = ["NameError: name 'InfinityLiteral'"]
+tracking = "draft:gtir-backend-infinity"
+
+[[deviation]]
+cases = ["semantics/concat_where_product"]
+implementations = ["roundtrip", "gtir", "gtfn"]
+symptoms = ["NotImplementedError"]
+tracking = "draft:concat-where-product-domain"
+
+[[deviation]]
+cases = ["semantics/neighbors_invalid_position"]
+implementations = ["roundtrip", "gtir", "gtfn"]
+symptoms = ["ValueError: zero-size array"]
+tracking = "draft:domain-of-missing-neighbors"
+
+[[deviation]]
+cases = ["semantics/list_field_of_lists"]
+implementations = ["gtir"]
+symptoms = ["WrongResult"]
+tracking = "draft:embedded-lists"
+
+[[deviation]]
+cases = ["semantics/list_get_after_missing"]
+implementations = ["gtir"]
+symptoms = ["TypeError: Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined'"]
+tracking = "draft:embedded-lists"
+
+[[deviation]]
+cases = ["semantics/list_get_constant"]
+implementations = ["gtir"]
+symptoms = ["AttributeError: '_ConstList'"]
+tracking = "draft:embedded-lists"
+
+[[deviation]]
+cases = ["semantics/list_get_map_constant"]
+implementations = ["roundtrip"]
+symptoms = ["AttributeError: '_ConstList'"]
+tracking = "draft:embedded-lists"
+
+[[deviation]]
+cases = ["semantics/list_field_local_missing"]
+implementations = ["gtfn"]
+symptoms = ["RuntimeError: generator raised StopIteration"]
+tracking = "draft:gtfn-reduce-local-field"
+
+[[deviation]]
+cases = [
+  "semantics/list_get_after_missing",
+  "semantics/list_get_map_constant",
+  "semantics/list_get_neighbors",
+  "semantics/map_list_element"
+]
+implementations = ["dace"]
+symptoms = ["ValueError: Can only remove Map-Scopes"]
+tracking = "draft:dace-list-get"
+
+[[deviation]]
+cases = ["semantics/list_get_computed_index"]
+implementations = ["dace"]
+symptoms = ["TypeError: Unexpected value MemletExpr"]
+tracking = "draft:dace-list-get"
+
+[[deviation]]
+cases = ["semantics/list_get_constant"]
+implementations = ["dace"]
+symptoms = ["InvalidSDFGEdgeError"]
+tracking = "draft:dace-list-get"
+
+[[deviation]]
+cases = ["semantics/demand_concat_where_two_dimensions"]
+implementations = ["dace"]
+symptoms = ["InvalidSDFGEdgeError"]
+tracking = "draft:dace-concat-where-scan"
+
+[[deviation]]
+cases = ["semantics/scan_start_two_elements"]
+implementations = ["gtfn", "dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:scan-elements-on-different-domains"

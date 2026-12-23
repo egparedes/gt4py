@@ -1,0 +1,8 @@
+# rule: gtir-sem-lift
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: [IDimₕ] f64
+# input: a = [1.0, 2.0]
+# output: out = [2.0, 3.0]
+
+as_fieldop(λ(i) → ·(↑(λ(j) → ·j + 1.0))(i), c⟨ IDimₕ: [0, 2[ ⟩)(a)

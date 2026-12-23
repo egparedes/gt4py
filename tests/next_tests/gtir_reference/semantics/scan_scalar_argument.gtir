@@ -1,0 +1,8 @@
+# rule: gtir-sem-scan
+# expect: accept
+# params: a: [KDimᵥ] i32, x: i32
+# type: [KDimᵥ] i32
+# input: a = [1, 2, 3, 4], x = 3
+# output: out = [1, 5, 18]
+
+as_fieldop(scan(λ(s, i, x) → s × ·x + ·i, True, 0, KDimᵥ), c⟨ KDimᵥ: [0, 3[ ⟩)(a, x)

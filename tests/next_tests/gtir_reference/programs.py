@@ -114,6 +114,8 @@ class Execution:
             no meaning: the program must not read them, and must assign all of them.
         outputs: The expected values of the parameters that the program changes.
         tolerance: The accepted relative error of floating-point results.
+        shared: Parameters that have the same memory as another one, with its name.
+            They are not in `inputs` or `outputs`.
     """
 
     program: ir.Program
@@ -122,6 +124,7 @@ class Execution:
     inputs: Mapping[str, data.Data]
     outputs: Mapping[str, data.Data]
     tolerance: float
+    shared: Mapping[str, str]
 
 
 class WrongResult(Exception):
@@ -134,7 +137,11 @@ def load_execution(case: core.Case) -> Execution:
     types = {str(param.id): param.type for param in program.params}
     inputs = data.parse_data(case.extra.get("input", ""), types)
     outputs = data.parse_data(case.extra.get("output", ""), types)
-    if missing := types.keys() - inputs.keys() - outputs.keys():
+    pairs = filter(None, case.extra.get("shared", "").split(","))
+    shared = {name.strip(): other.strip() for name, other in (pair.split("=") for pair in pairs)}
+    if not shared.items() <= {(a, b) for a in types for b in inputs.keys() - shared.keys()}:
+        raise ValueError(f"Case '{case.id}': 'shared' names no parameter with data.")
+    if missing := types.keys() - inputs.keys() - outputs.keys() - shared.keys():
         raise ValueError(f"Case '{case.id}': no data for {sorted(missing)}.")
     return Execution(
         program,
@@ -143,6 +150,7 @@ def load_execution(case: core.Case) -> Execution:
         inputs,
         outputs,
         float(case.extra.get("tolerance", 0.0)),
+        shared,
     )
 
 

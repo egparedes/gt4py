@@ -1,0 +1,8 @@
+# rule: gtir-sem-concat-where
+# expect: accept
+# params: a: [IDimₕ, KDimᵥ] i32, b: [IDimₕ, KDimᵥ] i32
+# type: [IDimₕ, KDimᵥ] i32
+# input: a = [[1, 2], [3, 4]], b = [[10, 20], [30, 40]]
+# output: out = [[10, 2], [30, 40]]
+
+concat_where(c⟨ IDimₕ: [0, 1[, KDimᵥ: [1, 2[ ⟩, a, b)

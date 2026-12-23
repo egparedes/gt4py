@@ -1,0 +1,8 @@
+# rule: gtir-sem-demand
+# expect: accept
+# params: a: [KDimᵥ] i32, c: i1
+# type: [KDimᵥ] i32
+# input: a = [1, 2, 3, 4], c = false
+# output: out = {start = [2], values = [23, 234]}
+
+(λ(s) → if c then as_fieldop(λ(x) → ·⟪KDimᵥ→KDimᵥ, -1⟫(x))(s) else s)(as_fieldop(scan(λ(s, i) → s × 10 + ·i, True, 0, KDimᵥ))(a))

@@ -76,7 +76,7 @@ SUITE: Final = core.Suite(
     # - `tolerance`: the accepted relative error of the floating-point values in the output.
     header_keys=(
         *("same", "params", "offsets", "type"),
-        *("input", "tables", "output", "reason", "tolerance"),
+        *("input", "tables", "shared", "output", "reason", "tolerance"),
     ),
     implementations=("parser", "printer", "inference", "roundtrip", "gtir", "gtfn", "dace"),
     links="github",

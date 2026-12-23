@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
+import functools
 import itertools
 import math
 from collections.abc import Callable, Iterator as PyIterator, Mapping, Sequence
@@ -50,7 +51,7 @@ class Offset:
     """An offset from the dimension `source` to `target`; `table` is `None` if Cartesian."""
 
     type_: type_checker.Offset
-    table: np.ndarray | None
+    table: np.ndarray | None = dataclasses.field(compare=False)
 
     @implements("gtir-sem-shift", "gtir-sem-shift-cartesian", "gtir-sem-shift-neighbor")
     def move(self, position: Position | None, index: int) -> Position | None:
@@ -89,6 +90,10 @@ class Domain:
     def __contains__(self, position: Position) -> bool:
         return all(r.start <= position[r.dim] < r.stop for r in self.ranges)
 
+    @property
+    def products(self) -> tuple[Domain, ...]:
+        return (self,)
+
     @implements("gtir-sem-domain")
     def positions(self) -> list[Position]:
         if any(r.start < r.stop and math.isinf(r.stop - r.start) for r in self.ranges):
@@ -98,6 +103,125 @@ class Domain:
             range(int(r.start), int(r.stop)) if r.start < r.stop else () for r in self.ranges
         ]
         return [dict(zip(self.dims, p, strict=True)) for p in itertools.product(*indices)]
+
+
+@dataclasses.dataclass(frozen=True)
+class DomainUnion:
+    """A union of products of ranges, all of them on the dimensions `dims`."""
+
+    dims: tuple[common.Dimension, ...]
+    products: tuple[Domain, ...]
+
+    @implements("gtir-sem-domain-set")
+    def __contains__(self, position: Position) -> bool:
+        return any(position in product for product in self.products)
+
+    def positions(self) -> list[Position]:
+        found = [p for product in self.products for p in product.positions()]
+        return [dict(key) for key in dict.fromkeys(tuple(p.items()) for p in found)]
+
+
+def _extended(product: Domain, dims: tuple[common.Dimension, ...]) -> Domain:
+    """The same condition on positions with more dimensions."""
+    own = {r.dim: r for r in product.ranges}
+    return Domain(tuple(own.get(dim, Range(dim, -math.inf, math.inf)) for dim in dims))
+
+
+def _intersection(a: Domain, b: Domain) -> Domain:
+    """The intersection of two products on the same dimensions."""
+    return Domain(
+        tuple(
+            Range(r.dim, max(r.start, s.start), min(r.stop, s.stop))
+            for r, s in zip(a.ranges, b.ranges, strict=True)
+        )
+    )
+
+
+def _complement(domain: Domain | DomainUnion) -> list[Domain]:
+    """Products whose union is the set of the positions that are not in `domain`."""
+    rest = [_extended(Domain(()), domain.dims)]
+    for product in domain.products:
+        outside = [
+            _extended(Domain((part,)), domain.dims)
+            for r in product.ranges
+            for part in (Range(r.dim, -math.inf, r.start), Range(r.dim, r.stop, math.inf))
+            if part.start != part.stop  # `r` is unbounded on this side
+        ]
+        rest = [_intersection(a, b) for a in rest for b in outside]
+    return rest
+
+
+# -- Lists ----------------------------------------------------------------------------
+
+
+@dataclasses.dataclass(frozen=True)
+class List:
+    """One entry for each neighbor index, which is `MISSING` if there is no such neighbor."""
+
+    entries: tuple[Any, ...]
+
+
+@dataclasses.dataclass(frozen=True)
+class ConstantList:
+    """A list with the same entry for each index."""
+
+    value: Any
+
+
+MISSING: Final = object()
+
+
+# -- Demand -----------------------------------------------------------------------------
+
+
+@dataclasses.dataclass(frozen=True)
+class Part:
+    """A product of ranges at which a field is needed.
+
+    Attributes:
+        ranges: The range of each dimension.
+        empty: Whether there is no position in the product that the demand comes from.
+    """
+
+    ranges: Mapping[common.Dimension, tuple[Bound, Bound]]
+    empty: bool
+
+    @classmethod
+    def of(cls, product: Domain, *, empty: bool = False) -> Part:
+        ranges = {r.dim: (r.start, r.stop) for r in product.ranges}
+        return cls(ranges, empty or any(stop <= start for start, stop in ranges.values()))
+
+    def restricted(self, dims: Sequence[common.Dimension]) -> Part:
+        return Part({dim: self.ranges[dim] for dim in dims}, self.empty)
+
+    def intersected(self, product: Domain) -> Part:
+        dims = tuple(self.ranges)
+        own = Domain(tuple(Range(dim, *range_) for dim, range_ in self.ranges.items()))
+        return Part.of(_intersection(own, _extended(product, dims)), empty=self.empty)
+
+    @implements("gtir-sem-demand")
+    def shifted(self, offset: Offset, index: int | None) -> Part:
+        """The part after a shift. Nothing is known for a neighbor or an unknown index."""
+        source, target = self.ranges[offset.type_.source], offset.type_.target
+        rest = {dim: r for dim, r in self.ranges.items() if dim != offset.type_.source}
+        if offset.table is None and index is not None:
+            return Part({**rest, target: (source[0] + index, source[1] + index)}, self.empty)
+        return Part({**rest, target: (-math.inf, math.inf)}, self.empty)
+
+
+def _leaves(value: Any) -> PyIterator[Any]:
+    if isinstance(value, tuple):
+        for element in value:
+            yield from _leaves(element)
+    else:
+        yield value
+
+
+def _demand(value: Any, part: Part) -> None:
+    """Demand a part of each field in a tuple. A field needs only its own dimensions."""
+    for leaf in _leaves(value):
+        if isinstance(leaf, Field):
+            leaf.demand(part.restricted([d for d in leaf.type_.dims if not _is_local(d)]))
 
 
 # -- Fields -------------------------------------------------------------------------
@@ -142,6 +266,9 @@ class Field:
     def element(self, position: Position) -> Any:
         raise NotImplementedError
 
+    def demand(self, part: Part) -> None:
+        """Take note that a statement needs a part of the field, before it reads any element."""
+
 
 @dataclasses.dataclass(eq=False)
 class StoredField(Field):
@@ -164,10 +291,16 @@ class StoredField(Field):
 
 @dataclasses.dataclass(eq=False)
 class ComputedField(Field):
+    """A field that is given by its elements, and by what it needs of other fields."""
+
     compute: Callable[[Position], Any]
+    needs: Callable[[Part], None]
 
     def element(self, position: Position) -> Any:
         return self.compute(position)
+
+    def demand(self, part: Part) -> None:
+        self.needs(part)
 
 
 # -- Iterators ------------------------------------------------------------------------
@@ -202,6 +335,28 @@ class Iterator:
         return element(self.data)
 
 
+@dataclasses.dataclass(frozen=True)
+class LiftedIterator:
+    """The iterator `lift(stencil)(*args)`."""
+
+    stencil: Callable[..., Any]
+    args: tuple[Any, ...]
+
+    @implements("gtir-sem-lift")
+    def shift(self, offset: Offset, index: int) -> LiftedIterator:
+        return LiftedIterator(self.stencil, tuple(arg.shift(offset, index) for arg in self.args))
+
+    @implements("gtir-sem-lift")
+    def can_deref(self) -> np.bool_:
+        return np.bool_(all(arg.can_deref() for arg in self.args))
+
+    @implements("gtir-sem-lift")
+    def deref(self) -> Any:
+        if not self.can_deref():
+            _undefined("lift", "the position of an argument is invalid.")
+        return self.stencil(*self.args)
+
+
 # -- Functions ------------------------------------------------------------------------
 
 
@@ -230,11 +385,15 @@ class Applied:
 _HIGHER_ORDER: Final = frozenset(
     {"shift", "lift", "as_fieldop", "map_tuple", "tree_map_tuple", "map_list", "reduce", "scan"}
 )
-#: Builtins whose semantics is not written yet.
-DEFERRED: Final = frozenset(
-    {"scan", "lift", "neighbors", "make_const_list", "list_get", "map_list", "reduce"}
-    | {"concat_where"}
-)
+#: The comparison with the operands exchanged.
+_MIRRORED: Final = {
+    "less": "greater",
+    "less_equal": "greater_equal",
+    "greater": "less",
+    "greater_equal": "less_equal",
+    "eq": "eq",
+    "not_eq": "not_eq",
+}
 
 
 def _is_local(dim: common.Dimension) -> bool:
@@ -246,6 +405,7 @@ class _Interpreter:
     offsets: type_checker.Offsets
     tables: Mapping[str, np.ndarray]
     reads: _Reads = dataclasses.field(default_factory=_Reads)
+    shared: frozenset[int] = frozenset()  # ids of the fields that two parameters refer to
 
     # -- Types of values
 
@@ -265,7 +425,7 @@ class _Interpreter:
                 return type_checker.Dimension(value)
             case Range():
                 return type_checker.Range(value.dim)
-            case Domain():
+            case Domain() | DomainUnion():
                 return type_checker.Domain(value.dims)
             case Offset():
                 return value.type_
@@ -312,7 +472,23 @@ class _Interpreter:
     @implements("gtir-sem-if")
     def if_(self, node: ir.FunCall, env: Mapping[str, Any]) -> Any:
         cond, first, second = node.args
-        return self.expr(first if self.expr(cond, env) else second, env)
+        selected, other = (first, second) if self.expr(cond, env) else (second, first)
+        value = self.expr(selected, env)
+        if any(isinstance(leaf, Field) for leaf in _leaves(value)):
+            with contextlib.suppress(Undefined):
+                return self._with_demand(value, self.expr(other, env))
+        return value
+
+    @implements("gtir-sem-demand")
+    def _with_demand(self, selected: Any, other: Any) -> Any:
+        """The selected branch, which needs what the other branch needs too."""
+        if isinstance(selected, tuple):
+            return tuple(map(self._with_demand, selected, other))
+        if not isinstance(selected, Field):
+            return selected
+        return ComputedField(
+            selected.type_, selected.domain, selected.at, lambda p: _demand((selected, other), p)
+        )
 
     @implements("gtir-sem-call", "gtir-sem-strict")
     def call(self, fun: Any, args: tuple[Any, ...]) -> Any:
@@ -321,15 +497,15 @@ class _Interpreter:
             case Closure():
                 names = [str(param.id) for param in fun.node.params]
                 return self.expr(fun.node.expr, {**fun.env, **dict(zip(names, args, strict=True))})
-            case Builtin(name) if name in DEFERRED:
-                raise NotImplementedError(f"The semantics of '{name}' is not written yet.")
             case Builtin(name) if name in _HIGHER_ORDER:
                 return Applied(name, args)
             case Builtin(name) if name in scalar_operations.OPERATIONS:
                 if not all(isinstance(arg, np.generic) for arg in args):
-                    raise NotImplementedError("The semantics of sets is not written yet.")
+                    return self.domain_set(name, *args)
                 with np.errstate(all="ignore"):
                     return scalar_operations.OPERATIONS[name](*args)
+            case Builtin("if_"):  # applied by `map_list` to entries, which have values already
+                return args[1] if args[0] else args[2]
             case Builtin(name):
                 return getattr(self, name)(*args)
             case Applied(name):
@@ -384,6 +560,29 @@ class _Interpreter:
             _undefined("domain-range", "the range is not bounded.")
         return (np.int32(range_.start), np.int32(range_.stop))
 
+    @implements("gtir-sem-domain-set")
+    def domain_set(self, name: str, a: Any, b: Any) -> Domain | DomainUnion:
+        """A comparison between a dimension and a number, or `and_` or `or_` of two domains."""
+        if isinstance(b, common.Dimension):
+            return self.domain_set(_MIRRORED[name], b, a)
+        if isinstance(a, common.Dimension):
+            n = int(b)
+            below, above = (a, -math.inf, n), (a, n + 1, math.inf)
+            products = {
+                "less": [below],
+                "less_equal": [(a, -math.inf, n + 1)],
+                "greater": [above],
+                "greater_equal": [(a, n, math.inf)],
+                "eq": [(a, n, n + 1)],
+                "not_eq": [below, above],
+            }[name]
+            return DomainUnion((a,), tuple(Domain((Range(*range_),)) for range_ in products))
+        dims = tuple(common.promote_dims(a.dims, b.dims))
+        first, second = ([_extended(p, dims) for p in d.products] for d in (a, b))
+        if name == "or_":
+            return DomainUnion(dims, (*first, *second))
+        return DomainUnion(dims, tuple(_intersection(p, q) for p in first for q in second))
+
     # -- Iterators
 
     @implements("gtir-sem-shift")
@@ -399,26 +598,94 @@ class _Interpreter:
     def can_deref(self, it: Iterator) -> np.bool_:
         return it.can_deref()
 
+    @implements("gtir-sem-lift")
+    def apply_lift(self, fun: tuple[Any], args: tuple[Any, ...]) -> LiftedIterator:
+        return LiftedIterator(lambda *its: self.call(fun[0], its), args)
+
+    # -- Lists
+
+    @implements("gtir-sem-neighbors")
+    def neighbors(self, offset: Offset, it: Any) -> List:
+        assert offset.table is not None
+        shifted = [it.shift(offset, i) for i in range(offset.table.shape[1])]
+        return List(tuple(s.deref() if s.can_deref() else MISSING for s in shifted))
+
+    @implements("gtir-sem-list")
+    def make_const_list(self, value: Any) -> ConstantList:
+        return ConstantList(value)
+
+    @implements("gtir-sem-list")
+    def list_get(self, index: np.generic, list_: List | ConstantList) -> Any:
+        if isinstance(list_, ConstantList):
+            return list_.value
+        i = int(index)
+        if not 0 <= i < len(list_.entries) or list_.entries[i] is MISSING:
+            _undefined("list", f"the list has no entry {i}.")
+        return list_.entries[i]
+
+    def _rows(self, rule: str, lists: tuple[List | ConstantList, ...]) -> list[Any]:
+        """The entries of the lists at each index, or `MISSING`."""
+        entries = [list_.entries for list_ in lists if isinstance(list_, List)]
+        if not entries:
+            _undefined(rule, "all lists are constant.")
+        rows = []
+        for i in range(len(entries[0])):
+            missing = {e[i] is MISSING for e in entries}
+            if len(missing) > 1:
+                _undefined(rule, f"only some of the lists have an entry {i}.")
+            if True in missing:
+                rows.append(MISSING)
+            else:
+                rows.append(tuple(self.list_get(np.int32(i), list_) for list_ in lists))
+        return rows
+
+    @implements("gtir-sem-map-list")
+    def apply_map_list(self, fun: tuple[Any], lists: tuple[Any, ...]) -> List:
+        rows = self._rows("map-list", lists)
+        return List(tuple(MISSING if row is MISSING else self.call(fun[0], row) for row in rows))
+
+    @implements("gtir-sem-reduce")
+    def apply_reduce(self, fun: tuple[Any, Any], lists: tuple[Any, ...]) -> Any:
+        function, state = fun
+        for row in self._rows("reduce", lists):
+            if row is not MISSING:
+                state = self.call(function, (state, *row))
+        return state
+
     # -- Fields
+
+    @implements("gtir-sem-list-field")
+    def _with_lists(self, value: Any) -> Any:
+        """An argument of `as_fieldop` with a list instead of each local dimension."""
+        if isinstance(value, tuple):
+            return tuple(map(self._with_lists, value))
+        if not (isinstance(value, Field) and any(map(_is_local, value.type_.dims))):
+            return value
+        (local,) = filter(_is_local, value.type_.dims)
+        dims = [dim for dim in value.type_.dims if dim != local]
+        (name,) = (n for n, type_ in self.offsets.items() if type_.neighbor_dim == local)
+        table, source = self.tables[name], self.offsets[name].source_dim
+
+        def entries(position: Position) -> List:
+            def entry(i: int) -> Any:
+                if source in position and table[position[source], i] == data.NO_NEIGHBOR:
+                    return MISSING
+                return value.at({**position, local: i})
+
+            return List(tuple(map(entry, range(table.shape[1]))))
+
+        type_ = ts.FieldType(
+            dims=dims, dtype=ts.ListType(element_type=value.type_.dtype, offset_type=local)
+        )
+        return ComputedField(type_, None, entries, lambda part: _demand(value, part))
 
     @implements("gtir-sem-as-fieldop", "gtir-sem-as-fieldop-no-domain")
     def apply_as_fieldop(self, fun: tuple[Any, ...], args: tuple[Any, ...]) -> Any:
         stencil, domain = fun if len(fun) == 2 else (*fun, None)
-        types = [self.type_of(arg) for arg in args]
-        type_ = self.type_of(Applied("as_fieldop", fun)).apply(*types)
-        if any(isinstance(t, ts.FieldType) and any(map(_is_local, t.dims)) for t in types):
-            raise NotImplementedError("The semantics of lists is not written yet.")
-        known: dict[tuple[int, ...], tuple[Any, Reads]] = {}
-
-        def compute(position: Position) -> Any:
-            key = tuple(position.values())
-            if key not in known:
-                with self.reads.record() as reads:
-                    value = self.call(stencil, tuple(Iterator(arg, position) for arg in args))
-                known[key] = (value, reads)
-            value, reads = known[key]
-            self.reads.current |= reads
-            return value
+        type_ = self.type_of(Applied("as_fieldop", fun)).apply(*map(self.type_of, args))
+        args = tuple(map(self._with_lists, args))
+        is_scan = isinstance(stencil, Applied) and stencil.name == "scan"
+        application = (_Scan if is_scan else _Application)(self, stencil, domain, args)
 
         def fields(type_: Any, element: Callable[[Position], Any]) -> Any:
             """A tuple of fields for a stencil that gives a tuple."""
@@ -426,22 +693,41 @@ class _Interpreter:
                 return tuple(
                     fields(t, lambda p, i=i: element(p)[i]) for i, t in enumerate(type_.types)
                 )
-            return ComputedField(type_, domain, element)
+            return ComputedField(type_, domain, element, application.demand)
 
-        return fields(type_, compute)
+        return fields(type_, application.at)
 
     @implements("gtir-sem-broadcast")
     def broadcast(self, value: Any, dims: tuple[common.Dimension, ...]) -> Field:
         dtype = value.type_.dtype if isinstance(value, Field) else self.type_of(value)
         type_ = ts.FieldType(dims=[*dims], dtype=dtype)
         return ComputedField(
-            type_, None, lambda p: value.at(p) if isinstance(value, Field) else value
+            type_, None, lambda p: _element(value, p), lambda part: _demand(value, part)
         )
 
     @implements("gtir-sem-index")
     def index(self, dim: common.Dimension) -> Field:
         type_ = ts.FieldType(dims=[dim], dtype=ts.ScalarType(kind=ts.ScalarKind.INT32))
-        return ComputedField(type_, None, lambda p: np.int32(p[dim]))
+        return ComputedField(type_, None, lambda p: np.int32(p[dim]), lambda part: None)
+
+    @implements("gtir-sem-concat-where")
+    def concat_where(self, domain: Domain | DomainUnion, a: Any, b: Any) -> Any:
+        fun = type_checker.Checker(self.offsets).expr(ir.SymRef(id="concat_where"), {})
+        outside = _complement(domain)
+
+        def field(type_: Any, a: Any, b: Any) -> Any:
+            if isinstance(type_, ts.TupleType):
+                return tuple(map(field, type_.types, a, b))
+
+            def needs(part: Part) -> None:
+                for product in domain.products:
+                    _demand(a, part.intersected(product))
+                for product in outside:
+                    _demand(b, part.intersected(product))
+
+            return ComputedField(type_, None, lambda p: _element(a if p in domain else b, p), needs)
+
+        return field(fun.apply(*map(self.type_of, (domain, a, b))), a, b)
 
     # -- Statements
 
@@ -455,13 +741,20 @@ class _Interpreter:
                 assert isinstance(stmt, ir.SetAt)
                 self.set_at(stmt, env)
 
-    @implements("gtir-sem-set-at", "gtir-sem-set-at-tuple", "gtir-sem-set-at-overlap")
+    @implements(
+        "gtir-sem-set-at", "gtir-sem-set-at-tuple", "gtir-sem-set-at-overlap", "gtir-sem-demand"
+    )
     def set_at(self, stmt: ir.SetAt, env: Mapping[str, Any]) -> None:
         parts = list(
             _parts(
                 self.expr(stmt.target, env), self.expr(stmt.domain, env), self.expr(stmt.expr, env)
             )
         )
+        if any(id(target) in self.shared for target, domain, _ in parts if domain.positions()):
+            _undefined("program", "assignment to memory that two parameters share.")
+        for _, domain, value in parts:
+            for product in domain.products:
+                _demand(value, Part.of(product))
         writes = {
             (id(target), target.key(position))
             for target, domain, _ in parts
@@ -523,6 +816,221 @@ class _Interpreter:
         return StoredField(type_, Domain(tuple(ranges)), elements if assigned else {}, self.reads)
 
 
+# -- Field operators --------------------------------------------------------------------
+
+
+def _element(value: Any, position: Position) -> Any:
+    return value.at(position) if isinstance(value, Field) else value
+
+
+@dataclasses.dataclass(eq=False)
+class _Application:
+    """The application of a stencil to fields.
+
+    Attributes:
+        parts: What the current statement needs of the result.
+    """
+
+    interpreter: _Interpreter
+    stencil: Any
+    domain: Domain | DomainUnion | None
+    args: tuple[Any, ...]
+    parts: list[Part] = dataclasses.field(default_factory=list)
+    known: dict[tuple[int, ...], Any] = dataclasses.field(default_factory=dict)
+
+    @functools.cached_property
+    def accesses(self) -> set[Access]:
+        return _Tracer.accesses(self.interpreter, self.stencil, len(self.args))
+
+    @implements("gtir-sem-demand")
+    def demand(self, part: Part) -> None:
+        if part in self.parts:
+            return
+        self.parts.append(part)
+        for access in self.accesses:
+            moved = part
+            for offset, index in access.shifts:
+                moved = moved.shifted(offset, index)
+            _demand(self.args[access.arg], moved)
+
+    def iterators(self, position: Position) -> tuple[Iterator, ...]:
+        return tuple(Iterator(arg, position) for arg in self.args)
+
+    @implements("gtir-sem-as-fieldop")
+    def at(self, position: Position) -> Any:
+        reads = self.interpreter.reads
+        key = tuple(position.values())
+        if key not in self.known:
+            with reads.record() as own:
+                value = self.interpreter.call(self.stencil, self.iterators(position))
+            self.known[key] = (value, own)
+        value, own = self.known[key]
+        reads.current |= own
+        return value
+
+
+class _Scan(_Application):
+    """The application of a `scan`."""
+
+    @functools.cached_property
+    def first(self) -> int:
+        """The level at which every column starts."""
+        _, forward, _, axis = self.stencil.args
+
+        def first(part: Part) -> Bound:
+            start, stop = part.ranges[axis]
+            return start if forward else 1 - stop  # the first level is the smallest number
+
+        start = min((first(part) for part in self.parts if not part.empty), default=math.inf)
+        if math.isinf(start):
+            _undefined("scan-start", "the text of the program does not say which levels are read.")
+        if any(first(part) < start for part in self.parts):
+            _undefined("scan-start", "a part without positions starts before the first level.")
+        if self.domain is not None:
+            if len(self.domain.products) != 1:
+                _undefined("scan-start", "the domain is not a product of ranges.")
+            if first(Part.of(self.domain.products[0])) != start:
+                _undefined("scan-start", "the domain does not start at the first level read.")
+        return int(start) if forward else -int(start)
+
+    @implements("gtir-sem-scan", "gtir-sem-scan-start", "gtir-sem-set-at-overlap")
+    def at(self, position: Position) -> Any:
+        function, forward, init, axis = self.stencil.args
+        interpreter, step = self.interpreter, 1 if forward else -1
+        column = self.known.setdefault(tuple(i for d, i in position.items() if d != axis), [])
+        count = (position[axis] - self.first) * step
+        if count < 0:
+            _undefined("scan-start", "a level before the first one is read.")
+        while len(column) <= count:
+            level = {**position, axis: self.first + len(column) * step}
+            state = column[-1][0] if column else init
+            with interpreter.reads.record() as own:
+                state = interpreter.call(function, (state, *self.iterators(level)))
+            column.append((state, own))
+        value, own = column[count]
+        # What the state depends on does not count as read at this position.
+        interpreter.reads.current |= own
+        return value
+
+
+# -- Accesses of a stencil ----------------------------------------------------------------
+
+
+@dataclasses.dataclass(frozen=True)
+class Access:
+    """A place where a stencil can read an argument.
+
+    Attributes:
+        arg: The index of the argument.
+        shifts: The offsets and indices of the shifts before it. The index is `None` if it
+            is not given by a literal.
+    """
+
+    arg: int
+    shifts: tuple[tuple[Offset, int | None], ...] = ()
+
+
+@dataclasses.dataclass(frozen=True)
+class _Literal:
+    """The value of an integer literal, which is all that is known about values."""
+
+    value: int
+
+    def __int__(self) -> int:
+        return self.value
+
+
+@dataclasses.dataclass(frozen=True)
+class _OneOf:
+    """One of several iterators."""
+
+    iterators: tuple[Any, ...]
+
+
+_UNKNOWN: Final = object()
+
+
+@dataclasses.dataclass(frozen=True)
+class _Tracer(_Interpreter):
+    """Finds the accesses in the text of a stencil, for unknown values of the arguments."""
+
+    found: set[Access] = dataclasses.field(default_factory=set)
+
+    @classmethod
+    @implements("gtir-sem-demand")
+    def accesses(cls, interpreter: _Interpreter, stencil: Any, arity: int) -> set[Access]:
+        tracer = cls(interpreter.offsets, interpreter.tables)
+        args: tuple[Any, ...] = tuple(map(Access, range(arity)))
+        if isinstance(stencil, Applied) and stencil.name == "scan":
+            stencil, args = stencil.args[0], (_UNKNOWN, *args)
+        tracer.call(stencil, args)
+        return tracer.found
+
+    def expr(self, node: ir.Expr, env: Mapping[str, Any]) -> Any:
+        if isinstance(node, ir.Literal):
+            is_integer = data.dtype_of(node.type).kind in "iu"
+            return _Literal(int(node.value)) if is_integer else _UNKNOWN
+        return super().expr(node, env)
+
+    def if_(self, node: ir.FunCall, env: Mapping[str, Any]) -> Any:
+        _, first, second = (self.expr(arg, env) for arg in node.args)
+        return self._either(first, second)
+
+    def _either(self, a: Any, b: Any) -> Any:
+        if isinstance(a, tuple) and isinstance(b, tuple):
+            return tuple(map(self._either, a, b))
+        if isinstance(a, (Access, LiftedIterator, _OneOf)):
+            return _OneOf((a, b))
+        return _UNKNOWN
+
+    def call(self, fun: Any, args: tuple[Any, ...]) -> Any:
+        match fun:
+            case Builtin("deref"):
+                return self._deref(*args)
+            case Builtin("neighbors"):
+                return self._deref(self._shift(args[1], args[0], None))
+            case Builtin("make_tuple"):
+                return args
+            case Builtin("tuple_get") if isinstance(args[1], tuple):
+                return args[1][int(args[0])]
+            case Builtin(name) if name not in _HIGHER_ORDER:
+                return _UNKNOWN
+            case Applied("map_tuple" | "tree_map_tuple") if not isinstance(args[0], tuple):
+                self.call(fun.args[0], args)
+                return _UNKNOWN
+            case Applied("map_list" | "reduce"):
+                state = (_UNKNOWN,) if fun.name == "reduce" else ()
+                self.call(fun.args[0], (*state, *(_UNKNOWN for _ in args)))
+                return _UNKNOWN
+            case Applied("shift"):
+                (it,) = args
+                for offset, index in zip(fun.args[::2], fun.args[1::2], strict=True):
+                    known = index.value if isinstance(index, _Literal) else None
+                    it = self._shift(it, offset, known)
+                return it
+        return super().call(fun, args)
+
+    def _shift(self, it: Any, offset: Offset, index: int | None) -> Any:
+        if isinstance(it, Access):
+            return Access(it.arg, (*it.shifts, (offset, index)))
+        if isinstance(it, _OneOf):
+            return _OneOf(tuple(self._shift(i, offset, index) for i in it.iterators))
+        return LiftedIterator(it.stencil, tuple(self._shift(i, offset, index) for i in it.args))
+
+    def _deref(self, it: Any) -> Any:
+        if isinstance(it, Access):
+            self.found.add(it)
+            return _UNKNOWN
+        if isinstance(it, _OneOf):
+            for i in it.iterators:
+                self._deref(i)
+            return _UNKNOWN
+        return it.stencil(*it.args)
+
+
+# -- Running a program ------------------------------------------------------------------
+
+
 def _map_type(fun: Callable[[Any], Any], type_: Any) -> Any:
     if isinstance(type_, ts.TupleType):
         return tuple(_map_type(fun, t) for t in type_.types)
@@ -560,6 +1068,7 @@ def run(
     tables: Mapping[str, np.ndarray],
     inputs: Mapping[str, data.Data],
     outputs: Mapping[str, data.Data],
+    shared: Mapping[str, str] | None = None,
 ) -> dict[str, data.Data]:
     """Run a well-typed program.
 
@@ -569,17 +1078,23 @@ def run(
         tables: The neighbor table of each connectivity.
         inputs: The arguments by name.
         outputs: Data with the domains of the other parameters. Its elements are not used.
+        shared: Parameters that have the same memory as another one, with its name.
 
     Returns:
-        The values of all parameters after the run.
+        The values of all parameters after the run, without those in `shared`.
 
     Raises:
         Undefined: If the result of the program is undefined.
     """
-    interpreter = _Interpreter(offsets, tables)
+    reads = _Reads()
+    interpreter = _Interpreter(offsets, tables, reads)
     params = {
         **{name: interpreter.store(value, assigned=False) for name, value in outputs.items()},
         **{name: interpreter.store(value, assigned=True) for name, value in inputs.items()},
     }
+    if shared:
+        params |= {name: params[other] for name, other in shared.items()}
+        fields = (leaf for other in shared.values() for leaf in _leaves(params[other]))
+        interpreter = dataclasses.replace(interpreter, shared=frozenset(map(id, fields)))
     interpreter.program(program, params)
     return {name: _load(params[name], like) for name, like in {**outputs, **inputs}.items()}

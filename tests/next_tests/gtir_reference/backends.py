@@ -82,10 +82,15 @@ def run(implementation: str, execution: programs.Execution) -> dict[str, data.Da
             allocator=backend,
         )
     names = [str(param.id) for param in execution.program.params]
-    args = [_argument(initial[name], backend) for name in names]
+    arguments_ = {name: _argument(value, backend) for name, value in initial.items()}
+    args = [arguments_[execution.shared.get(name, name)] for name in names]
     compiled = backend.compile(
         execution.program,
         arguments.CompileTimeArgs.from_concrete(*args, offset_provider=offset_provider),
     )
     compiled(*args, offset_provider=offset_provider)
-    return {name: _result(arg, initial[name]) for name, arg in zip(names, args, strict=True)}
+    return {
+        name: _result(arg, initial[name])
+        for name, arg in zip(names, args, strict=True)
+        if name in initial
+    }

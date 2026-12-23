@@ -1,0 +1,10 @@
+# rule: gtir-sem-neighbors
+# expect: accept
+# params: a: [Vertexₕ] f64
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ, E2V: Edgeₕ × E2Vₗ[2] → Vertexₕ
+# type: [Vertexₕ] f64
+# input: a = [1.0, -3.0]
+# tables: V2E = [[1, 0], [0, -1]], E2V = [[0, 1], [1, 1]]
+# output: out = [3.0, 5.0]
+
+as_fieldop(λ(i) → reduce(plus, 5.0)(neighbors(E2Vₒ, ⟪V2Eₒ, 1⟫(i))), u⟨ Vertexₕ: [0, 2[ ⟩)(a)
