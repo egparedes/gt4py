@@ -673,7 +673,6 @@ title = "`concat_where` combines two fields of one type"
 [[rule]]
 chapter = "semantics"
 id = "gtir-sem-strict"
-pending = "whether an undefined value that is computed but not used makes the result undefined"
 title = "An operation on `⊥` gives `⊥`, also if it does not need the operand"
 
 [[rule]]
@@ -769,7 +768,6 @@ title = "`index` gives the coordinate of the position"
 [[rule]]
 chapter = "semantics"
 id = "gtir-sem-program"
-pending = "whether two parameters can share memory"
 title = "Statements run in order and change parameters and temporaries"
 
 [[rule]]
