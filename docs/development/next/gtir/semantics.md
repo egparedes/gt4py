@@ -229,7 +229,7 @@ By [gtir-sem-field](#rule-gtir-sem-field), reading it outside `D` gives `⊥`. A
 
 <a id="rule-gtir-sem-program"></a>
 
-**gtir-sem-program.** A program runs its statements in order. Parameters that are fields are references to the memory of the caller, and the result of the program is what it leaves in them. If two parameters share an element, and the program assigns it, the result is undefined.
+**gtir-sem-program.** A program runs its statements in order. Parameters that are fields are references to the memory of the caller, and the result of the program is what it leaves in them. Two parameters can share an element. If the program assigns it through one of them, it can access it through the other one only in the same statement, and only by reading it for the same position, as in [gtir-sem-set-at-overlap](#rule-gtir-sem-set-at-overlap). Otherwise the result is undefined.
 
 <a id="rule-gtir-sem-temporary"></a>
 
