@@ -6,4 +6,4 @@ The frontend avoids it by passing scalars as arguments of `as_fieldop`, so this 
 
 **Expected:** the names around the stencil are in scope. They have no influence on the shifts.
 
-**Case:** `semantics/name_free_in_stencil`. **Related:** `inference-domain-of-stencil-with-free-names`, the same gap in the type inference.
+**Cases:** `semantics/name_free_in_stencil`, `semantics/scan_init_parameter` (the `init` of a scan is a scalar parameter). **Related:** `inference-domain-of-stencil-with-free-names`, the same gap in the type inference.

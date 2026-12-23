@@ -1,0 +1,15 @@
+replay_plugin.py on the integration tests of the frontend (feature_tests/ffront_tests and
+multi_feature_tests/ffront_tests, -k roundtrip.default), 2026-12-23, reference interpreter of the
+branch gtir-definition-scans-lists:
+
+456 executions of 435 tests: 455 the same, 1 different
+
+different: test_tuple_scalar_scan. It passes the field qc as an argument and as `out`, so two
+parameters of the program share memory that it assigns. By decision 14 of the ADR the result is
+undefined.
+
+Run, from the root of the repository on that branch:
+GT4PY_BUILD_JOBS_MODE=serial GTIR_REPLAY=<prefix of the result files> GTIR_REPLAY_SECONDS=20 \
+  PYTHONPATH=<folder of the plugin> uv run pytest -n4 -p replay_plugin \
+  tests/next_tests/integration_tests/feature_tests/ffront_tests \
+  tests/next_tests/integration_tests/multi_feature_tests/ffront_tests -k roundtrip.default

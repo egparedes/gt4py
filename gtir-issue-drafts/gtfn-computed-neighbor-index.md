@@ -4,4 +4,6 @@
 
 **Expected:** either `gtfn` supports it, or the lowering to `gtfn` rejects it with an error that names the construct.
 
-**Case:** `semantics/shift_neighbor_computed_index`.
+`list_get(·j, neighbors(V2Eₒ, i))` fails with the same error. DaCe does not support this one either, see `dace-list-get`.
+
+**Cases:** `semantics/shift_neighbor_computed_index`, `semantics/list_get_computed_index`.

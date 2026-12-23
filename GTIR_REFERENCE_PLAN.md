@@ -1,6 +1,6 @@
 # A definition of GTIR and its conformance suite: plan
 
-- **Status:** accepted by the author on 2026-12-23, including the recommendations for D1 to D12 (§6). Nothing in `src/` changes. Phases 1 and 2 are done; two rules of phase 2 are marked `pending` until the author decides. The PRs are in the fork, the defects in `gtir-issue-drafts/`.
+- **Status:** accepted by the author on 2026-12-23, including the recommendations for D1 to D12 (§6). Nothing in `src/` changes. Phases 1 and 2 are done, and so is the implementation of phase 3; four of its rules (`lift`, `map_list`, `reduce`, demand) are marked `pending` until the author decides. The PRs are in the fork, the defects in `gtir-issue-drafts/`.
 - **Delivery:** native PR stacks in the fork `egparedes/gt4py`, reviewed there and not merged. One PR with the infrastructure shared with the DSL reference targets the fork's `main`; the two suites are separate stacks on its branch. No PR or issue is opened upstream until the author asks for it, at the end of the work. This plan, the probes and the issue drafts stay on a branch without a PR.
 - **Base:** `main` at `5eb3fdc19` (2026-12-22).
 - **Evidence:** the probes in `gtir-probes/` (programs, harness and `results.txt`), run on the CPU backends. Appendix A says how, and what was not run.
