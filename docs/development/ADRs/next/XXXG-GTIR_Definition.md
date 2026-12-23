@@ -1,0 +1,80 @@
+---
+tags: [iterator, ir, semantics, testing]
+---
+
+# A Definition of GTIR
+
+- **Status**: valid
+- **Authors**: Enrique González Paredes (@egparedes)
+- **Created**: 2026-12-23
+- **Updated**: 2026-12-23
+
+GTIR, the IR between the frontend and the backends of `gt4py.next`, has no definition outside the code, and its implementations disagree on programs that all of them accept. We decided to write a definition of its syntax, typing and semantics, with a slow reference interpreter and a conformance suite that any implementation can run. Where implementations disagree, the definition picks one behavior and the suite records the others as known deviations.
+
+## Context
+
+`iterator/ir.py` says which programs can be written, `iterator/type_system` says part of which ones are valid, and each backend decides what a program computes. There are three executors: iterator embedded (the `roundtrip` and `gtir` backends), `gtfn` and DaCe. Most of their configurations also share one pass pipeline, so agreement between backends is weak evidence for a rule.
+
+Small programs run on all CPU backends showed, among others, these differences:
+
+| Program                                                                 | Results                                                                   | Decision |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- |
+| `scan` with an explicit domain `[0, 4[`, of which only `[2, 4[` is read | starts at 0 on iterator embedded without transforms, at 2 everywhere else | 1        |
+| `a[i] ← a[i - 1]`                                                       | shifted on iterator embedded, unchanged on DaCe, a data race on `gtfn`    | 2        |
+| first element of a neighbor list whose first neighbor is a skip value   | the first valid neighbor, an error, or an arbitrary value                 | 3        |
+| `x > 0 ∧ 10 / x > 4` where the integer `x` is 0                         | `False`, but the process dies with `SIGFPE` on DaCe                       | 4        |
+| `(-7 / 2) × 2` on `int32`                                               | `-7` on iterator embedded, `-6` on `gtfn` and DaCe                        | 5        |
+
+## Decision
+
+### Form
+
+- **One language with profiles.** The definition covers all of `ir.py` and all builtins. The frontend, the passes and the code generators use different parts of the language: programs from the frontend have no explicit `as_fieldop` domains, and `gtfn` without transforms has no `neighbors` or `reduce`. A _profile_ names such a part, and an implementation claims the profiles it supports.
+- **Notation.** Grammar, typing rules and a denotational semantics, in mathematical notation with prose. Every rule has a stable id. We do not mechanize the definition in a proof assistant.
+- **Reference interpreter.** It lives in the test tree, follows the rules one by one, and shares no code with the existing execution paths. Expected values in cases are written by hand; the interpreter is checked against them, not the other way round.
+- **Cases as data.** A case is GTIR text with types, inputs and expected outputs. An implementation, also one outside this repository, needs one function to run them.
+- **Verdicts.** A program is accepted, rejected, or accepted with an _undefined_ result, on which nothing is required.
+
+### Behavior where implementations disagree
+
+The first five decisions shape the semantics.
+
+1. **A `scan` whose explicit domain starts at another level than its consumer reads is undefined.** A `scan` without a domain, the form that the frontend emits, starts at the first level that is read. Domain inference replaces explicit domains by default, so a binding explicit domain would make the pipelines wrong today. It can still be adopted later without changing any program that is defined now.
+2. **An assignment may read its target only at the point it writes.** `a[i] ← a[i] + 1` and `{a, b} ← {b, a}` are defined. If the value at a point depends on another point that the statement writes, the program is undefined. Defining it as "evaluate, then write" would oblige every backend to detect overlap and copy. In the `ffront` integration tests, 5 of 527 recorded programs read their target, all at the same point.
+3. **Neighbor lists are positional.** Element `i` is neighbor `i`, as in `shift`. Reading a skipped neighbor is undefined; `reduce` and `map_list` skip it.
+4. **Only `if_` is lazy.** It evaluates the selected branch only. `and_` and `or_` evaluate both operands.
+5. **`divides` on integers gives the operand type, truncated toward zero.** This is what the type rule and the compiled backends do.
+
+The others are local:
+
+06. A tuple target with fewer elements than the expression is rejected.
+07. A scalar argument of `as_fieldop` is a field without dimensions, and a field can be read on a domain with more dimensions than it has.
+08. Stencils, including the init of a `scan`, can refer to symbols of the enclosing scopes.
+09. A range whose end is not after its start is empty, and assigning on an empty domain does nothing.
+10. Backends are bound only on accepted programs. Rejecting invalid ones is the task of the type inference.
+11. A parameter, also the one of a `let`, can shadow a builtin. A function definition cannot.
+
+## Consequences
+
+- A backend developer can look up what a program means, and a disagreement between backends has an answer.
+- A pass can be checked by comparing the reference results of a program before and after it.
+- Decisions 4 and 5 leave work to the frontend: short-circuiting `and` and `or` have to be lowered to `if_`, and a true division of integers needs casts of the operands.
+- Existing behavior that contradicts a rule becomes a tracked deviation. This ADR changes no code.
+- The definition has to follow changes of the IR. The conformance suite fails if a node or a builtin has no rule.
+
+## Alternatives considered
+
+### Declare one backend the reference
+
+- Good, because it needs no new code.
+- Bad, because every executor has defects of its own in the table above, and none accepts the whole language as written.
+
+### Leave every disagreement undefined
+
+- Good, because all implementations conform immediately.
+- Bad, because the frontend already relies on some of the behavior, for example on skipped neighbors in reductions, and an undefined result cannot be tested.
+
+### Mechanize the definition in a proof assistant
+
+- Good, because properties of passes could be proved.
+- Bad, because few developers of GT4Py could read or maintain it. A mechanization can start from the written rules later.
