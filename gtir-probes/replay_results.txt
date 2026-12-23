@@ -6,7 +6,8 @@ branch gtir-definition-scans-lists:
 
 different: test_tuple_scalar_scan. It passes the field qc as an argument and as `out`, so two
 parameters of the program share memory that it assigns. By decision 14 of the ADR the result is
-undefined.
+undefined. The replay does not know about shared memory, so it reports a difference. The same
+program with one parameter for both is defined, and the interpreter and the four backends agree on it.
 
 Run, from the root of the repository on that branch:
 GT4PY_BUILD_JOBS_MODE=serial GTIR_REPLAY=<prefix of the result files> GTIR_REPLAY_SECONDS=20 \
