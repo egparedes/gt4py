@@ -32,6 +32,31 @@ KINDS: Final = {
 BITS: Final = {dt: (1 if dt == "bool" else int(re.sub(r"\D", "", dt))) for dt in KINDS}
 
 
+def literal_dtype_at_main(literal: str) -> str:
+    if literal in ("True", "False"):
+        return "bool"
+    if "." in literal:
+        return "float64"
+    return "int32" if -(2**31) <= int(literal) < 2**31 else "int64"
+
+
+def literal_fits(tables: Mapping[str, Any], literal: str, dtype: str) -> bool:
+    """Whether a literal can take `dtype` from its context (rules `lit-*`)."""
+    kind = KINDS[dtype]
+    if literal in ("True", "False"):
+        return kind == "bool"
+    if "." in literal:
+        return kind == "float"
+    n = int(literal)
+    if kind == "float":
+        return abs(n) <= tables["meta"]["float_exact_bound"][dtype]
+    if kind == "int":
+        return -(2 ** (BITS[dtype] - 1)) <= n < 2 ** (BITS[dtype] - 1)
+    if kind == "uint":
+        return 0 <= n < 2 ** BITS[dtype]
+    return False
+
+
 # -- Generated blocks of the pages ------------------------------------------------
 
 
@@ -59,9 +84,24 @@ def _render_dtypes(tables: Mapping[str, Any]) -> str:
     return render_table(["Dtype", "Kind", "Bits", "Python annotation"], rows)
 
 
+def _render_literals(tables: Mapping[str, Any]) -> str:
+    dtypes = tables["meta"]["dtypes"]
+    literals = [*tables["meta"]["int_literals"], *tables["meta"]["other_literals"]]
+    rows = [
+        [
+            f"`{lit}`",
+            f"`{literal_dtype_at_main(lit)}`",
+            ", ".join(f"`{dt}`" for dt in dtypes if literal_fits(tables, lit, dt)),
+        ]
+        for lit in literals
+    ]
+    return render_table(["Literal", "Dtype at `main`", "Dtypes it can take (reference)"], rows)
+
+
 def render_blocks(suite: Suite) -> dict[str, str]:
     """The generated blocks that only this suite has, by block name."""
     tables = suite.tables
     return {
         "dtypes": _render_dtypes(tables),
+        "literals": _render_literals(tables),
     }

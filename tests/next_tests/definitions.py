@@ -156,6 +156,7 @@ class ProgramFormatterId(_PythonObjectIdMixin, str, enum.Enum):
 ALL = "all"
 REQUIRES_ATLAS = "requires_atlas"
 USES_APPLIED_SHIFTS = "uses_applied_shifts"
+USES_BOOL_CONSTRUCTOR = "uses_bool_constructor"
 USES_CAN_DEREF = "uses_can_deref"
 USES_COMPOSITE_SHIFTS = "uses_composite_shifts"
 USES_CONSTANT_FIELDS = "uses_constant_fields"
@@ -221,6 +222,12 @@ REDUCTION_WITH_ONLY_SPARSE_FIELDS_MESSAGE = (
 OFFSET_TAG_DIFFERING_FROM_LOCAL_DIM_MESSAGE = (
     "'{marker}': '{backend}' looks the connectivity up by the local dimension's name,"
     " so it must equal the offset tag"
+)
+#: `gt4py.next.bool` is still Python's `bool`, so embedded execution computes with a
+#: Python `bool` where the language reference requires a `bool` scalar of the dtype
+#: (`~bool(True)` is `-2`); see issue draft `23-bool-dtype-constructor`.
+PYTHON_BOOL_CONSTRUCTOR_MESSAGE = (
+    "'{marker}': `gt4py.next.bool` is Python's `bool`, which '{backend}' computes with"
 )
 # Index-only vs. consequential markers:
 # A `uses_*` marker only affects execution if it appears in one of the skip lists below (and thus
@@ -294,6 +301,7 @@ EMBEDDED_SKIP_LIST = [
         XFAIL,
         OFFSET_TAG_DIFFERING_FROM_LOCAL_DIM_MESSAGE,
     ),
+    (USES_BOOL_CONSTRUCTOR, XFAIL, PYTHON_BOOL_CONSTRUCTOR_MESSAGE),
 ]
 #: a scan without field arguments has no buffer to take the array type from, so it allocates with NumPy
 NON_NUMPY_EMBEDDED_SKIP_LIST = EMBEDDED_SKIP_LIST + [

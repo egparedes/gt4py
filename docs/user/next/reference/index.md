@@ -75,10 +75,13 @@ lines: 9-
 ---
 ```
 
-The tests that read the cases are:
+`EXAMPLES` lists inputs and expected outputs for the cases whose values are
+checked on every backend. The tests that read the cases are:
 
 - `tests/next_tests/unit_tests/ffront_tests/test_reference_verdicts.py`: the
   verdict of every case, without a backend;
+- `tests/next_tests/integration_tests/feature_tests/ffront_tests/test_reference_values.py`:
+  the values of the cases with `EXAMPLES`, on every backend;
 - `tests/next_tests/unit_tests/test_reference_consistency.py`: every rule has
   cases, every case names a rule, and the generated tables are up to date.
 
@@ -100,5 +103,17 @@ another symptom is not expected.
 | {ref}`type-tuple-nonempty <rule-type-tuple-nonempty>`                         | datatypes | proposed (issue draft `25-empty-tuple`)                |
 | {ref}`type-named-collection <rule-type-named-collection>`                     | datatypes | implemented                                            |
 | {ref}`type-named-collection-inherited <rule-type-named-collection-inherited>` | datatypes | proposed (issue draft `02-inherited-dataclass-fields`) |
+| {ref}`lit-bool <rule-lit-bool>`                                               | literals  | implemented                                            |
+| {ref}`lit-context <rule-lit-context>`                                         | literals  | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-default <rule-lit-default>`                                         | literals  | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-int-range <rule-lit-int-range>`                                     | literals  | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-int-in-float <rule-lit-int-in-float>`                               | literals  | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-weak-name <rule-lit-weak-name>`                                     | literals  | proposed (issue draft `22-python-numbers`)             |
+| {ref}`lit-fold <rule-lit-fold>`                                               | literals  | proposed (issue draft `22-python-numbers`)             |
+| {ref}`lit-no-dtype <rule-lit-no-dtype>`                                       | literals  | proposed (issue draft `22-python-numbers`)             |
+| {ref}`lit-capture <rule-lit-capture>`                                         | literals  | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-host-value <rule-lit-host-value>`                                   | literals  | proposed (issue draft `13-literal-typing`)             |
+| {ref}`lit-constructor <rule-lit-constructor>`                                 | literals  | implemented                                            |
+| {ref}`lit-python-type-call <rule-lit-python-type-call>`                       | literals  | proposed (issue draft `22-python-numbers`)             |
 
 <!-- end generated: rules-all -->

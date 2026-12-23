@@ -11,13 +11,15 @@
 Each module of a chapter subpackage is one case: real GT4Py code whose
 definition is named `entry`, after a comment header (see
 `docs/user/next/reference/index.md`). Pytest does not collect these modules;
-`unit_tests/ffront_tests/test_reference_verdicts.py` loads them.
+the tests in `unit_tests/ffront_tests/test_reference_verdicts.py` and
+`integration_tests/feature_tests/ffront_tests/test_reference_values.py` load them.
 """
 
 from __future__ import annotations
 
 import contextlib
 import importlib
+import re
 import types
 from typing import Any
 
@@ -30,7 +32,11 @@ from next_tests import reference_suite
 from ._suite import SUITE
 
 
-__all__ = ["SUITE", "import_case", "known_deviation", "marks", "run_frontend"]
+__all__ = ["SUITE", "has_examples", "import_case", "known_deviation", "marks", "run_frontend"]
+
+
+def has_examples(case: reference_suite.Case) -> bool:
+    return re.search(r"^EXAMPLES\b", case.source, re.MULTILINE) is not None
 
 
 def _deviation(case: reference_suite.Case) -> reference_suite.Deviation | None:
