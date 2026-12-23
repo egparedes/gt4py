@@ -103,6 +103,13 @@ repos:
         require_serial: true
 
       - <<: *uv-managed-hook
+        id: reference-suite
+        name: tables, pages and cases of the GT4Py Next language references
+        entry: ./scripts/run reference-suite check
+        files: ^(docs/(development|user)/next/|tests/next_tests/[a-z_]*reference)
+        pass_filenames: false
+
+      - <<: *uv-managed-hook
         id: tach
         name: tach module dependency checker
         entry: uv run --group dev --frozen --isolated tach check
