@@ -55,7 +55,11 @@ The others are local:
 11. A parameter of a lambda, also the one of a `let`, can shadow a builtin. A parameter of the program, a function definition and a temporary cannot.
 12. A literal has a value that its type contains: `300:i8` is invalid. A floating-point type contains every number, rounded to its nearest value.
 13. If an argument of a call is undefined, so is the value of the call, also if the function does not use the argument. The only exception is the branch of `if_` that is not selected. Otherwise every implementation would have to prove that the argument is not needed. A field can have undefined elements that nothing reads.
-14. Two parameters of a program can share memory only if the program does not assign a shared element. A program that exchanges two fields has each of them as one parameter.
+14. Two parameters of a program can share memory. If the program assigns a shared element through one of them, it can access this element through another one only in the same statement, and only by reading it at the position that is assigned. Otherwise the result is undefined. This is the rule of decision 2 for a field with two names: the frontend passes a field twice if it is an argument and the `out` of a field operator. Between statements, a backend can assume that different parameters are different fields.
+15. `map_list` and `reduce` combine only lists that have the same missing entries. The result for others is undefined, because the backends give different ones.
+16. A lifted stencil is undefined at a position where one of its arguments has an invalid position, also if it does not read this argument. This follows from decision 13.
+17. The level at which a `scan` without a domain starts follows from the text of the program, the domains and the neighbor tables. A use in a branch of `if_` counts also if the branch is not selected, as in the domain inference, and all uses of one name count together.
+18. A `scan` is undefined if it has no first level, or if a range that has no positions would give it another one.
 
 ## Consequences
 
