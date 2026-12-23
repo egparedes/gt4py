@@ -36,6 +36,8 @@ PAGE = """# Operators
 (rule-or)=
 """
 
+INDEX = "<!-- generated: rules-all -->\n<!-- end generated: rules-all -->\n"
+
 LICENSE = "# Some Framework\n#\n# Copyright\n\n"
 
 
@@ -49,7 +51,7 @@ def make_suite(path: pathlib.Path, tables: str = TABLES, cases=None, **kwargs) -
     pages = path / "pages"
     pages.mkdir()
     (pages / "tables.toml").write_text(tables)
-    (pages / "index.md").write_text("no blocks\n")
+    (pages / "index.md").write_text(INDEX)
     (pages / "ops.md").write_text(PAGE)
     for case_id, text in cases.items():
         file = path / "cases" / f"{case_id}.py"
@@ -255,9 +257,10 @@ def test_pages(tmp_path):
     suite = make_suite(tmp_path)
     page = suite.pages_dir / "ops.md"
     assert core.check_pages(suite) == [
-        "Page 'ops.md' is out of date: run './scripts/run reference-suite generate'."
+        f"Page '{name}' is out of date: run './scripts/run reference-suite generate'."
+        for name in ("index.md", "ops.md")
     ]
-    assert core.outdated_pages(suite, write=True) == [page]
+    assert core.outdated_pages(suite, write=True) == [suite.pages_dir / "index.md", page]
     assert "a \\| b" in page.read_text()
     assert core.check_suite(suite) == []
 
@@ -290,6 +293,21 @@ def test_misspelt_block(tmp_path, old, new, problems):
     found = core.check_pages(suite)
     assert len(found) == len(problems)
     assert all(problem in message for problem, message in zip(problems, found))
+
+
+def test_unused_block(tmp_path):
+    suite = make_suite(tmp_path, extra_blocks=lambda suite: {"x": "y"})
+    core.outdated_pages(suite, write=True)
+    assert core.check_pages(suite) == ["No page has the block 'x'."]
+
+
+def test_case_in_an_unexpected_place(tmp_path):
+    suite = make_suite(tmp_path)
+    nested = suite.cases_dir / "ops" / "more"
+    nested.mkdir()
+    (nested / "add.py").write_text("# rule: add\n# expect: accept\n")
+    with pytest.raises(ValueError, match="File 'ops/more/add.py' is not matched by"):
+        suite.cases
 
 
 def test_unlisted_page(tmp_path):

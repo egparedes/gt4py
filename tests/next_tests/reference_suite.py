@@ -124,6 +124,10 @@ class Suite:
         """The cases, by id."""
         paths = sorted(self.cases_dir.glob(self.case_glob))
         cases = [load_case(self, path) for path in paths if not path.name.startswith("_")]
+        for path in sorted(self.cases_dir.rglob(f"*{pathlib.PurePath(self.case_glob).suffix}")):
+            if path not in paths and not path.name.startswith("_"):
+                name = path.relative_to(self.cases_dir).as_posix()
+                raise ValueError(f"File '{name}' is not matched by '{self.case_glob}'.")
         by_id = {case.id: case for case in cases}
         if len(by_id) != len(cases):
             raise ValueError(f"Suite '{self.name}' has two cases with the same id.")
@@ -537,6 +541,7 @@ def check_pages(suite: Suite) -> list[str]:
     ]
     before, after = rule_anchor(suite, "\0").split("rule-\0")
     anchor_re = re.compile(f"^{re.escape(before)}rule-(.+?){re.escape(after)}$", re.MULTILINE)
+    unused = set(render_blocks(suite))
     for page in suite.pages:
         path = suite.pages_dir / f"{page}.md"
         text = path.read_text(encoding="utf-8")
@@ -545,6 +550,7 @@ def check_pages(suite: Suite) -> list[str]:
             problems.append(f"Page '{path.name}' has no block 'rules-{page}'.")
         for marker in re.findall(r"<!--.*(?:generated|rules-).*", _BLOCK_RE.sub("", text)):
             problems.append(f"Page '{path.name}' has an unmatched marker '{marker}'.")
+        unused -= set(blocks)
         targets = anchor_re.findall(text)
         rules = [rule_id for rule_id, rule in suite.rules.items() if rule["chapter"] == page]
         if missing := set(rules) - set(targets):
@@ -556,6 +562,8 @@ def check_pages(suite: Suite) -> list[str]:
         for include in re.findall(r"^`{3,}\{literalinclude\} (\S+)$", text, re.MULTILINE):
             if not (path.parent / include).resolve().is_file():
                 problems.append(f"Page '{path.name}' includes a missing file '{include}'.")
+    unused -= {f"rules-{chapter}" for chapter in suite.chapters}  # reported above
+    problems += [f"No page has the block '{name}'." for name in sorted(unused)]
     return problems
 
 
