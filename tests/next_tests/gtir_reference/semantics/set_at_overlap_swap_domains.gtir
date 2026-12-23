@@ -1,0 +1,9 @@
+# rule: gtir-sem-set-at-overlap
+# expect: accept
+# params: a: [IDimₕ] i32, b: [IDimₕ] i32
+# input: a = [1, 2, 3], b = [4, 5, 6]
+# output: a = [4, 5, 3], b = [1, 2, 3]
+
+p(a, b) {
+  {a, b} @ {c⟨ IDimₕ: [0, 2[ ⟩, c⟨ IDimₕ: [0, 3[ ⟩} ← {b, a};
+}

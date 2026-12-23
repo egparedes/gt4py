@@ -1,0 +1,9 @@
+# rule: gtir-sem-set-at-overlap
+# expect: accept
+# params: a: [IDimₕ] i32
+# input: a = [1, 2, 3, 4]
+# output: a = [3, 4, 3, 4]
+
+p(a) {
+  a @ c⟨ IDimₕ: [0, 2[ ⟩ ← as_fieldop(λ(i) → ·⟪IDimₕ→IDimₕ, 2⟫(i), c⟨ IDimₕ: [0, 2[ ⟩)(a);
+}

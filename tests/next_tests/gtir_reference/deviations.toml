@@ -83,3 +83,148 @@ cases = ["types/as_fieldop_domain_scan_no_argument"]
 implementations = ["inference"]
 symptoms = ["AssertionError: DeferredType"]
 tracking = "draft:inference-domain-of-scan-without-arguments"
+
+[[deviation]]
+cases = ["scalars/float_order_of_literals"]
+implementations = ["roundtrip", "gtir", "gtfn", "dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:constant-folding-floating-point"
+
+[[deviation]]
+cases = ["semantics/name_free_in_stencil"]
+implementations = ["roundtrip", "gtir", "gtfn", "dace"]
+symptoms = ["ValueError: Undefined symbol x"]
+tracking = "draft:names-from-outside-a-stencil"
+
+[[deviation]]
+cases = ["semantics/map_tuple_scalars"]
+implementations = ["inference", "roundtrip", "gtir", "gtfn"]
+symptoms = ["ValueError: Undefined symbol map_tuple"]
+tracking = "draft:map-tuple-in-stencils"
+
+[[deviation]]
+cases = ["scalars/divides_integer_intermediate"]
+implementations = ["roundtrip", "gtir"]
+symptoms = ["WrongResult"]
+tracking = "draft:embedded-integer-division"
+
+[[deviation]]
+cases = [
+  "scalars/cast_between_integers",
+  "scalars/integer_int8",
+  "scalars/integer_unsigned"
+]
+implementations = ["roundtrip", "gtir"]
+symptoms = ["ValueError: Scalar type '.*' not supported"]
+tracking = "draft:embedded-scalar-types"
+
+[[deviation]]
+cases = [
+  "semantics/domain_empty_as_fieldop",
+  "semantics/domain_reversed_as_fieldop"
+]
+implementations = ["roundtrip", "gtir"]
+symptoms = ["StopIteration"]
+tracking = "draft:embedded-empty-domain"
+
+[[deviation]]
+cases = [
+  "scalars/floordiv_float",
+  "scalars/floordiv_integer"
+]
+implementations = ["gtfn"]
+symptoms = ["CompilationError"]
+tracking = "#1136"
+
+[[deviation]]
+cases = ["scalars/mod_negative"]
+implementations = ["gtfn", "dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:mod-of-negative-numbers"
+
+[[deviation]]
+cases = ["scalars/mod_float"]
+implementations = ["gtfn"]
+symptoms = ["CompilationError"]
+tracking = "draft:mod-of-negative-numbers"
+
+[[deviation]]
+cases = ["scalars/mod_float"]
+implementations = ["dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:mod-of-negative-numbers"
+
+[[deviation]]
+cases = ["scalars/minimum_second_nan"]
+implementations = ["gtfn"]
+symptoms = ["WrongResult"]
+tracking = "draft:minimum-maximum-nan"
+
+[[deviation]]
+cases = ["scalars/minimum_first_nan"]
+implementations = ["dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:minimum-maximum-nan"
+
+[[deviation]]
+cases = ["scalars/power_integer_exact"]
+implementations = ["gtfn", "dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:power-of-integers"
+
+[[deviation]]
+cases = ["semantics/shift_neighbor_computed_index"]
+implementations = ["gtfn"]
+symptoms = ["CompilationError"]
+tracking = "draft:gtfn-computed-neighbor-index"
+
+[[deviation]]
+cases = ["semantics/can_deref_outside_field"]
+implementations = ["gtfn"]
+symptoms = ["CompilationError"]
+tracking = "draft:gtfn-can-deref-cartesian"
+
+[[deviation]]
+cases = ["semantics/set_at_tuple_element"]
+implementations = ["gtfn"]
+symptoms = ["AssertionError"]
+tracking = "draft:gtfn-tuple-element-target"
+
+[[deviation]]
+cases = ["scalars/cast_between_integers"]
+implementations = ["dace"]
+symptoms = ["AssertionError"]
+tracking = "draft:dace-cast-types"
+
+[[deviation]]
+cases = [
+  "semantics/domain_reversed",
+  "semantics/domain_reversed_as_fieldop"
+]
+implementations = ["dace"]
+symptoms = ["InvalidSDFGEdgeError"]
+tracking = "draft:dace-reversed-domain"
+
+[[deviation]]
+cases = ["semantics/if_stmt_true"]
+implementations = ["dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:dace-if-stmt"
+
+[[deviation]]
+cases = ["semantics/set_at_overlap_swap"]
+implementations = ["gtir"]
+symptoms = ["WrongResult"]
+tracking = "draft:tuple-assignment-to-its-inputs"
+
+[[deviation]]
+cases = ["semantics/set_at_overlap_swap_domains"]
+implementations = ["roundtrip", "gtir", "gtfn"]
+symptoms = ["WrongResult"]
+tracking = "draft:tuple-assignment-to-its-inputs"
+
+[[deviation]]
+cases = ["semantics/set_at_overlap_swap_in_stencil"]
+implementations = ["dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:dace-tuple-stencil-to-its-inputs"

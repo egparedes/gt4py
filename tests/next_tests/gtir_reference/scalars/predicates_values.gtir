@@ -1,0 +1,8 @@
+# rule: gtir-scalar-predicates
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: {[IDimₕ] i1, [IDimₕ] i1, [IDimₕ] i1}
+# input: a = [1.0, inf, -inf, nan]
+# output: out = [[true, false, false, false], [false, true, true, false], [false, false, false, true]]
+
+as_fieldop(λ(a) → {isfinite(·a), isinf(·a), isnan(·a)}, c⟨ IDimₕ: [0, 4[ ⟩)(a)

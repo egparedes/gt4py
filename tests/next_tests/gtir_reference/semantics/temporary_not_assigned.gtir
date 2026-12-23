@@ -1,0 +1,10 @@
+# rule: gtir-sem-temporary
+# expect: undefined
+# params: a: [IDimₕ] i32, out: [IDimₕ] i32
+# input: a = [1, 2], out = [0, 0]
+
+p(a, out) {
+  t = temporary(domain=c⟨ IDimₕ: [0, 2[ ⟩, dtype=i32);
+  t @ c⟨ IDimₕ: [0, 1[ ⟩ ← a;
+  out @ c⟨ IDimₕ: [0, 2[ ⟩ ← t;
+}

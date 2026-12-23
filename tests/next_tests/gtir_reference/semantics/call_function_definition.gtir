@@ -1,0 +1,11 @@
+# rule: gtir-sem-call
+# expect: accept
+# params: a: [IDimₕ] i32, out: [IDimₕ] i32
+# input: a = [1, 2]
+# output: out = [4, 8]
+
+p(a, out) {
+  double = λ(x) → as_fieldop(λ(i) → ·i × 2, c⟨ IDimₕ: [0, 2[ ⟩)(x);
+  quadruple = λ(x) → double(double(x));
+  out @ c⟨ IDimₕ: [0, 2[ ⟩ ← quadruple(a);
+}

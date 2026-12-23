@@ -1,0 +1,8 @@
+# rule: gtir-scalar-minimum
+# expect: accept
+# params: a: [IDimₕ] f64, b: [IDimₕ] f64
+# type: {[IDimₕ] f64, [IDimₕ] f64}
+# input: a = [1.0], b = [nan]
+# output: out = [[nan], [nan]]
+
+as_fieldop(λ(a, b) → {minimum(·a, ·b), maximum(·a, ·b)}, c⟨ IDimₕ: [0, 1[ ⟩)(a, b)

@@ -1,0 +1,11 @@
+# rule: gtir-sem-temporary
+# expect: accept
+# params: a: [IDimₕ] i32, out: [IDimₕ] i32
+# input: a = [1, 2, 3]
+# output: out = [4, 6]
+
+p(a, out) {
+  t = temporary(domain=c⟨ IDimₕ: [0, 3[ ⟩, dtype=i32);
+  t @ c⟨ IDimₕ: [0, 3[ ⟩ ← as_fieldop(λ(i) → ·i × 2, c⟨ IDimₕ: [0, 3[ ⟩)(a);
+  out @ c⟨ IDimₕ: [0, 2[ ⟩ ← as_fieldop(λ(i) → ·⟪IDimₕ→IDimₕ, 1⟫(i), c⟨ IDimₕ: [0, 2[ ⟩)(t);
+}

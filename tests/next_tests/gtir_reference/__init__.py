@@ -42,7 +42,7 @@ def case_params(
             continue
         for implementation in implementations:
             deviation = SUITE.deviation(case, implementation)
-            marks = (
+            marks: list[pytest.MarkDecorator] = (
                 [
                     pytest.mark.xfail(
                         strict=True, raises=core.KnownDeviation, reason=deviation.tracking
@@ -51,6 +51,8 @@ def case_params(
                 if deviation
                 else []
             )
+            if implementation == "dace":
+                marks.append(pytest.mark.uses_dace)
             params.append(
                 pytest.param(
                     case, implementation, deviation, marks=marks, id=f"{case.id}-{implementation}"

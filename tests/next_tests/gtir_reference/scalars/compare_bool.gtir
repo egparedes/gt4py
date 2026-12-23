@@ -1,0 +1,8 @@
+# rule: gtir-scalar-compare
+# expect: accept
+# params: a: [IDimₕ] i1, b: [IDimₕ] i1
+# type: {[IDimₕ] i1, [IDimₕ] i1}
+# input: a = [true, true], b = [true, false]
+# output: out = [[true, false], [false, true]]
+
+as_fieldop(λ(a, b) → {·a == ·b, not_eq(·a, ·b)}, c⟨ IDimₕ: [0, 2[ ⟩)(a, b)

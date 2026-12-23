@@ -1,0 +1,6 @@
+# rule: gtir-sem-index
+# expect: accept
+# type: [IDimₕ] i32
+# output: out = {start = [2], values = [20, 30]}
+
+as_fieldop(λ(i) → ·i × 10, c⟨ IDimₕ: [2, 4[ ⟩)(index(IDimₕ))

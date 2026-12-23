@@ -1,0 +1,8 @@
+# rule: gtir-scalar-rounding
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: {[IDimₕ] f64, [IDimₕ] f64, [IDimₕ] f64}
+# input: a = [1.5, -1.5, 2.0]
+# output: out = [[1.0, -2.0, 2.0], [2.0, -1.0, 2.0], [1.0, -1.0, 2.0]]
+
+as_fieldop(λ(a) → {floor(·a), ceil(·a), trunc(·a)}, c⟨ IDimₕ: [0, 3[ ⟩)(a)

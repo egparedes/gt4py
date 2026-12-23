@@ -1,0 +1,9 @@
+# rule: gtir-sem-set-at-tuple
+# expect: accept
+# params: a: [IDimₕ] i32, b: [IDimₕ] i32, out: [IDimₕ] i32
+# input: a = [1, 2]
+# output: b = [1, 2], out = [1, 2]
+
+p(a, b, out) {
+  {out, b} @ c⟨ IDimₕ: [0, 2[ ⟩ ← {a, a};
+}

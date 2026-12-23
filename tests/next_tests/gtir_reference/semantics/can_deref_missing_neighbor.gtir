@@ -1,0 +1,10 @@
+# rule: gtir-sem-can-deref
+# expect: accept
+# params: a: [Edgeₕ] f64
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ
+# type: [Vertexₕ] f64
+# input: a = [1.0, 2.0, 4.0]
+# tables: V2E = [[0, 1], [1, -1], [2, 0]]
+# output: out = [2.0, -1.0, 1.0]
+
+as_fieldop(λ(i) → if can_deref(⟪V2Eₒ, 1⟫(i)) then ·⟪V2Eₒ, 1⟫(i) else -1.0, u⟨ Vertexₕ: [0, 3[ ⟩)(a)

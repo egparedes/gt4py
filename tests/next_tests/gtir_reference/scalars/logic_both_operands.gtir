@@ -1,0 +1,8 @@
+# rule: gtir-scalar-logic
+# expect: undefined
+# params: a: [IDimₕ] i32
+# type: [IDimₕ] i1
+# input: a = [0], out = [false]
+# reason: gtir-scalar-divides
+
+as_fieldop(λ(a) → ·a > 0 ∧ 10 / ·a > 4, c⟨ IDimₕ: [0, 1[ ⟩)(a)

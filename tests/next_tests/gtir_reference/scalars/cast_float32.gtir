@@ -1,0 +1,8 @@
+# rule: gtir-scalar-cast
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: [IDimₕ] i1
+# input: a = [0.1]
+# output: out = [true]
+
+as_fieldop(λ(a) → cast_(·a, float32) == 0.1:f32, c⟨ IDimₕ: [0, 1[ ⟩)(a)

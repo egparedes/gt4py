@@ -1,0 +1,7 @@
+# rule: gtir-scalar-integer
+# expect: undefined
+# params: a: [IDimₕ] i32
+# type: [IDimₕ] i32
+# input: a = [2147483647], out = [0]
+
+as_fieldop(λ(a) → ·a + 1 - 1, c⟨ IDimₕ: [0, 1[ ⟩)(a)

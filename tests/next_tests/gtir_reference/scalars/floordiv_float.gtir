@@ -1,0 +1,8 @@
+# rule: gtir-scalar-floordiv
+# expect: accept
+# params: a: [IDimₕ] f64, b: [IDimₕ] f64
+# type: [IDimₕ] f64
+# input: a = [-7.5, 7.5], b = [2.0, 2.0]
+# output: out = [-4.0, 3.0]
+
+as_fieldop(λ(a, b) → floordiv(·a, ·b), c⟨ IDimₕ: [0, 2[ ⟩)(a, b)

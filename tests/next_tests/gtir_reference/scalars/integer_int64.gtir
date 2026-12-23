@@ -1,0 +1,8 @@
+# rule: gtir-scalar-integer
+# expect: accept
+# params: a: [IDimₕ] i64
+# type: {[IDimₕ] i64, [IDimₕ] i64}
+# input: a = [3000000000]
+# output: out = [[6000000000], [9000000000]]
+
+as_fieldop(λ(a) → {·a + ·a, ·a × 3:i64}, c⟨ IDimₕ: [0, 1[ ⟩)(a)

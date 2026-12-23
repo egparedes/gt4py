@@ -1,0 +1,8 @@
+# rule: gtir-sem-tuple
+# expect: accept
+# params: a: [IDimₕ] i32
+# type: [IDimₕ] i32
+# input: a = [1, 2]
+# output: out = [9, 8]
+
+as_fieldop(λ(i) → (λ(t) → t[1][0] - t[0])({·i, {10, 20}}), c⟨ IDimₕ: [0, 2[ ⟩)(a)

@@ -1,0 +1,8 @@
+# rule: gtir-sem-tuple
+# expect: accept
+# params: t: {[IDimₕ] f64, [IDimₕ] i32}
+# type: {[IDimₕ] i32, [IDimₕ] f64}
+# input: t = [[1.0, 2.0], [3, 4]]
+# output: out = [[3, 4], [1.0, 2.0]]
+
+{t[1], t[0]}

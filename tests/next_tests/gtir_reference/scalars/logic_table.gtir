@@ -1,0 +1,8 @@
+# rule: gtir-scalar-logic
+# expect: accept
+# params: a: [IDimₕ] i1, b: [IDimₕ] i1
+# type: {[IDimₕ] i1, [IDimₕ] i1, [IDimₕ] i1, [IDimₕ] i1}
+# input: a = [false, false, true, true], b = [false, true, false, true]
+# output: out = [[false, false, false, true], [false, true, true, true], [false, true, true, false], [true, true, false, false]]
+
+as_fieldop(λ(a, b) → {·a ∧ ·b, ·a ∨ ·b, xor_(·a, ·b), ¬·a}, c⟨ IDimₕ: [0, 4[ ⟩)(a, b)

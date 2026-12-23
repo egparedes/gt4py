@@ -1,0 +1,8 @@
+# rule: gtir-sem-if
+# expect: accept
+# params: a: [IDimₕ] i32
+# type: [IDimₕ] f64
+# input: a = [1, 2, 3]
+# output: out = [-1.0, 1.0, 1.0]
+
+as_fieldop(λ(i) → if ·i > 1 then 1.0 else -1.0, c⟨ IDimₕ: [0, 3[ ⟩)(a)

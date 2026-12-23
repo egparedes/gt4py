@@ -1,0 +1,8 @@
+# rule: gtir-sem-shift-cartesian
+# expect: accept
+# params: a: [IDimₕ, JDimₕ] i32
+# type: [IDimₕ, JDimₕ] i32
+# input: a = [[1, 2, 3], [4, 5, 6]]
+# output: out = [[5, 6]]
+
+as_fieldop(λ(i) → ·⟪IDimₕ→IDimₕ, 1, JDimₕ→JDimₕ, 1⟫(i), c⟨ IDimₕ: [0, 1[, JDimₕ: [0, 2[ ⟩)(a)

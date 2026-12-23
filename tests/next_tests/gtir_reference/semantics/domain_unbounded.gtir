@@ -1,0 +1,8 @@
+# rule: gtir-sem-domain
+# expect: undefined
+# params: a: [IDimₕ] f64, out: [IDimₕ] f64
+# input: a = [1.0], out = [0.0]
+
+p(a, out) {
+  out @ c⟨ IDimₕ: [0, ∞[ ⟩ ← a;
+}

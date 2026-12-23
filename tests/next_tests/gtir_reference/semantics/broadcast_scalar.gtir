@@ -1,0 +1,8 @@
+# rule: gtir-sem-broadcast
+# expect: accept
+# params: x: f64
+# type: [IDimₕ] f64
+# input: x = 2.5
+# output: out = [2.5, 2.5]
+
+broadcast(x, {IDimₕ})
