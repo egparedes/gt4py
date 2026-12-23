@@ -4,4 +4,4 @@
 
 To reproduce, run in one process a type inference that fails while tracing (the suite's case `types/lift_not_a_function`, without its fixture `restore_recursion_limit`) and then `test_process_runner_propagates_recursion_limit`, which recurses to the current limit plus 1000. Limit the memory first: without a limit this brought down the CI runners, twice, on Python 3.12 and 3.14.
 
-**Expected:** the limit is restored in a `finally`. **Cases:** `types/lift_value_argument`, `types/lift_not_a_function`, `types/as_fieldop_not_a_stencil`, `types/neighbors_value`. They pass as they are; `restore_recursion_limit` in `test_gtir_reference_types.py` can go once this is fixed.
+**Expected:** the limit is restored in a `finally`. **Cases:** `types/lift_value_argument`, `types/lift_not_a_function`, `types/as_fieldop_not_a_stencil`, `types/neighbors_value`. They pass as they are; `restore_recursion_limit` in `unit_tests/iterator_tests/conftest.py` can go once this is fixed.
