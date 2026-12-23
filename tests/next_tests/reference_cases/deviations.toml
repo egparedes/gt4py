@@ -26,6 +26,24 @@ tracking = "draft:01-attribute-access-crash"
 
 [[deviation]]
 cases = [
+  "statements/return_missing"
+]
+implementations = ["frontend"]
+symptoms = ["AssertionError: Malformed block statement"]
+tracking = "draft:03-missing-return-assertion"
+
+[[deviation]]
+cases = [
+  "statements/expression_statement",
+  "statements/expression_statement_call",
+  "statements/string_in_branch"
+]
+implementations = ["frontend"]
+symptoms = ["TypeError: 'BlockStmt\\.stmts' must be"]
+tracking = "draft:04-expression-statement-crash"
+
+[[deviation]]
+cases = [
   "datatypes/annotation_unresolved"
 ]
 implementations = ["frontend"]
@@ -39,6 +57,14 @@ cases = [
 implementations = ["frontend"]
 symptoms = ["UndefinedSymbolError: Undeclared symbol 'y'"]
 tracking = "draft:24-names-bound-on-every-path"
+
+[[deviation]]
+cases = [
+  "statements/unpack_attribute_target"
+]
+implementations = ["frontend"]
+symptoms = ["AttributeError: object has no attribute 'id'"]
+tracking = "draft:27-unpacking-target-crash"
 
 [[deviation]]
 cases = [
