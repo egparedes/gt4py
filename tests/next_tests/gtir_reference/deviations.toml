@@ -77,3 +77,9 @@ cases = ["types/as_fieldop_domain_free_name"]
 implementations = ["inference"]
 symptoms = ["AssertionError: DeferredType"]
 tracking = "draft:inference-domain-of-stencil-with-free-names"
+
+[[deviation]]
+cases = ["types/as_fieldop_domain_scan_no_argument"]
+implementations = ["inference"]
+symptoms = ["AssertionError: DeferredType"]
+tracking = "draft:inference-domain-of-scan-without-arguments"
