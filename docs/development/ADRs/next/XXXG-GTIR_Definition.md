@@ -52,7 +52,8 @@ The others are local:
 08. Stencils, including the init of a `scan`, can refer to symbols of the enclosing scopes.
 09. A range whose end is not after its start is empty, and assigning on an empty domain does nothing.
 10. Backends are bound only on accepted programs. Rejecting invalid ones is the task of the type inference.
-11. A parameter, also the one of a `let`, can shadow a builtin. A function definition cannot.
+11. A parameter of a lambda, also the one of a `let`, can shadow a builtin. A parameter of the program, a function definition and a temporary cannot.
+12. A literal has a value that its type contains: `300:i8` is invalid. A floating-point type contains every number, rounded to its nearest value.
 
 ## Consequences
 
