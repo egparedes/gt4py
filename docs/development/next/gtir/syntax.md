@@ -31,27 +31,27 @@ The node classes also allow a temporary without a domain or a dtype. Such a node
 
 <!-- generated: rules-syntax -->
 
-| Rule                                                            | Statement                                                                               |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [gtir-syn-tokens](syntax.md#rule-gtir-syn-tokens)               | Names are ASCII identifiers; there are no comments                                      |
-| [gtir-syn-literal](syntax.md#rule-gtir-syn-literal)             | A number without a type has a default type                                              |
-| [gtir-syn-literal-typed](syntax.md#rule-gtir-syn-literal-typed) | `value:type` gives a literal its type, which has to contain the value; pending decision |
-| [gtir-syn-infinity](syntax.md#rule-gtir-syn-infinity)           | `∞` and `-∞` stand for unbounded ends of a range                                        |
-| [gtir-syn-dimension](syntax.md#rule-gtir-syn-dimension)         | A dimension is a name with a mark for its kind                                          |
-| [gtir-syn-offset](syntax.md#rule-gtir-syn-offset)               | An offset is a name with the mark `ₒ`, or a pair of dimensions                          |
-| [gtir-syn-call](syntax.md#rule-gtir-syn-call)                   | `f(x, y)` calls an expression                                                           |
-| [gtir-syn-lambda](syntax.md#rule-gtir-syn-lambda)               | `λ(x) → e` is a function                                                                |
-| [gtir-syn-operator](syntax.md#rule-gtir-syn-operator)           | Operators are short forms of calls of builtins                                          |
-| [gtir-syn-precedence](syntax.md#rule-gtir-syn-precedence)       | The precedence table fixes how operators nest                                           |
-| [gtir-syn-if](syntax.md#rule-gtir-syn-if)                       | `if c then a else b` calls `if_`                                                        |
-| [gtir-syn-bracket](syntax.md#rule-gtir-syn-bracket)             | Tuples, shifts, domains and ranges have bracket forms                                   |
-| [gtir-syn-program](syntax.md#rule-gtir-syn-program)             | A program has parameters, functions, temporaries and statements, in this order          |
-| [gtir-syn-function](syntax.md#rule-gtir-syn-function)           | A function definition names a function                                                  |
-| [gtir-syn-temporary](syntax.md#rule-gtir-syn-temporary)         | A temporary has a domain and a dtype                                                    |
-| [gtir-syn-set-at](syntax.md#rule-gtir-syn-set-at)               | `t @ D ← e;` assigns an expression to a target on a domain                              |
-| [gtir-syn-if-stmt](syntax.md#rule-gtir-syn-if-stmt)             | A conditional statement has two branches, which can be empty                            |
-| [gtir-syn-scope](syntax.md#rule-gtir-syn-scope)                 | Every name refers to a declaration that is visible                                      |
-| [gtir-syn-unique](syntax.md#rule-gtir-syn-unique)               | A scope does not declare a name twice; pending decision                                 |
+| Rule                                                            | Statement                                                                      |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [gtir-syn-tokens](syntax.md#rule-gtir-syn-tokens)               | Names are ASCII identifiers; there are no comments                             |
+| [gtir-syn-literal](syntax.md#rule-gtir-syn-literal)             | A number without a type has a default type                                     |
+| [gtir-syn-literal-typed](syntax.md#rule-gtir-syn-literal-typed) | `value:type` gives a literal its type, which has to contain the value          |
+| [gtir-syn-infinity](syntax.md#rule-gtir-syn-infinity)           | `∞` and `-∞` stand for unbounded ends of a range                               |
+| [gtir-syn-dimension](syntax.md#rule-gtir-syn-dimension)         | A dimension is a name with a mark for its kind                                 |
+| [gtir-syn-offset](syntax.md#rule-gtir-syn-offset)               | An offset is a name with the mark `ₒ`, or a pair of dimensions                 |
+| [gtir-syn-call](syntax.md#rule-gtir-syn-call)                   | `f(x, y)` calls an expression                                                  |
+| [gtir-syn-lambda](syntax.md#rule-gtir-syn-lambda)               | `λ(x) → e` is a function                                                       |
+| [gtir-syn-operator](syntax.md#rule-gtir-syn-operator)           | Operators are short forms of calls of builtins                                 |
+| [gtir-syn-precedence](syntax.md#rule-gtir-syn-precedence)       | The precedence table fixes how operators nest                                  |
+| [gtir-syn-if](syntax.md#rule-gtir-syn-if)                       | `if c then a else b` calls `if_`                                               |
+| [gtir-syn-bracket](syntax.md#rule-gtir-syn-bracket)             | Tuples, shifts, domains and ranges have bracket forms                          |
+| [gtir-syn-program](syntax.md#rule-gtir-syn-program)             | A program has parameters, functions, temporaries and statements, in this order |
+| [gtir-syn-function](syntax.md#rule-gtir-syn-function)           | A function definition names a function                                         |
+| [gtir-syn-temporary](syntax.md#rule-gtir-syn-temporary)         | A temporary has a domain and a dtype                                           |
+| [gtir-syn-set-at](syntax.md#rule-gtir-syn-set-at)               | `t @ D ← e;` assigns an expression to a target on a domain                     |
+| [gtir-syn-if-stmt](syntax.md#rule-gtir-syn-if-stmt)             | A conditional statement has two branches, which can be empty                   |
+| [gtir-syn-scope](syntax.md#rule-gtir-syn-scope)                 | Every name refers to a declaration that is visible                             |
+| [gtir-syn-unique](syntax.md#rule-gtir-syn-unique)               | A scope does not declare a name twice                                          |
 
 <!-- end generated: rules-syntax -->
 
