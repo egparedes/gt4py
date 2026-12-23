@@ -32,7 +32,7 @@ an assignment, with or without an annotation, is a name, or a tuple of names
 target, alone or as an element of a tuple. A definition does not change a
 value, so `p.x = e` and `t[0] = e` are rejected, even where Python would
 change the argument, as for a dataclass that is not frozen; `[a, b] = t` is
-written `a, b = t`. A nested tuple is not a target either (the catalogue of excluded constructs).
+written `a, b = t`. A nested tuple is not a target either ({doc}`excluded`).
 
 ```{literalinclude} ../../../../tests/next_tests/reference_cases/statements/assign_rebind.py
 :start-at: import

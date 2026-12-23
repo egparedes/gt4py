@@ -20,12 +20,279 @@
 # unsigned integer dtypes. Dtypes of one kind and signedness promote to the
 # wider one; a signed integer with `uint64`, and an integer with a
 # floating-point dtype, have no promotion.
+# - `excluded`: the catalogue of excluded constructs. `node` is the `ast` class;
+# `disposition` is "excluded" (by design) or "not-yet"; `at_main` is "hint"
+# (rejected through `_UNSUPPORTED_FEATURE_HINTS`), "rejected", "crash" or
+# "accepted"; `case` is the case that shows it.
 # - `meta`: the dtypes, the literals of the operator tables and the exactness
 # bounds of integer literals in floating-point contexts.
 #
 # `tracking` is an issue (`#1234`) or, until the issue is filed, the name of its
 # draft (`draft:13-literal-typing`). `pending` names an open decision; the entry
 # states the conservative choice taken meanwhile.
+
+[[excluded]]
+at_main = "hint"
+case = "syntax/excluded_for"
+construct = "`for` loop"
+disposition = "excluded"
+node = "For"
+
+[[excluded]]
+at_main = "hint"
+case = "syntax/excluded_while"
+construct = "`while` loop"
+disposition = "excluded"
+node = "While"
+
+[[excluded]]
+at_main = "hint"
+case = "syntax/excluded_list_comprehension"
+construct = "list comprehension"
+disposition = "excluded"
+node = "ListComp"
+
+[[excluded]]
+at_main = "hint"
+construct = "set comprehension"
+disposition = "excluded"
+node = "SetComp"
+
+[[excluded]]
+at_main = "hint"
+construct = "dictionary comprehension"
+disposition = "excluded"
+node = "DictComp"
+
+[[excluded]]
+at_main = "hint"
+construct = "generator expression"
+disposition = "excluded"
+node = "GeneratorExp"
+
+[[excluded]]
+at_main = "hint"
+case = "syntax/excluded_lambda"
+construct = "`lambda`"
+disposition = "excluded"
+node = "Lambda"
+
+[[excluded]]
+at_main = "hint"
+case = "syntax/excluded_try"
+construct = "`try` statement"
+disposition = "excluded"
+node = "Try"
+
+[[excluded]]
+at_main = "hint"
+construct = "`try` statement with `except*`"
+disposition = "excluded"
+node = "TryStar"
+
+[[excluded]]
+at_main = "hint"
+case = "syntax/excluded_raise"
+construct = "`raise` statement"
+disposition = "excluded"
+node = "Raise"
+
+[[excluded]]
+at_main = "hint"
+construct = "`with` statement"
+disposition = "excluded"
+node = "With"
+
+[[excluded]]
+at_main = "hint"
+case = "syntax/excluded_assert"
+construct = "`assert` statement"
+disposition = "excluded"
+node = "Assert"
+
+[[excluded]]
+at_main = "hint"
+construct = "class definition"
+disposition = "excluded"
+node = "ClassDef"
+
+[[excluded]]
+at_main = "hint"
+case = "syntax/excluded_fstring"
+construct = "f-string"
+disposition = "excluded"
+node = "JoinedStr"
+
+[[excluded]]
+at_main = "hint"
+construct = "t-string (Python 3.14)"
+disposition = "excluded"
+node = "TemplateStr"
+
+[[excluded]]
+at_main = "hint"
+case = "syntax/excluded_match"
+construct = "`match` statement"
+disposition = "excluded"
+node = "Match"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_nested_def"
+construct = "nested function definition"
+disposition = "not-yet"
+node = "FunctionDef"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_async_def"
+construct = "`async def`, `async for` and `async with`"
+disposition = "excluded"
+node = "AsyncFunctionDef"
+
+[[excluded]]
+at_main = "accepted"
+case = "syntax/excluded_type_parameters"
+construct = "type parameters `def f[T]`"
+disposition = "not-yet"
+node = "TypeVar"
+tracking = "draft:28-type-parameters-ignored"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_type_statement"
+construct = "`type` statement inside a definition"
+disposition = "excluded"
+node = "TypeAlias"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_augassign"
+construct = "augmented assignment `x += e`"
+disposition = "not-yet"
+node = "AugAssign"
+
+[[excluded]]
+at_main = "crash"
+case = "syntax/excluded_global"
+construct = "`global` and `nonlocal`"
+disposition = "excluded"
+node = "Global"
+tracking = "draft:05-global-and-keyword-only-crash"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_del"
+construct = "`del` statement"
+disposition = "excluded"
+node = "Delete"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_yield"
+construct = "`yield`, `yield from` and `await`"
+disposition = "excluded"
+node = "Yield"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_import"
+construct = "`import` inside a definition"
+disposition = "excluded"
+node = "Import"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_import_from"
+construct = "`from … import` inside a definition"
+disposition = "excluded"
+node = "ImportFrom"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_list_display"
+construct = "list, set and dictionary displays"
+disposition = "excluded"
+node = "List"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_walrus"
+construct = "assignment expression `:=`"
+disposition = "not-yet"
+node = "NamedExpr"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_identity"
+construct = "`is`, `is not`, `in` and `not in`"
+disposition = "excluded"
+node = "Is"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_chained_comparison"
+construct = "chained comparison `a < b < c`"
+disposition = "not-yet"
+node = "Compare"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_slice"
+construct = "slices"
+disposition = "not-yet"
+node = "Slice"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_starred_argument"
+construct = "starred call arguments `g(*t)` and tuple elements `(*t, x)`"
+disposition = "not-yet"
+node = "Starred"
+
+[[excluded]]
+at_main = "crash"
+case = "syntax/excluded_double_starred_argument"
+construct = "`**` call arguments `g(**p)`"
+disposition = "excluded"
+node = "keyword"
+tracking = "draft:26-double-starred-argument-crash"
+
+[[excluded]]
+at_main = "crash"
+case = "syntax/excluded_nested_unpacking"
+construct = "nested unpacking targets `a, (b, c) = t`"
+disposition = "not-yet"
+node = "Tuple"
+tracking = "draft:27-unpacking-target-crash"
+
+[[excluded]]
+at_main = "rejected"
+construct = "matrix multiplication `@`"
+disposition = "excluded"
+node = "MatMult"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_none"
+construct = "`None`, `...`, bytes, string and complex values"
+disposition = "excluded"
+node = "Constant"
+
+[[excluded]]
+at_main = "rejected"
+case = "syntax/excluded_python_builtin"
+construct = "calls of Python functions other than definitions and GT4Py builtins"
+disposition = "excluded"
+node = "Call"
+
+[[excluded]]
+at_main = "crash"
+case = "syntax/excluded_method_call"
+construct = "method calls, and attributes of values other than named collections, modules and `Enum` classes"
+disposition = "excluded"
+node = "Attribute"
+tracking = "draft:01-attribute-access-crash"
 
 [meta]
 array_api_version = "2025.12"
@@ -206,6 +473,49 @@ mixed_sign = [
   ["int32", "uint32", "int64"],
   ["int64", "uint32", "int64"]
 ]
+
+[[rule]]
+category = "syntax"
+chapter = "syntax"
+id = "def-unit"
+judgement = "definition checking"
+no_reject = "Defines the unit of the reference; module structure is Python's concern."
+status = "implemented"
+title = "A definition is one decorated function and the values it captures"
+
+[[rule]]
+category = "typing"
+chapter = "syntax"
+id = "def-param-annotation"
+judgement = "definition checking"
+status = "implemented"
+title = "Every parameter is annotated with a parameter type"
+
+[[rule]]
+category = "syntax"
+chapter = "syntax"
+id = "def-param-kind"
+judgement = "definition checking"
+status = "proposed"
+title = "Parameters are positional-or-keyword, without defaults"
+tracking = "draft:18-parameter-kinds-and-str"
+
+[[rule]]
+category = "typing"
+chapter = "syntax"
+id = "def-return"
+judgement = "definition checking"
+status = "implemented"
+title = "A return annotation, if present, equals the deduced return type"
+
+[[rule]]
+category = "syntax"
+chapter = "excluded"
+id = "syntax-excluded"
+judgement = "definition checking"
+no_accept = "Every accepting case of the other rules avoids the catalogue."
+status = "implemented"
+title = "Constructs of the catalogue of excluded constructs are rejected"
 
 [[rule]]
 category = "typing"

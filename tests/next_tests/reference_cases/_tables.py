@@ -19,7 +19,7 @@ import re
 from collections.abc import Iterator, Mapping
 from typing import Any, Final, Literal
 
-from next_tests.reference_suite import Suite, render_table, rule_link
+from next_tests.reference_suite import Suite, format_tracking, render_table, rule_link
 
 
 # -- Dtypes ------------------------------------------------------------------------
@@ -298,6 +298,31 @@ def _render_literals(tables: Mapping[str, Any]) -> str:
     return render_table(["Literal", "Dtype at `main`", "Dtypes it can take (reference)"], rows)
 
 
+def _render_excluded(tables: Mapping[str, Any]) -> str:
+    at_main_text = {
+        "hint": "rejected, with a hint",
+        "rejected": "rejected",
+        "crash": "crash",
+        "accepted": "accepted",
+    }
+    rows = []
+    for e in tables["excluded"]:
+        at_main = at_main_text[e["at_main"]]
+        if e.get("tracking"):
+            at_main += f" ({format_tracking(e['tracking'])})"
+        disposition = e["disposition"] + ("; pending decision" if e.get("pending") else "")
+        rows.append(
+            [
+                e["construct"],
+                f"`ast.{e['node']}`",
+                disposition,
+                at_main,
+                f"`{e['case']}`" if e.get("case") else "",
+            ]
+        )
+    return render_table(["Construct", "Node", "Disposition", "At `main`", "Case"], rows)
+
+
 def render_blocks(suite: Suite) -> dict[str, str]:
     """The generated blocks that only this suite has, by block name."""
     tables = suite.tables
@@ -306,4 +331,5 @@ def render_blocks(suite: Suite) -> dict[str, str]:
         "promotion": _render_promotion(tables),
         "dtypes": _render_dtypes(tables),
         "literals": _render_literals(tables),
+        "excluded": _render_excluded(tables),
     }

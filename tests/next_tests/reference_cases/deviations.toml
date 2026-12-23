@@ -2,6 +2,14 @@
 
 [[deviation]]
 cases = [
+  "syntax/excluded_method_call"
+]
+implementations = ["frontend"]
+symptoms = ["AttributeError: object has no attribute 'conjugate'"]
+tracking = "draft:01-attribute-access-crash"
+
+[[deviation]]
+cases = [
   "expressions/attribute_of_tuple"
 ]
 implementations = ["frontend"]
@@ -44,11 +52,27 @@ tracking = "draft:04-expression-statement-crash"
 
 [[deviation]]
 cases = [
+  "syntax/excluded_global"
+]
+implementations = ["frontend"]
+symptoms = ["AttributeError: object has no attribute '_fields'"]
+tracking = "draft:05-global-and-keyword-only-crash"
+
+[[deviation]]
+cases = [
   "datatypes/annotation_unresolved"
 ]
 implementations = ["frontend"]
 symptoms = ["NameError: name 'Undefined' is not defined"]
 tracking = "draft:08-local-annotation-nameerror"
+
+[[deviation]]
+cases = [
+  "syntax/excluded_string_value"
+]
+implementations = ["frontend"]
+symptoms = ["accepted"]
+tracking = "draft:18-parameter-kinds-and-str"
 
 [[deviation]]
 cases = [
@@ -60,11 +84,28 @@ tracking = "draft:24-names-bound-on-every-path"
 
 [[deviation]]
 cases = [
-  "statements/unpack_attribute_target"
+  "syntax/excluded_double_starred_argument"
+]
+implementations = ["frontend"]
+symptoms = ["TypeError: 'Call\\.kwargs' must be"]
+tracking = "draft:26-double-starred-argument-crash"
+
+[[deviation]]
+cases = [
+  "statements/unpack_attribute_target",
+  "syntax/excluded_nested_unpacking"
 ]
 implementations = ["frontend"]
 symptoms = ["AttributeError: object has no attribute 'id'"]
 tracking = "draft:27-unpacking-target-crash"
+
+[[deviation]]
+cases = [
+  "syntax/excluded_type_parameters"
+]
+implementations = ["frontend"]
+symptoms = ["accepted"]
+tracking = "draft:28-type-parameters-ignored"
 
 [[deviation]]
 cases = [

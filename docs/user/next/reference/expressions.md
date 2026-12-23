@@ -291,7 +291,7 @@ dimension, as in `dims.E2CDim(0)`, belongs to the field layer.
 
 `p.f` reads the field `f` of a named collection `p`. `m.a` reads the
 attribute `a` of a captured module or `Enum` class `m`: the attribute is a
-captured value (`def-unit`), read when the definition is decorated,
+captured value ({ref}`rule-def-unit`), read when the definition is decorated,
 and typed as one. A Python number read this way is a Python number
 ({ref}`rule-lit-capture`), and a member of an `Enum` class whose base is a
 dtype has that dtype. An attribute can itself be a module, as in
@@ -334,7 +334,7 @@ case `expressions/attribute_module_values` is an expected failure there
 ### `expr-name`: names
 
 A name is a parameter, a local name bound on every path that reaches the use
-({ref}`rule-stmt-if`), or a captured value (`def-unit`). Any other
+({ref}`rule-stmt-if`), or a captured value ({ref}`rule-def-unit`). Any other
 name is rejected.
 
 ```{literalinclude} ../../../../tests/next_tests/reference_cases/expressions/name_bound_on_one_path.py
