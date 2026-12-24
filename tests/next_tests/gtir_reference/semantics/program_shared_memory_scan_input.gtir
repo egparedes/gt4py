@@ -1,0 +1,10 @@
+# rule: gtir-sem-program
+# expect: accept
+# params: a: [KDimᵥ] i32, b: [KDimᵥ] i32, out: [KDimᵥ] i32
+# input: a = [1, 2, 3], b = [0, 1, 2]
+# shared: out = a
+# output: a = [1, 13, 135]
+
+p(a, b, out) {
+  out @ c⟨ KDimᵥ: [0, 3[ ⟩ ← as_fieldop(scan(λ(s, i) → s × 10 + ·i, True, 0, KDimᵥ))(as_fieldop(λ(i, j) → ·i + ·j)(a, b));
+}

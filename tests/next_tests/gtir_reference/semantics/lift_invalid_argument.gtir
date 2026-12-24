@@ -1,0 +1,9 @@
+# rule: gtir-sem-lift
+# expect: undefined
+# params: a: [Edgeₕ] f64
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ
+# type: [Vertexₕ] f64
+# input: a = [1.0, 2.0, 4.0], out = [0.0, 0.0]
+# tables: V2E = [[0, 1], [0, -1]]
+
+as_fieldop(λ(i) → ·(↑(λ(x, y) → ·x))(⟪V2Eₒ, 0⟫(i), ⟪V2Eₒ, 1⟫(i)), u⟨ Vertexₕ: [0, 2[ ⟩)(a)

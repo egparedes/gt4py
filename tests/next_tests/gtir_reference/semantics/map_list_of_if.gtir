@@ -1,0 +1,10 @@
+# rule: gtir-sem-map-list
+# expect: accept
+# params: a: [Edgeₕ] f64, c: [Vertexₕ] i1
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ
+# type: [Vertexₕ] f64
+# input: a = [1.0, 2.0, 4.0], c = [true, false, true]
+# tables: V2E = [[0, 1], [-1, 2], [-1, -1]]
+# output: out = [3.0, 0.0, 0.0]
+
+as_fieldop(λ(i, c) → reduce(plus, 0.0)(map_list(if_)(make_const_list(·c), neighbors(V2Eₒ, i), make_const_list(0.0))), u⟨ Vertexₕ: [0, 3[ ⟩)(a, c)

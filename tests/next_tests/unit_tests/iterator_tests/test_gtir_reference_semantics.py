@@ -37,6 +37,7 @@ def test_interpreter(case, implementation, deviation):
             execution.tables,
             execution.inputs,
             execution.outputs,
+            execution.shared,
         )
 
     if case.expect == "undefined":

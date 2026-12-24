@@ -1,0 +1,9 @@
+# rule: gtir-sem-set-at-overlap
+# expect: accept
+# params: a: [KDimᵥ] i32
+# input: a = [1, 2, 3]
+# output: a = [1, 12, 123]
+
+p(a) {
+  a @ c⟨ KDimᵥ: [0, 3[ ⟩ ← as_fieldop(scan(λ(s, i) → s × 10 + ·i, True, 0, KDimᵥ), c⟨ KDimᵥ: [0, 3[ ⟩)(a);
+}

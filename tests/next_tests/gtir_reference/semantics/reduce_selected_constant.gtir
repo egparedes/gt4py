@@ -1,0 +1,9 @@
+# rule: gtir-sem-reduce
+# expect: undefined
+# params: a: [Edgeₕ] f64, c: [Vertexₕ] i1
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ
+# type: [Vertexₕ] f64
+# input: a = [1.0, 2.0, 4.0], c = [true, false, true], out = [0.0, 0.0, 0.0]
+# tables: V2E = [[0, 1], [1, 2], [2, 0]]
+
+as_fieldop(λ(i, c) → reduce(plus, 0.0)(if ·c then neighbors(V2Eₒ, i) else make_const_list(1.0)), u⟨ Vertexₕ: [0, 3[ ⟩)(a, c)

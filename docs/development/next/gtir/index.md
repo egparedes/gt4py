@@ -11,8 +11,6 @@ GTIR is the intermediate representation between the frontend and the backends of
 - [Semantics](semantics.md): what a program computes, and which parts of the language a backend supports.
 - [Scalar operations](scalars.md): the values of arithmetic, mathematical functions, comparisons and casts.
 
-Lists, `scan`, `lift` and `concat_where` have typing rules, but their semantics is not written yet.
-
 ## Rules and cases
 
 Every rule has an id, which is a link target, and cases that show it. A case is a file in `tests/next_tests/gtir_reference/<chapter>`, with a header and GTIR text:
@@ -42,7 +40,7 @@ A case of the last two chapters also has data: the arguments (`input`), the neig
 as_fieldop(λ(i) → ·⟪V2Eₒ, 1⟫(i), u⟨ Vertexₕ: [0, 3[ ⟩)(a)
 ```
 
-The expected values are written by hand. The reference interpreter has to give the same values. A result that is not exact has a `tolerance`, a relative error. `reason` names the rule that makes a result undefined, if it is another one than the case shows.
+The expected values are written by hand. The reference interpreter has to give the same values. A result that is not exact has a `tolerance`, a relative error. `shared: b = a` says that the parameter `b` has the same memory as `a`. `reason` names the rule that makes a result undefined, if it is another one than the case shows.
 
 `expect` is the verdict on the program:
 
@@ -52,7 +50,7 @@ The expected values are written by hand. The reference interpreter has to give t
 
 An implementation that fails on a case has an entry in `deviations.toml`, with a reference to the defect and the way in which it fails. The test of that case is a strict expected failure, so the entry has to be removed when the defect is fixed.
 
-The backends run the cases that expect `accept`. The others run on the reference interpreter only, because a compiled program with an undefined result can end the process.
+The backends run the cases that expect `accept`. The others run on the reference interpreter only, because a compiled program with an undefined result can end the process. The fields that a backend gets are parts of larger arrays, and the test fails if the program changes an element around them.
 
 The rule tables of these pages are generated from `tables.toml`. After a change of it, run:
 
@@ -130,6 +128,7 @@ A row marked "pending decision" states the choice that the cases assume until th
 | [gtir-sem-tuple](semantics.md#rule-gtir-sem-tuple)                               | semantics |
 | [gtir-sem-map-tuple](semantics.md#rule-gtir-sem-map-tuple)                       | semantics |
 | [gtir-sem-domain](semantics.md#rule-gtir-sem-domain)                             | semantics |
+| [gtir-sem-domain-set](semantics.md#rule-gtir-sem-domain-set)                     | semantics |
 | [gtir-sem-domain-range](semantics.md#rule-gtir-sem-domain-range)                 | semantics |
 | [gtir-sem-field](semantics.md#rule-gtir-sem-field)                               | semantics |
 | [gtir-sem-shift](semantics.md#rule-gtir-sem-shift)                               | semantics |
@@ -137,11 +136,21 @@ A row marked "pending decision" states the choice that the cases assume until th
 | [gtir-sem-shift-neighbor](semantics.md#rule-gtir-sem-shift-neighbor)             | semantics |
 | [gtir-sem-deref](semantics.md#rule-gtir-sem-deref)                               | semantics |
 | [gtir-sem-can-deref](semantics.md#rule-gtir-sem-can-deref)                       | semantics |
+| [gtir-sem-lift](semantics.md#rule-gtir-sem-lift)                                 | semantics |
+| [gtir-sem-neighbors](semantics.md#rule-gtir-sem-neighbors)                       | semantics |
+| [gtir-sem-list-field](semantics.md#rule-gtir-sem-list-field)                     | semantics |
+| [gtir-sem-list](semantics.md#rule-gtir-sem-list)                                 | semantics |
+| [gtir-sem-map-list](semantics.md#rule-gtir-sem-map-list)                         | semantics |
+| [gtir-sem-reduce](semantics.md#rule-gtir-sem-reduce)                             | semantics |
 | [gtir-sem-as-fieldop](semantics.md#rule-gtir-sem-as-fieldop)                     | semantics |
 | [gtir-sem-as-fieldop-argument](semantics.md#rule-gtir-sem-as-fieldop-argument)   | semantics |
 | [gtir-sem-as-fieldop-no-domain](semantics.md#rule-gtir-sem-as-fieldop-no-domain) | semantics |
 | [gtir-sem-broadcast](semantics.md#rule-gtir-sem-broadcast)                       | semantics |
 | [gtir-sem-index](semantics.md#rule-gtir-sem-index)                               | semantics |
+| [gtir-sem-concat-where](semantics.md#rule-gtir-sem-concat-where)                 | semantics |
+| [gtir-sem-scan](semantics.md#rule-gtir-sem-scan)                                 | semantics |
+| [gtir-sem-demand](semantics.md#rule-gtir-sem-demand)                             | semantics |
+| [gtir-sem-scan-start](semantics.md#rule-gtir-sem-scan-start)                     | semantics |
 | [gtir-sem-program](semantics.md#rule-gtir-sem-program)                           | semantics |
 | [gtir-sem-temporary](semantics.md#rule-gtir-sem-temporary)                       | semantics |
 | [gtir-sem-set-at](semantics.md#rule-gtir-sem-set-at)                             | semantics |

@@ -220,6 +220,26 @@ names = ["can_deref"]
 rule = "gtir-sem-can-deref"
 
 [[meaning]]
+names = ["lift"]
+rule = "gtir-sem-lift"
+
+[[meaning]]
+names = ["neighbors"]
+rule = "gtir-sem-neighbors"
+
+[[meaning]]
+names = ["make_const_list", "list_get"]
+rule = "gtir-sem-list"
+
+[[meaning]]
+names = ["map_list"]
+rule = "gtir-sem-map-list"
+
+[[meaning]]
+names = ["reduce"]
+rule = "gtir-sem-reduce"
+
+[[meaning]]
 names = ["as_fieldop"]
 rule = "gtir-sem-as-fieldop"
 
@@ -230,6 +250,14 @@ rule = "gtir-sem-broadcast"
 [[meaning]]
 names = ["index"]
 rule = "gtir-sem-index"
+
+[[meaning]]
+names = ["concat_where"]
+rule = "gtir-sem-concat-where"
+
+[[meaning]]
+names = ["scan"]
+rule = "gtir-sem-scan"
 
 [[node]]
 name = "Program"
@@ -383,7 +411,7 @@ name = "field"
 title = "What the frontend emits, and the same with explicit domains"
 
 [[profile]]
-constructs = ["`lift`", "`can_deref`", "`index`", "`map_tuple`", "`tree_map_tuple`", "several shifts of one iterator", "`if_` between iterators", "one domain for a tuple target"]
+constructs = ["`lift`", "`can_deref`", "`index`", "`map_tuple`", "`tree_map_tuple`", "several shifts of one iterator", "`if_` between iterators", "`reduce` with a lambda", "shifts in a `scan`", "a `concat_where` on a product of ranges", "one domain for a tuple target"]
 name = "iterator"
 title = "More forms of stencils and fields, which only programs written by hand have"
 
@@ -707,6 +735,11 @@ title = "A domain is the set of positions in a product of half-open ranges"
 
 [[rule]]
 chapter = "semantics"
+id = "gtir-sem-domain-set"
+title = "Comparisons of a dimension and their combinations are sets of positions"
+
+[[rule]]
+chapter = "semantics"
 id = "gtir-sem-domain-range"
 title = "`get_domain_range` gives the range of the domain of a field"
 
@@ -742,6 +775,36 @@ title = "`can_deref` tells whether the position is valid"
 
 [[rule]]
 chapter = "semantics"
+id = "gtir-sem-lift"
+title = "A lifted stencil is applied where the iterator is dereferenced"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-neighbors"
+title = "`neighbors` gives a list with an entry for each neighbor that exists"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-list-field"
+title = "A field on a local dimension has lists as elements"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-list"
+title = "`list_get` gives the entry of a neighbor index"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-map-list"
+title = "`map_list` applies a function to the entries at each index"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-reduce"
+title = "`reduce` combines the entries in the order of their indices"
+
+[[rule]]
+chapter = "semantics"
 id = "gtir-sem-as-fieldop"
 title = "`as_fieldop` applies the stencil at each position of its domain"
 
@@ -764,6 +827,26 @@ title = "`broadcast` repeats a value along new dimensions"
 chapter = "semantics"
 id = "gtir-sem-index"
 title = "`index` gives the coordinate of the position"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-concat-where"
+title = "`concat_where` selects one of two fields at each position"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-scan"
+title = "`scan` passes a state along an axis"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-demand"
+title = "The positions that a statement needs follow from its text and its domains"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-scan-start"
+title = "A `scan` starts at the first level that is needed"
 
 [[rule]]
 chapter = "semantics"

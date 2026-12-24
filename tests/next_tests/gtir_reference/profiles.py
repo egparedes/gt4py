@@ -25,6 +25,15 @@ def _is_shifted(node: ir.Node) -> bool:
     return isinstance(node, ir.FunCall) and _is_call(node.fun, "shift")
 
 
+def _is_moved(node: ir.Node) -> bool:
+    return _is_shifted(node) or _is_call(node, "neighbors")
+
+
+def _is_product(node: ir.Node) -> bool:
+    is_domain = _is_call(node, "cartesian_domain") or _is_call(node, "unstructured_domain")
+    return is_domain and len(node.args) > 1
+
+
 def constructs(program: ir.Program) -> set[str]:
     """The constructs in a program that the profile `field` does not have."""
     found = set()
@@ -40,6 +49,14 @@ def constructs(program: ir.Program) -> set[str]:
             case ir.FunCall():
                 if _is_shifted(node) and (len(node.fun.args) > 2 or _is_shifted(node.args[0])):
                     found.add("several shifts of one iterator")
+                if _is_call(node, "neighbors") and _is_shifted(node.args[1]):
+                    found.add("several shifts of one iterator")
+                if _is_call(node, "reduce") and not isinstance(node.args[0], ir.SymRef):
+                    found.add("`reduce` with a lambda")
+                if _is_call(node, "scan") and any(map(_is_moved, node.args[0].walk_values())):
+                    found.add("shifts in a `scan`")
+                if _is_call(node, "concat_where") and _is_product(node.args[0]):
+                    found.add("a `concat_where` on a product of ranges")
                 if (_is_shifted(node) or _is_call(node, "deref")) and _is_call(node.args[0], "if_"):
                     found.add("`if_` between iterators")
     return found

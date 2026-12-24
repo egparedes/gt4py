@@ -1,0 +1,10 @@
+# rule: gtir-sem-scan
+# expect: accept
+# params: a: [Edgeₕ, KDimᵥ] i32
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ
+# type: [Vertexₕ, KDimᵥ] i32
+# input: a = [[1, 2], [3, 4]]
+# tables: V2E = [[0, 1], [1, 1]]
+# output: out = [[4, 46], [6, 68]]
+
+as_fieldop(scan(λ(s, i) → s × 10 + reduce(plus, 0)(neighbors(V2Eₒ, i)), True, 0, KDimᵥ), u⟨ Vertexₕ: [0, 2[, KDimᵥ: [0, 2[ ⟩)(a)

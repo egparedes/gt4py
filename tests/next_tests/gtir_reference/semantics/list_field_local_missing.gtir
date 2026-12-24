@@ -1,0 +1,10 @@
+# rule: gtir-sem-list-field
+# expect: accept
+# params: w: [Vertexₕ, V2Eₗ] f64
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ
+# type: [Vertexₕ] f64
+# input: w = [[1.0, 10.0], [99.0, 1.0], [99.0, 99.0]]
+# tables: V2E = [[0, 1], [-1, 2], [-1, -1]]
+# output: out = [11.0, 1.0, 0.0]
+
+as_fieldop(λ(w) → reduce(plus, 0.0)(·w), u⟨ Vertexₕ: [0, 3[ ⟩)(w)

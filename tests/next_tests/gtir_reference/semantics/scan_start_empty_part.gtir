@@ -1,0 +1,7 @@
+# rule: gtir-sem-scan-start
+# expect: undefined
+# params: a: [KDimᵥ] i32
+# type: [KDimᵥ] i32
+# input: a = [1, 2, 3, 4], out = {start = [2], values = [0, 0]}
+
+(λ(s) → concat_where(KDimᵥ < 2, as_fieldop(λ(x) → ·⟪KDimᵥ→KDimᵥ, -1⟫(x))(s), s))(as_fieldop(scan(λ(s, i) → s × 10 + ·i, True, 0, KDimᵥ))(a))

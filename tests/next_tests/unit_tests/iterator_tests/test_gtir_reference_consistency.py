@@ -47,7 +47,7 @@ def test_every_builtin_has_a_typing_rule():
 
 def test_every_builtin_has_a_rule_on_its_value():
     names = [name for entry in TABLES["meaning"] for name in entry["names"]]
-    assert sorted(names) == sorted(builtins.BUILTINS - interpreter.DEFERRED)
+    assert sorted(names) == sorted(builtins.BUILTINS)
 
 
 def test_interpreter_implements_every_rule_on_values():
@@ -87,8 +87,7 @@ def test_profiles():
     for case in gtir_reference.SUITE.cases.values():
         if case.chapter in gtir_reference.SUITE.value_chapters:
             used |= profiles.constructs(programs.load_program(case)[0])
-    # The semantics of `lift` is not written yet.
-    assert used == {*listed} - {"`lift`"}
+    assert used == {*listed}
 
 
 def test_operator_table():

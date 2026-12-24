@@ -1,0 +1,8 @@
+# rule: gtir-sem-scan
+# expect: undefined
+# params: a: [KDimᵥ] i32
+# type: [KDimᵥ] i32
+# input: a = [0, 1], out = [0, 0]
+# reason: gtir-scalar-divides
+
+as_fieldop(scan(λ(s, i) → 10 / ·i, True, 0, KDimᵥ), c⟨ KDimᵥ: [0, 2[ ⟩)(a)

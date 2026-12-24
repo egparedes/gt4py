@@ -1,0 +1,8 @@
+# rule: gtir-sem-concat-where
+# expect: accept
+# params: a: [KDimᵥ] i32, b: [KDimᵥ] i32, n: i32
+# type: [KDimᵥ] i32
+# input: a = [1, 2, 3, 4], b = [10, 20, 30, 40], n = 3
+# output: out = [1, 2, 3, 40]
+
+concat_where(KDimᵥ < n, a, b)

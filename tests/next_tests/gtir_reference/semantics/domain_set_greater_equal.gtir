@@ -1,0 +1,8 @@
+# rule: gtir-sem-domain-set
+# expect: accept
+# params: a: [KDimᵥ] i32, b: [KDimᵥ] i32
+# type: [KDimᵥ] i32
+# input: a = [1, 2, 3, 4], b = [10, 20, 30, 40]
+# output: out = [10, 20, 3, 4]
+
+concat_where(KDimᵥ >= 2, a, b)

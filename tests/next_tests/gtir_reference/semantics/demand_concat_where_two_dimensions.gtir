@@ -1,0 +1,8 @@
+# rule: gtir-sem-demand
+# expect: accept
+# params: a: [KDimᵥ] i32
+# type: [IDimₕ, KDimᵥ] i32
+# input: a = [1, 2, 3, 4]
+# output: out = [[0, 0, 123], [1, 12, 123]]
+
+concat_where(IDimₕ < 1 ∧ KDimᵥ < 2, 0, as_fieldop(scan(λ(s, i) → s × 10 + ·i, True, 0, KDimᵥ))(a))
