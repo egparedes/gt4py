@@ -1,0 +1,8 @@
+# rule: gtir-scalar-power
+# expect: accept
+# params: a: [IDimₕ] f64, b: [IDimₕ] f64
+# type: [IDimₕ] f64
+# input: a = [4.0, 2.0, -1.0], b = [0.5, -2.0, 0.5]
+# output: out = [2.0, 0.25, nan]
+
+as_fieldop(λ(a, b) → power(·a, ·b), c⟨ IDimₕ: [0, 3[ ⟩)(a, b)

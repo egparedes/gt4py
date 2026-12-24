@@ -1,0 +1,8 @@
+# rule: gtir-sem-as-fieldop
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: {[IDimₕ] f64, {[IDimₕ] i1}}
+# input: a = [1.0, 2.0]
+# output: out = [[1.0, 2.0], [[false, true]]]
+
+as_fieldop(λ(i) → {·i, {·i > 1.0}}, c⟨ IDimₕ: [0, 2[ ⟩)(a)

@@ -1,0 +1,8 @@
+# rule: gtir-scalar-literal
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: {[IDimₕ] f64, [IDimₕ] f64, [IDimₕ] f32, [IDimₕ] i32, [IDimₕ] i64, [IDimₕ] i1, [IDimₕ] i8}
+# input: a = [1.0]
+# output: out = [[1.0], [0.1], [0.1], [7], [3000000000], [true], [-5]]
+
+as_fieldop(λ(a) → {·a, 0.1, 0.1:f32, 7, 3000000000, True, -5:i8}, c⟨ IDimₕ: [0, 1[ ⟩)(a)

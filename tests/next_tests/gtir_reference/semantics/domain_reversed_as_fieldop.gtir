@@ -1,0 +1,9 @@
+# rule: gtir-sem-domain
+# expect: accept
+# params: a: [IDimₕ] f64, out: [IDimₕ] f64
+# input: a = [1.0, 2.0, 3.0, 4.0], out = [0.0, 0.0, 0.0, 0.0]
+# output: out = [0.0, 0.0, 0.0, 0.0]
+
+p(a, out) {
+  out @ c⟨ IDimₕ: [3, 1[ ⟩ ← as_fieldop(λ(i) → ·i, c⟨ IDimₕ: [3, 1[ ⟩)(a);
+}

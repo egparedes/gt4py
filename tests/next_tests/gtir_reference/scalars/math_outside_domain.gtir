@@ -1,0 +1,9 @@
+# rule: gtir-scalar-math
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: {[IDimₕ] f64, [IDimₕ] f64, [IDimₕ] f64}
+# input: a = [-1.0, 0.0, 2.0]
+# output: out = [[nan, 0.0, 1.4142135623730951], [nan, -inf, 0.6931471805599453], [-1.5707963267948966, 0.0, nan]]
+# tolerance: 1e-14
+
+as_fieldop(λ(a) → {sqrt(·a), log(·a), arcsin(·a)}, c⟨ IDimₕ: [0, 3[ ⟩)(a)

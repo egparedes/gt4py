@@ -1,0 +1,9 @@
+# rule: gtir-sem-if-stmt
+# expect: accept
+# params: c: i1, a: [IDimₕ] i32, b: [IDimₕ] i32, out: [IDimₕ] i32
+# input: c = true, a = [1, 2], b = [3, 4]
+# output: out = [1, 2]
+
+p(c, a, b, out) {
+  if (c) { out @ c⟨ IDimₕ: [0, 2[ ⟩ ← a; } else { out @ c⟨ IDimₕ: [0, 2[ ⟩ ← b; }
+}

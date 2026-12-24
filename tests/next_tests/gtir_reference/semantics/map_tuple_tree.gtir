@@ -1,0 +1,8 @@
+# rule: gtir-sem-map-tuple
+# expect: accept
+# params: a: [IDimₕ] i32, b: [IDimₕ] i32
+# type: {[IDimₕ] i32, {[IDimₕ] i32}}
+# input: a = [1, 2], b = [3, 4]
+# output: out = [[2, 3], [[4, 5]]]
+
+tree_map_tuple(λ(x) → as_fieldop(λ(i) → ·i + 1, c⟨ IDimₕ: [0, 2[ ⟩)(x))({a, {b}})

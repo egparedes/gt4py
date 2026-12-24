@@ -1,0 +1,8 @@
+# rule: gtir-sem-if
+# expect: accept
+# params: c: i1, a: [IDimₕ] f64, b: [IDimₕ] f64
+# type: [IDimₕ] f64
+# input: c = false, a = [1.0, 2.0], b = [3.0, 4.0]
+# output: out = [3.0, 4.0]
+
+if c then a else b

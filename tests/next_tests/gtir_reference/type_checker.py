@@ -636,7 +636,7 @@ def _builtin(name: str, fun: Callable[..., Any]) -> Function:
 
 
 @dataclasses.dataclass(frozen=True)
-class _Checker:
+class Checker:
     offsets: Offsets
 
     def expr(self, node: ir.Expr, env: Mapping[str, Any]) -> Any:
@@ -824,4 +824,4 @@ def check_program(program: ir.Program, offsets: Offsets) -> list[Any]:
     Raises:
         IllTyped: If the program violates a typing rule.
     """
-    return _Checker(offsets).program(program)
+    return Checker(offsets).program(program)

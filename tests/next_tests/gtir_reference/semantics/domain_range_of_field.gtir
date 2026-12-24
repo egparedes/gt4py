@@ -1,0 +1,9 @@
+# rule: gtir-sem-domain-range
+# expect: accept
+# params: a: [IDimₕ] f64, b: [IDimₕ] f64, out: [IDimₕ] f64
+# input: a = [1.0, 2.0, 3.0, 4.0], b = {start = [1], values = [0.0, 0.0]}, out = [0.0, 0.0, 0.0, 0.0]
+# output: out = [0.0, 2.0, 3.0, 0.0]
+
+p(a, b, out) {
+  out @ c⟨ IDimₕ: [get_domain_range(b, IDimₕ)[0], get_domain_range(b, IDimₕ)[1][ ⟩ ← a;
+}

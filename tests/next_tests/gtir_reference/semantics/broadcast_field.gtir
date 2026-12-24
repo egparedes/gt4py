@@ -1,0 +1,8 @@
+# rule: gtir-sem-broadcast
+# expect: accept
+# params: a: [KDimᵥ] f64
+# type: [IDimₕ, KDimᵥ] f64
+# input: a = [1.0, 2.0]
+# output: out = [[1.0, 2.0], [1.0, 2.0], [1.0, 2.0]]
+
+broadcast(a, {IDimₕ, KDimᵥ})

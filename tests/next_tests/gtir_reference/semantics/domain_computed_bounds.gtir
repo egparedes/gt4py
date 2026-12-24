@@ -1,0 +1,9 @@
+# rule: gtir-sem-domain
+# expect: accept
+# params: a: [IDimₕ] f64, n: i32, out: [IDimₕ] f64
+# input: a = [1.0, 2.0, 3.0, 4.0], n = 2, out = [0.0, 0.0, 0.0, 0.0]
+# output: out = [0.0, 2.0, 3.0, 0.0]
+
+p(a, n, out) {
+  out @ c⟨ IDimₕ: [n - 1, n + 1[ ⟩ ← a;
+}

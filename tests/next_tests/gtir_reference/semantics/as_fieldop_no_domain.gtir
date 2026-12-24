@@ -1,0 +1,8 @@
+# rule: gtir-sem-as-fieldop-no-domain
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: [IDimₕ] f64
+# input: a = [1.0, 2.0, 3.0]
+# output: out = [3.0, 5.0]
+
+as_fieldop(λ(i) → ·⟪IDimₕ→IDimₕ, 1⟫(i) - ·i)(as_fieldop(λ(i) → ·i × ·i)(a))

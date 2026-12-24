@@ -1,0 +1,8 @@
+# rule: gtir-sem-deref
+# expect: accept
+# params: a: [IDimₕ] f64, b: [IDimₕ] f64
+# type: [IDimₕ] f64
+# input: a = [1.0, 2.0, 3.0], b = [10.0, 20.0, 30.0]
+# output: out = [22.0, 33.0]
+
+as_fieldop(λ(i) → (λ(t) → t[0] + t[1])(·⟪IDimₕ→IDimₕ, 1⟫(i)), c⟨ IDimₕ: [0, 2[ ⟩)({a, b})

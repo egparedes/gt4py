@@ -1,0 +1,8 @@
+# rule: gtir-sem-can-deref
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: [IDimₕ] i1
+# input: a = [1.0, 2.0]
+# output: out = [true, true]
+
+as_fieldop(λ(i) → can_deref(⟪IDimₕ→IDimₕ, 10⟫(i)), c⟨ IDimₕ: [0, 2[ ⟩)(a)

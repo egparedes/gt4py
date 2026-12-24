@@ -1,0 +1,8 @@
+# rule: gtir-sem-if
+# expect: accept
+# params: a: [IDimₕ] i32
+# type: [IDimₕ] i32
+# input: a = [0, 2, 5]
+# output: out = [0, 5, 2]
+
+as_fieldop(λ(i) → if ·i == 0 then 0 else 10 / ·i, c⟨ IDimₕ: [0, 3[ ⟩)(a)

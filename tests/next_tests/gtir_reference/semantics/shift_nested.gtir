@@ -1,0 +1,10 @@
+# rule: gtir-sem-shift
+# expect: accept
+# params: a: [Vertexₕ] f64
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ, E2V: Edgeₕ × E2Vₗ[2] → Vertexₕ
+# type: [Vertexₕ] f64
+# input: a = [10.0, 20.0, 30.0]
+# tables: V2E = [[1, 0], [2, 1], [0, 2]], E2V = [[0, 1], [1, 2], [2, 0]]
+# output: out = [30.0, 10.0, 20.0]
+
+as_fieldop(λ(i) → ·⟪E2Vₒ, 1⟫(⟪V2Eₒ, 0⟫(i)), u⟨ Vertexₕ: [0, 3[ ⟩)(a)

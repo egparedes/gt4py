@@ -7,6 +7,9 @@
 # - `rule`: the rule index. `no_accept` / `no_reject` say why a rule has no
 # accepting or no rejecting case. `pending` names an open question on the rule.
 # - `builtin`: the typing rule of each builtin.
+# - `meaning`: the rule that says what a builtin computes.
+# - `profile`: the parts of the language, by the constructs that each part adds.
+# - `implementation`: the profiles that each backend claims.
 # - `node`: the rule that defines each node class of `iterator/ir.py`.
 # - `operator`: the operators of the text form. A higher `precedence` binds
 # tighter; binary operators of one precedence associate to the left.
@@ -115,6 +118,118 @@ rule = "gtir-type-index"
 [[builtin]]
 names = ["concat_where"]
 rule = "gtir-type-concat-where"
+
+[[implementation]]
+name = "roundtrip"
+profiles = ["field", "iterator", "lowered"]
+
+[[implementation]]
+name = "gtir"
+profiles = ["field", "iterator", "lowered"]
+
+[[implementation]]
+name = "gtfn"
+profiles = ["field", "iterator"]
+
+[[implementation]]
+name = "dace"
+profiles = ["field"]
+
+[[meaning]]
+names = ["plus", "minus", "multiplies", "neg", "abs"]
+rule = "gtir-scalar-integer"
+
+[[meaning]]
+names = ["divides"]
+rule = "gtir-scalar-divides"
+
+[[meaning]]
+names = ["floordiv"]
+rule = "gtir-scalar-floordiv"
+
+[[meaning]]
+names = ["mod"]
+rule = "gtir-scalar-mod"
+
+[[meaning]]
+names = ["fmod"]
+rule = "gtir-scalar-fmod"
+
+[[meaning]]
+names = ["minimum", "maximum"]
+rule = "gtir-scalar-minimum"
+
+[[meaning]]
+names = ["power"]
+rule = "gtir-scalar-power"
+
+[[meaning]]
+names = ["sin", "cos", "tan", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh", "arcsinh", "arccosh", "arctanh", "sqrt", "cbrt", "exp", "log", "gamma"]
+rule = "gtir-scalar-math"
+
+[[meaning]]
+names = ["floor", "ceil", "trunc"]
+rule = "gtir-scalar-rounding"
+
+[[meaning]]
+names = ["isfinite", "isinf", "isnan"]
+rule = "gtir-scalar-predicates"
+
+[[meaning]]
+names = ["eq", "not_eq", "less", "less_equal", "greater", "greater_equal"]
+rule = "gtir-scalar-compare"
+
+[[meaning]]
+names = ["and_", "or_", "xor_", "not_"]
+rule = "gtir-scalar-logic"
+
+[[meaning]]
+names = ["cast_", "bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64"]
+rule = "gtir-scalar-cast"
+
+[[meaning]]
+names = ["if_"]
+rule = "gtir-sem-if"
+
+[[meaning]]
+names = ["make_tuple", "tuple_get"]
+rule = "gtir-sem-tuple"
+
+[[meaning]]
+names = ["map_tuple", "tree_map_tuple"]
+rule = "gtir-sem-map-tuple"
+
+[[meaning]]
+names = ["named_range", "cartesian_domain", "unstructured_domain"]
+rule = "gtir-sem-domain"
+
+[[meaning]]
+names = ["get_domain_range"]
+rule = "gtir-sem-domain-range"
+
+[[meaning]]
+names = ["shift"]
+rule = "gtir-sem-shift"
+
+[[meaning]]
+names = ["deref"]
+rule = "gtir-sem-deref"
+
+[[meaning]]
+names = ["can_deref"]
+rule = "gtir-sem-can-deref"
+
+[[meaning]]
+names = ["as_fieldop"]
+rule = "gtir-sem-as-fieldop"
+
+[[meaning]]
+names = ["broadcast"]
+rule = "gtir-sem-broadcast"
+
+[[meaning]]
+names = ["index"]
+rule = "gtir-sem-index"
 
 [[node]]
 name = "Program"
@@ -261,6 +376,21 @@ arity = 1
 builtin = "as_fieldop"
 precedence = 7
 symbol = "⇑"
+
+[[profile]]
+constructs = []
+name = "field"
+title = "What the frontend emits, and the same with explicit domains"
+
+[[profile]]
+constructs = ["`lift`", "`can_deref`", "`index`", "`map_tuple`", "`tree_map_tuple`", "several shifts of one iterator", "`if_` between iterators", "one domain for a tuple target"]
+name = "iterator"
+title = "More forms of stencils and fields, which only programs written by hand have"
+
+[[profile]]
+constructs = ["`Temporary`", "`IfStmt`"]
+name = "lowered"
+title = "What the passes add for the code generators"
 
 [[rule]]
 chapter = "syntax"
@@ -539,6 +669,206 @@ title = "`index` is a field of integers"
 chapter = "types"
 id = "gtir-type-concat-where"
 title = "`concat_where` combines two fields of one type"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-strict"
+title = "An operation on `⊥` gives `⊥`, also if it does not need the operand"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-name"
+title = "A name has the value of its innermost declaration around the use"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-call"
+title = "A call gives the arguments to the parameters by value"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-if"
+title = "`if_` evaluates only the selected branch"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-tuple"
+title = "`tuple_get` gives the element that `make_tuple` was given"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-map-tuple"
+title = "`map_tuple` and `tree_map_tuple` apply a function to each element"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-domain"
+title = "A domain is the set of positions in a product of half-open ranges"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-domain-range"
+title = "`get_domain_range` gives the range of the domain of a field"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-field"
+title = "A field has elements on its domain only"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-shift"
+title = "Shifts apply from left to right, and an invalid position stays invalid"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-shift-cartesian"
+title = "A Cartesian shift adds the index to the coordinate"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-shift-neighbor"
+title = "A shift by a connectivity looks up a neighbor"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-deref"
+title = "`deref` gives the element at the position"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-can-deref"
+title = "`can_deref` tells whether the position is valid"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-as-fieldop"
+title = "`as_fieldop` applies the stencil at each position of its domain"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-as-fieldop-argument"
+title = "An argument can have fewer dimensions than the position"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-as-fieldop-no-domain"
+title = "Without a domain, a field operator has a value at every position"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-broadcast"
+title = "`broadcast` repeats a value along new dimensions"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-index"
+title = "`index` gives the coordinate of the position"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-program"
+title = "Statements run in order and change parameters and temporaries"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-temporary"
+title = "A temporary has no elements until they are assigned"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-set-at"
+title = "An assignment changes the target on its domain only"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-set-at-tuple"
+title = "An assignment to a tuple assigns each element"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-set-at-overlap"
+title = "An assignment can read what it assigns only at the same position"
+
+[[rule]]
+chapter = "semantics"
+id = "gtir-sem-if-stmt"
+title = "A conditional statement runs one of its branches"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-literal"
+title = "A literal has the value of its type that is nearest to the number"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-integer"
+title = "Integer arithmetic is exact, and undefined outside the range of the type"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-float"
+title = "Floating-point arithmetic is the one of IEEE 754, operation by operation"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-divides"
+title = "`divides` truncates the quotient of integers"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-floordiv"
+title = "`floordiv` rounds the quotient down"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-mod"
+title = "`mod` has the sign of the divisor"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-fmod"
+title = "`fmod` has the sign of the dividend"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-minimum"
+title = "`minimum` and `maximum` give NaN if an operand is NaN"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-power"
+title = "`power` is exact on integers"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-math"
+title = "Mathematical functions approximate the real function"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-rounding"
+title = "`floor`, `ceil` and `trunc` round to an integer value"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-predicates"
+title = "`isfinite`, `isinf` and `isnan` test for special values"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-compare"
+title = "A comparison with NaN is false, except `not_eq`"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-logic"
+title = "Logical operations evaluate both operands"
+
+[[rule]]
+chapter = "scalars"
+id = "gtir-scalar-cast"
+title = "`cast_` truncates to integers and rounds to floating-point types"
 
 [[scalar]]
 name = "bool"

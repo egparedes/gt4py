@@ -8,8 +8,6 @@
 
 """The type inference of GTIR conforms to the types chapter of its definition."""
 
-import sys
-
 import pytest
 
 from gt4py.next.iterator import ir
@@ -17,15 +15,6 @@ from gt4py.next.iterator.type_system import inference
 
 from next_tests import gtir_reference, reference_suite as core
 from next_tests.gtir_reference import programs, type_checker
-
-
-@pytest.fixture(autouse=True)
-def restore_recursion_limit():
-    # `TraceShifts.trace_stencil` leaves the limit at 100000000 if it raises, and then a deep
-    # recursion in a later test of the same process uses up the memory of the machine.
-    limit = sys.getrecursionlimit()
-    yield
-    sys.setrecursionlimit(limit)
 
 
 @pytest.mark.parametrize(

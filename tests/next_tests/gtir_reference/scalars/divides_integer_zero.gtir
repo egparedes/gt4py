@@ -1,0 +1,7 @@
+# rule: gtir-scalar-divides
+# expect: undefined
+# params: a: [IDimₕ] i32, b: [IDimₕ] i32
+# type: [IDimₕ] i32
+# input: a = [1], b = [0], out = [0]
+
+as_fieldop(λ(a, b) → ·a / ·b, c⟨ IDimₕ: [0, 1[ ⟩)(a, b)

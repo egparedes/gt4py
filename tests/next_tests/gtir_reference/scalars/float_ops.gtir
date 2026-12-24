@@ -1,0 +1,8 @@
+# rule: gtir-scalar-float
+# expect: accept
+# params: a: [IDimₕ] f64, b: [IDimₕ] f64
+# type: {[IDimₕ] f64, [IDimₕ] f64, [IDimₕ] f64, [IDimₕ] f64, [IDimₕ] f64}
+# input: a = [1.5, -2.0], b = [0.25, 4.0]
+# output: out = [[1.75, 2.0], [1.25, -6.0], [0.375, -8.0], [-1.5, 2.0], [1.5, 2.0]]
+
+as_fieldop(λ(a, b) → {·a + ·b, ·a - ·b, ·a × ·b, neg(·a), abs(·a)}, c⟨ IDimₕ: [0, 2[ ⟩)(a, b)

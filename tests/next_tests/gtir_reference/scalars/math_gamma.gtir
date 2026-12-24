@@ -1,0 +1,9 @@
+# rule: gtir-scalar-math
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: [IDimₕ] f64
+# input: a = [5.0, 0.5]
+# output: out = [24.0, 1.772453850905516]
+# tolerance: 1e-14
+
+as_fieldop(λ(a) → gamma(·a), c⟨ IDimₕ: [0, 2[ ⟩)(a)

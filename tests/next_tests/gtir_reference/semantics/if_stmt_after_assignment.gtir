@@ -1,0 +1,10 @@
+# rule: gtir-sem-if-stmt
+# expect: accept
+# params: n: i32, a: [IDimₕ] i32, out: [IDimₕ] i32
+# input: n = 4, a = [1, 2]
+# output: out = [2, 2]
+
+p(n, a, out) {
+  out @ c⟨ IDimₕ: [0, 2[ ⟩ ← a;
+  if (n > 3) { out @ c⟨ IDimₕ: [0, 1[ ⟩ ← as_fieldop(λ(i) → ·i + 1, c⟨ IDimₕ: [0, 1[ ⟩)(out); } else { }
+}

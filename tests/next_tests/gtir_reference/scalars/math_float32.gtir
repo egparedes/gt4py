@@ -1,0 +1,9 @@
+# rule: gtir-scalar-math
+# expect: accept
+# params: a: [IDimₕ] f32
+# type: [IDimₕ] f32
+# input: a = [2.0]
+# output: out = [1.4142135]
+# tolerance: 1e-6
+
+as_fieldop(λ(a) → sqrt(·a), c⟨ IDimₕ: [0, 1[ ⟩)(a)
