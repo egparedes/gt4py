@@ -336,15 +336,18 @@ If `forward` is `False`, `k₀` is the last level, and the state goes from `k + 
 - If a tuple, or an `if_` between fields, is demanded, so is each element or branch.
 - If a name is demanded, so is the value it stands for. The demands of all uses of one name count together. An expression that is written twice has two separate demands.
 
-A shift by a Cartesian offset moves the range by the index if this is a literal. The range is unbounded for another index, and for the dimension that a connectivity leads to. An explicit domain does not change the demand.
+A shift by a Cartesian offset moves the range by the index if this is constant, that is, if it follows from literals only. The range is unbounded for another index, and for the dimension that a connectivity leads to. An explicit domain does not change the demand.
 
 <a id="rule-gtir-sem-scan-start"></a>
 
 **gtir-sem-scan-start.** The first level `k₀` of a `scan` is the lowest start of the ranges on `K` in its demand, or the highest level in them if `forward` is `False`. It is the same for all columns, and for all elements of a tuple. The elements of the `scan` are `⊥` if
 
 - the level is not bounded,
-- a range of the demand that has no positions would give another level, or
+- a range of the demand that has no positions would give another level,
+- the level is needed only for values that the result does not use, or
 - the `scan` has an explicit domain, and this starts at another level.
+
+A stencil does not use a value if it is the argument of a parameter that does not occur, an element of a tuple that is not taken, or a branch that a constant condition does not select. For example, `if 1 < 2 then deref(i) else deref(shift(o, 1)(i))` does not use the second read. An implementation can remove such a read before or after it finds the first level, so a program must not depend on it. This does not apply to a branch that is not selected because of the values of the arguments: it counts.
 
 Every other field operator has the same elements for each domain that is large enough. For a `scan` this is not so. In the first program below the `scan` starts at level 1, because of the shift. In the second one there are two, and the first of them starts at level 2:
 

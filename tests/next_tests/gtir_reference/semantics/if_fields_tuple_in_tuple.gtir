@@ -1,0 +1,8 @@
+# rule: gtir-sem-if
+# expect: accept
+# params: a: {[IDimₕ] i32, [IDimₕ] i32}, b: [IDimₕ] i32, d: [IDimₕ] i32, c: i1
+# type: {{[IDimₕ] i32, [IDimₕ] i32}, [IDimₕ] i32}
+# input: a = [[1, 2], [3, 4]], b = [10, 20], d = [30, 40], c = false
+# output: out = [[[10, 20], [30, 40]], [10, 20]]
+
+{if c then a else {b, d}, b}

@@ -1,0 +1,10 @@
+# rule: gtir-sem-lift
+# expect: accept
+# params: a: [Edgeₕ] i32
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ, E2V: Edgeₕ × E2Vₗ[2] → Vertexₕ
+# type: [Edgeₕ] i32
+# input: a = [1, 2]
+# tables: V2E = [[0, 1], [1, 0]], E2V = [[0, 1], [1, 0]]
+# output: out = [1, 20]
+
+as_fieldop(λ(i) → ·⟪E2Vₒ, 0⟫((↑(λ(j) → if (·⟪V2Eₒ, 1⟫(j))[0] > 1 then (·⟪V2Eₒ, 0⟫(j))[0] else (·⟪V2Eₒ, 0⟫(j))[1]))(i)))(as_fieldop(λ(i) → {·i, ·i × 10})(a))

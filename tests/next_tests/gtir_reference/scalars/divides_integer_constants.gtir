@@ -1,0 +1,8 @@
+# rule: gtir-scalar-divides
+# expect: accept
+# params: a: [IDimₕ] f64
+# type: [IDimₕ] f64
+# input: a = [1.0, 2.0]
+# output: out = [4.0, 5.0]
+
+as_fieldop(λ(a) → ·a + cast_(7 / 2, float64), c⟨ IDimₕ: [0, 2[ ⟩)(a)

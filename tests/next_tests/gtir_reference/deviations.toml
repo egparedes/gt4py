@@ -52,7 +52,6 @@ tracking = "draft:inference-fields-and-domains"
 
 [[deviation]]
 cases = [
-  "types/lift_no_argument",
   "types/neighbors_wrong_location",
   "types/reduce_result_type",
   "types/scan_axis_not_in_domain",
@@ -244,6 +243,8 @@ cases = [
   "semantics/concat_where_reads_selected",
   "semantics/concat_where_shifted",
   "semantics/concat_where_tuple",
+  "semantics/concat_where_tuple_temporary",
+  "semantics/concat_where_unread_tuple_element",
   "semantics/demand_concat_where_first",
   "semantics/demand_concat_where_gap",
   "semantics/demand_concat_where_second",
@@ -258,7 +259,8 @@ cases = [
   "semantics/domain_set_not_equal",
   "semantics/domain_set_two_dimensions",
   "semantics/domain_set_two_dimensions_union",
-  "semantics/domain_set_union"
+  "semantics/domain_set_union",
+  "semantics/if_fields_concat_where_argument"
 ]
 implementations = ["gtir"]
 symptoms = ["NameError: name 'InfinityLiteral'"]
@@ -404,3 +406,156 @@ cases = ["semantics/neighbors_of_tuples"]
 implementations = ["dace"]
 symptoms = ["AssertionError"]
 tracking = "draft:dace-list-entries"
+
+[[deviation]]
+cases = ["semantics/as_fieldop_unread_computed_argument", "semantics/as_fieldop_unread_tuple_element"]
+implementations = ["roundtrip", "gtir", "gtfn", "dace", "passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
+symptoms = ["ValueError: 'target_domain' cannot be 'NEVER'"]
+tracking = "draft:unread-computed-argument"
+
+[[deviation]]
+cases = ["semantics/concat_where_unread_tuple_element"]
+implementations = ["roundtrip", "gtfn", "passes-gtfn"]
+symptoms = ["AssertionError"]
+tracking = "draft:unread-computed-argument"
+
+[[deviation]]
+cases = ["semantics/concat_where_unread_tuple_element"]
+implementations = ["dace"]
+symptoms = ["AttributeError: 'DomainAccessDescriptor'"]
+tracking = "draft:unread-computed-argument"
+
+[[deviation]]
+cases = ["semantics/concat_where_tuple_temporary"]
+implementations = ["passes-gtfn"]
+symptoms = ["ChangedMeaning: global_tmps: Undefined: gtir-sem-field"]
+tracking = "draft:temporaries-widen-assignment"
+
+[[deviation]]
+cases = ["semantics/demand_tuple_elements"]
+implementations = ["dace"]
+symptoms = ["InvalidSDFGEdgeError"]
+tracking = "draft:dace-tuple-elements-on-different-domains"
+
+[[deviation]]
+cases = ["semantics/demand_tuple_elements_scan"]
+implementations = ["dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:dace-tuple-elements-on-different-domains"
+
+[[deviation]]
+cases = [
+  "semantics/domain_unstructured_vertical",
+  "semantics/domain_unstructured_vertical_argument"
+]
+implementations = ["gtfn"]
+symptoms = ["AssertionError"]
+tracking = "draft:gtfn-unstructured-vertical-domain"
+
+[[deviation]]
+cases = ["semantics/if_fields_concat_where_argument", "semantics/if_fields_tuple_argument"]
+implementations = ["dace"]
+symptoms = ["InvalidSDFGNodeError: Isolated node"]
+tracking = "draft:dace-if-tuple-argument"
+
+[[deviation]]
+cases = ["semantics/index_assigned"]
+implementations = ["roundtrip", "gtir"]
+symptoms = ["NotImplementedError"]
+tracking = "draft:index-not-an-argument"
+
+[[deviation]]
+cases = ["semantics/index_assigned"]
+implementations = ["gtfn"]
+symptoms = ["AssertionError"]
+tracking = "draft:index-not-an-argument"
+
+[[deviation]]
+cases = ["semantics/tuple_get_stencil"]
+implementations = ["gtfn", "dace"]
+symptoms = ["AssertionError"]
+tracking = "draft:tuple-get-of-a-stencil"
+
+[[deviation]]
+cases = ["semantics/neighbors_missing_repeated"]
+implementations = ["roundtrip", "gtir"]
+symptoms = ["TypeError: Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined'"]
+tracking = "draft:domain-of-missing-neighbors"
+
+[[deviation]]
+cases = ["semantics/neighbors_missing_repeated"]
+implementations = ["gtfn"]
+symptoms = ["WrongResult"]
+tracking = "draft:domain-of-missing-neighbors"
+
+[[deviation]]
+cases = ["semantics/neighbors_missing_repeated"]
+implementations = ["dace"]
+symptoms = ["InvalidSDFGNodeError"]
+tracking = "draft:domain-of-missing-neighbors"
+
+[[deviation]]
+cases = ["semantics/neighbors_missing_repeated"]
+implementations = ["passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
+symptoms = ["ChangedMeaning: infer_domain: Undefined: gtir-sem-field"]
+tracking = "draft:domain-of-missing-neighbors"
+
+[[deviation]]
+cases = ["scalars/divides_integer_constants"]
+implementations = ["roundtrip", "gtir", "gtfn", "dace"]
+symptoms = ["WrongResult"]
+tracking = "draft:constant-folding-integer-division"
+
+[[deviation]]
+cases = ["scalars/divides_integer_constants"]
+implementations = ["passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
+symptoms = ["ChangedMeaning: dead_code_elimination: WrongResult"]
+tracking = "draft:constant-folding-integer-division"
+
+[[deviation]]
+cases = ["semantics/as_fieldop_two_locations"]
+implementations = ["roundtrip", "gtir", "gtfn", "dace", "passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
+symptoms = ["AssertionError"]
+tracking = "draft:argument-read-at-two-locations"
+
+[[deviation]]
+cases = ["semantics/shift_scalar_argument"]
+implementations = ["dace"]
+symptoms = ["AssertionError"]
+tracking = "draft:dace-shift-in-missing-dimension"
+
+[[deviation]]
+cases = ["scalars/maximum_plus"]
+implementations = ["roundtrip", "gtir", "gtfn", "dace", "passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
+symptoms = ["AssertionError"]
+tracking = "draft:constant-folding-minimum-maximum"
+
+[[deviation]]
+cases = ["semantics/lift_tuple_argument"]
+implementations = ["gtfn"]
+symptoms = ["EveValueError"]
+tracking = "draft:gtfn-lift-of-a-tuple"
+
+[[deviation]]
+cases = ["semantics/if_fields_concat_where_argument", "semantics/if_fields_tuple_in_tuple"]
+implementations = ["roundtrip", "gtfn", "passes-gtfn"]
+symptoms = ["AssertionError"]
+tracking = "draft:condition-between-tuples"
+
+[[deviation]]
+cases = ["semantics/demand_scan_shifted_in_scan"]
+implementations = ["passes-scan-fusion"]
+symptoms = ["ChangedMeaning: infer_domain: WrongResult"]
+tracking = "draft:scan-fusion-copies-scan"
+
+[[deviation]]
+cases = ["semantics/domain_named_like_scan_state"]
+implementations = ["dace"]
+symptoms = ["FileExistsError: Cannot create symbol \"s\""]
+tracking = "draft:dace-name-of-scan-parameter"
+
+[[deviation]]
+cases = ["semantics/scan_state_named_like_scalar"]
+implementations = ["roundtrip", "gtfn", "passes-gtfn", "passes-scan-fusion"]
+symptoms = ["EveValueError: Multiple definitions of symbol 's'"]
+tracking = "draft:fusion-name-of-scan-parameter"

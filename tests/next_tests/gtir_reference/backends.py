@@ -72,6 +72,25 @@ class _Memory:
                 raise OutsideWrite(f"An assignment writes outside of a field on {field.domain}.")
 
 
+def _connectivity(
+    type_: common.NeighborConnectivityType, table: np.ndarray, backend: next_backend.Backend
+) -> common.NeighborConnectivity:
+    """A connectivity with valid rows around the table.
+
+    A program with a defect can read them, and must not follow an arbitrary index.
+    """
+    source, local = type_.domain
+    size, neighbors = table.shape
+    connectivity = gtx.as_connectivity(
+        gtx.domain({source: (-_GUARD, size + _GUARD), local: (0, neighbors)}),
+        type_.codomain,
+        np.pad(table, ((_GUARD, _GUARD), (0, 0)), constant_values=0),
+        skip_value=data.NO_NEIGHBOR if data.NO_NEIGHBOR in table else None,
+        allocator=backend,
+    )
+    return connectivity[gtx.domain({source: (0, size), local: (0, neighbors)})]
+
+
 def _fill(dtype: np.dtype) -> Any:
     """A value that is easy to recognize."""
     if dtype.kind == "b":
@@ -108,16 +127,10 @@ def run(implementation: str, execution: programs.Execution) -> dict[str, data.Da
         **{name: _garbage(value) for name, value in execution.outputs.items()},
         **execution.inputs,
     }
-    offset_provider = {}
-    for name, table in execution.tables.items():
-        type_ = execution.offsets[name]
-        offset_provider[name] = gtx.as_connectivity(
-            [*type_.domain],
-            type_.codomain,
-            table,
-            skip_value=data.NO_NEIGHBOR if data.NO_NEIGHBOR in table else None,
-            allocator=backend,
-        )
+    offset_provider = {
+        name: _connectivity(execution.offsets[name], table, backend)
+        for name, table in execution.tables.items()
+    }
     names = [str(param.id) for param in execution.program.params]
     memory = _Memory(backend)
     arguments_ = {name: memory.argument(value) for name, value in initial.items()}

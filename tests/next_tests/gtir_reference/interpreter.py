@@ -183,23 +183,34 @@ class Part:
     Attributes:
         ranges: The range of each dimension.
         empty: Whether there is no position in the product that the demand comes from.
+        used: Whether a result depends on the elements, as far as the text says.
     """
 
     ranges: Mapping[common.Dimension, tuple[Bound, Bound]]
-    empty: bool
+    empty: bool = False
+    used: bool = True
+
+    def __post_init__(self) -> None:
+        if any(stop <= start for start, stop in self.ranges.values()):
+            object.__setattr__(self, "empty", True)
 
     @classmethod
-    def of(cls, product: Domain, *, empty: bool = False) -> Part:
-        ranges = {r.dim: (r.start, r.stop) for r in product.ranges}
-        return cls(ranges, empty or any(stop <= start for start, stop in ranges.values()))
+    def of(cls, product: Domain) -> Part:
+        return cls({r.dim: (r.start, r.stop) for r in product.ranges})
+
+    def _with(self, ranges: Mapping[common.Dimension, tuple[Bound, Bound]]) -> Part:
+        return dataclasses.replace(self, ranges=ranges)
 
     def restricted(self, dims: Sequence[common.Dimension]) -> Part:
-        return Part({dim: self.ranges[dim] for dim in dims}, self.empty)
+        return self._with({dim: self.ranges[dim] for dim in dims})
 
     def intersected(self, product: Domain) -> Part:
         dims = tuple(self.ranges)
         own = Domain(tuple(Range(dim, *range_) for dim, range_ in self.ranges.items()))
-        return Part.of(_intersection(own, _extended(product, dims)), empty=self.empty)
+        return self._with(Part.of(_intersection(own, _extended(product, dims))).ranges)
+
+    def unused(self) -> Part:
+        return dataclasses.replace(self, used=False)
 
     @implements("gtir-sem-demand")
     def shifted(self, offset: Offset, index: int | None) -> Part:
@@ -207,8 +218,8 @@ class Part:
         source, target = self.ranges[offset.type_.source], offset.type_.target
         rest = {dim: r for dim, r in self.ranges.items() if dim != offset.type_.source}
         if offset.table is None and index is not None:
-            return Part({**rest, target: (source[0] + index, source[1] + index)}, self.empty)
-        return Part({**rest, target: (-math.inf, math.inf)}, self.empty)
+            return self._with({**rest, target: (source[0] + index, source[1] + index)})
+        return self._with({**rest, target: (-math.inf, math.inf)})
 
 
 def _leaves(value: Any) -> PyIterator[Any]:
@@ -520,20 +531,27 @@ class _Interpreter:
         selected, other = (first, second) if self.expr(cond, env) else (second, first)
         value = self.expr(selected, env)
         if any(isinstance(leaf, Field) for leaf in _leaves(value)):
+            names = {str(ref.id) for ref in cond.walk_values().if_isinstance(ir.SymRef)}
             with contextlib.suppress(Undefined):
-                return self._with_demand(value, self.expr(other, env))
+                return self._with_demand(
+                    value, self.expr(other, env), used=not names.isdisjoint(env)
+                )
         return value
 
     @implements("gtir-sem-demand")
-    def _with_demand(self, selected: Any, other: Any) -> Any:
+    def _with_demand(self, selected: Any, other: Any, *, used: bool) -> Any:
         """The selected branch, which needs what the other branch needs too."""
         if isinstance(selected, tuple):
-            return tuple(map(self._with_demand, selected, other))
+            pairs = zip(selected, other, strict=True)
+            return tuple(self._with_demand(a, b, used=used) for a, b in pairs)
         if not isinstance(selected, Field):
             return selected
-        return ComputedField(
-            selected.type_, selected.domain, selected.at, lambda p: _demand((selected, other), p)
-        )
+
+        def needs(part: Part) -> None:
+            _demand(selected, part)
+            _demand(other, part if used else part.unused())
+
+        return ComputedField(selected.type_, selected.domain, selected.at, needs)
 
     @implements("gtir-sem-call", "gtir-sem-strict")
     def call(self, fun: Any, args: tuple[Any, ...]) -> Any:
@@ -897,10 +915,13 @@ class _Application:
             return
         self.parts.append(part)
         for access in self.accesses:
-            moved = part
+            moved = part if access.used else part.unused()
             for offset, index in access.shifts:
                 moved = moved.shifted(offset, index)
-            _demand(self.args[access.arg], moved)
+            arg = self.args[access.arg]
+            for i in access.path:
+                arg = arg[i]
+            _demand(arg, moved)
 
     def iterators(self, position: Position) -> tuple[Iterator, ...]:
         return tuple(Iterator(arg, position) for arg in self.args)
@@ -939,6 +960,9 @@ class _Scan(_Application):
             _undefined("scan-start", "the text of the program does not say which levels are read.")
         if any(first(part) < start for part in self.parts):
             _undefined("scan-start", "a part without positions starts before the first level.")
+        used = [first(part) for part in self.parts if part.used and not part.empty]
+        if used and min(used) != start:
+            _undefined("scan-start", "only a value that is not used needs the first level.")
         if self.domain is not None:
             if len(self.domain.products) != 1:
                 _undefined("scan-start", "the domain is not a product of ranges.")
@@ -976,65 +1000,95 @@ class Access:
     Attributes:
         arg: The index of the argument.
         shifts: The offsets and indices of the shifts before it. The index is `None` if it
-            is not given by a literal.
+            is not constant.
+        path: The element of a tuple that is taken from an argument, as a list of indices.
+        used: Whether the result of the stencil depends on what is read.
     """
 
     arg: int
     shifts: tuple[tuple[Offset, int | None], ...] = ()
+    path: tuple[int, ...] = ()
+    used: bool = True
 
 
 @dataclasses.dataclass(frozen=True)
-class _Literal:
-    """The value of an integer literal, which is all that is known about values."""
+class _Unknown:
+    """A value that is not constant. A list is represented by one of its entries.
 
-    value: int
+    Attributes:
+        reads: The accesses that it depends on.
+        source: The access that gives this value, if there is nothing else in it.
+    """
 
-    def __int__(self) -> int:
-        return self.value
+    reads: frozenset[Access] = frozenset()
+    source: Access | None = None
 
 
 @dataclasses.dataclass(frozen=True)
 class _OneOf:
-    """One of several iterators."""
+    """One of several iterators, and what the choice depends on."""
 
     iterators: tuple[Any, ...]
+    reads: frozenset[Access]
 
 
-_UNKNOWN: Final = object()
+def _is_iterator(value: Any) -> bool:
+    return isinstance(value, (Access, LiftedIterator, _OneOf))
+
+
+def _reads(*values: Any) -> frozenset[Access]:
+    """The accesses that values depend on."""
+    leaves = (leaf for value in values for leaf in _leaves(value))
+    return frozenset().union(*(leaf.reads for leaf in leaves if isinstance(leaf, _Unknown)))
+
+
+def _is_constant(value: Any) -> bool:
+    return not isinstance(value, _Unknown) and not _is_iterator(value)
 
 
 @dataclasses.dataclass(frozen=True)
 class _Tracer(_Interpreter):
-    """Finds the accesses in the text of a stencil, for unknown values of the arguments."""
+    """Finds the accesses in the text of a stencil, for unknown values of the arguments.
+
+    The value of an expression is itself if it is constant, a tuple, or an `_Unknown`.
+    """
 
     found: set[Access] = dataclasses.field(default_factory=set)
 
     @classmethod
     @implements("gtir-sem-demand")
     def accesses(cls, interpreter: _Interpreter, stencil: Any, arity: int) -> set[Access]:
+        """All accesses in the text, and for the used ones what they take from the arguments."""
         tracer = cls(interpreter.offsets, interpreter.tables)
         args: tuple[Any, ...] = tuple(map(Access, range(arity)))
         if isinstance(stencil, Applied) and stencil.name == "scan":
-            stencil, args = stencil.args[0], (_UNKNOWN, *args)
-        tracer.call(stencil, args)
-        return tracer.found
-
-    def expr(self, node: ir.Expr, env: Mapping[str, Any]) -> Any:
-        if isinstance(node, ir.Literal):
-            is_integer = data.dtype_of(node.type).kind in "iu"
-            return _Literal(int(node.value)) if is_integer else _UNKNOWN
-        return super().expr(node, env)
+            step, _, init, _ = stencil.args
+            result = tracer._fold(step, init, args)
+        else:
+            result = tracer.call(stencil, args)
+        return {dataclasses.replace(a, used=False) for a in tracer.found} | _reads(result)
 
     def if_(self, node: ir.FunCall, env: Mapping[str, Any]) -> Any:
-        _, first, second = (self.expr(arg, env) for arg in node.args)
-        return self._either(first, second)
+        return self._select(*(self.expr(arg, env) for arg in node.args))
 
-    def _either(self, a: Any, b: Any) -> Any:
+    def _select(self, cond: Any, a: Any, b: Any) -> Any:
+        if _is_constant(cond):
+            return a if cond else b
+        return self._either(a, b, _reads(cond))
+
+    def _either(self, a: Any, b: Any, reads: frozenset[Access] = frozenset()) -> Any:
         if isinstance(a, tuple) and isinstance(b, tuple):
-            return tuple(map(self._either, a, b))
-        if isinstance(a, (Access, LiftedIterator, _OneOf)):
-            return _OneOf((a, b))
-        return _UNKNOWN
+            return tuple(self._either(x, y, reads) for x, y in zip(a, b, strict=True))
+        if _is_iterator(a):
+            return _OneOf((a, b), reads)
+        return _Unknown(reads | _reads(a, b))
+
+    def _fold(self, function: Any, init: Any, args: tuple[Any, ...]) -> Any:
+        """The state after any number of steps."""
+        state, before = self._either(init, init), None
+        while state != before:
+            before, state = state, self._either(state, self.call(function, (state, *args)))
+        return state
 
     def call(self, fun: Any, args: tuple[Any, ...]) -> Any:
         match fun:
@@ -1044,40 +1098,56 @@ class _Tracer(_Interpreter):
                 return self._deref(self._shift(args[1], args[0], None))
             case Builtin("make_tuple"):
                 return args
-            case Builtin("tuple_get") if isinstance(args[1], tuple):
-                return args[1][int(args[0])]
+            case Builtin("make_const_list"):
+                return args[0]
+            case Builtin("tuple_get"):
+                return self._element(*args)
+            case Builtin("if_"):
+                return self._select(*args)
+            case Builtin("can_deref"):
+                return _Unknown()
             case Builtin(name) if name not in _HIGHER_ORDER:
-                return _UNKNOWN
+                if name != "list_get" and all(map(_is_constant, args)):
+                    with contextlib.suppress(Undefined):
+                        return super().call(fun, args)
+                return _Unknown(_reads(*args))
             case Applied("map_tuple" | "tree_map_tuple") if not isinstance(args[0], tuple):
-                self.call(fun.args[0], args)
-                return _UNKNOWN
-            case Applied("map_list" | "reduce"):
-                state = (_UNKNOWN,) if fun.name == "reduce" else ()
-                self.call(fun.args[0], (*state, *(_UNKNOWN for _ in args)))
-                return _UNKNOWN
+                return _Unknown(_reads(self.call(fun.args[0], args)))
+            case Applied("map_list"):
+                return self.call(fun.args[0], args)
+            case Applied("reduce"):
+                return self._fold(*fun.args, args)
             case Applied("shift"):
                 (it,) = args
                 for offset, index in zip(fun.args[::2], fun.args[1::2], strict=True):
-                    known = index.value if isinstance(index, _Literal) else None
-                    it = self._shift(it, offset, known)
+                    it = self._shift(it, offset, int(index) if _is_constant(index) else None)
                 return it
         return super().call(fun, args)
 
+    def _element(self, index: np.generic, value: Any) -> Any:
+        if isinstance(value, tuple):
+            return value[int(index)]
+        if value.source is None:
+            return value
+        access = dataclasses.replace(value.source, path=(*value.source.path, int(index)))
+        return _Unknown(frozenset({access}), access)
+
     def _shift(self, it: Any, offset: Offset, index: int | None) -> Any:
         if isinstance(it, Access):
-            return Access(it.arg, (*it.shifts, (offset, index)))
+            return dataclasses.replace(it, shifts=(*it.shifts, (offset, index)))
         if isinstance(it, _OneOf):
-            return _OneOf(tuple(self._shift(i, offset, index) for i in it.iterators))
+            its = tuple(self._shift(i, offset, index) for i in it.iterators)
+            return dataclasses.replace(it, iterators=its)
         return LiftedIterator(it.stencil, tuple(self._shift(i, offset, index) for i in it.args))
 
     def _deref(self, it: Any) -> Any:
         if isinstance(it, Access):
             self.found.add(it)
-            return _UNKNOWN
+            return _Unknown(frozenset({it}), it)
         if isinstance(it, _OneOf):
-            for i in it.iterators:
-                self._deref(i)
-            return _UNKNOWN
+            return functools.reduce(
+                lambda a, b: self._either(a, b, it.reads), map(self._deref, it.iterators)
+            )
         return it.stencil(*it.args)
 
 

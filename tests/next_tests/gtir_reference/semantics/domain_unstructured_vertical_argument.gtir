@@ -1,0 +1,10 @@
+# rule: gtir-sem-domain
+# expect: accept
+# params: a: [Vertexₕ, KDimᵥ] i32, b: [KDimᵥ] i32
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ
+# type: [Vertexₕ, KDimᵥ] i32
+# input: a = [[1, 2], [3, 4]], b = [10, 20]
+# tables: V2E = [[0, 1], [1, 0]]
+# output: out = [[11, 32], [13, 34]]
+
+as_fieldop(λ(i, j) → ·i + ·j)(a, as_fieldop(scan(λ(s, i) → s + ·i, True, 0, KDimᵥ))(b))

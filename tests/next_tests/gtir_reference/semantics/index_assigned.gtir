@@ -1,0 +1,6 @@
+# rule: gtir-sem-index
+# expect: accept
+# type: [IDimₕ] i32
+# output: out = {start = [2], values = [2, 3]}
+
+index(IDimₕ)

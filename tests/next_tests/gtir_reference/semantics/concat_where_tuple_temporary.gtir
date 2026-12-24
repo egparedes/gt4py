@@ -1,0 +1,8 @@
+# rule: gtir-sem-concat-where
+# expect: accept
+# params: a: [IDimₕ] i32, b: [IDimₕ] i32
+# type: [IDimₕ] i32
+# input: a = [1, 2, 3], b = [4, 5, 6]
+# output: out = [1, 15, 18]
+
+concat_where(IDimₕ < 1, a, as_fieldop(λ(t) → (·t)[0] + (·t)[1])(as_fieldop(λ(i) → {·i, ·i × 2})(b)))

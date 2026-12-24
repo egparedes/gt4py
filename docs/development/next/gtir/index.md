@@ -61,6 +61,20 @@ The domain inference gives a domain to every `as_fieldop`. The passes after it d
 - The explicit domain of a `scan` says where it starts, instead of [gtir-sem-scan-start](semantics.md#rule-gtir-sem-scan-start). For example, `concat_where` becomes an `if_` in a stencil. By [gtir-sem-demand](semantics.md#rule-gtir-sem-demand) both of its branches then count, which would give an earlier start.
 - The statements run in order, also if two parameters share memory. A pass can split a statement that reads a field and assigns it under another name.
 
+### Random programs
+
+`test_gtir_reference_random.py` generates well-typed programs with `hypothesis` and compares every implementation with the reference interpreter. It also checks the text form and the inferred types. The generator is in `random_programs.py`. A failure prints the program as the text of a case. Correct behavior of the interpreter is not checked here, so a finding needs a case with a result that was worked out by hand.
+
+- The programs have a domain of one or two dimensions, on a Cartesian grid or a small mesh. They consist of up to three assignments of field operators, scans, `concat_where`, `if_`, tuples, neighbor reductions, lifts, `let` and at most one function.
+- They do not have: explicit domains of field operators, temporaries, parameters that share memory, tuples assigned on different domains, a statement that reads its own target, `power` and the mathematical functions, types other than `int32`, `float64` and `bool`, and a parameter with the name of a binding in the program. Cases cover these.
+- `EXCLUSIONS` lists the constructs that are left out for an implementation because of a known defect. A test checks that a deviation is still recorded for each of them. So a correction of a defect also brings the construct back into the random programs.
+
+The tests run the same few programs each time. To search for defects on new programs:
+
+```bash
+GTIR_RANDOM_PROGRAMS=500 uv run pytest tests/next_tests/unit_tests/iterator_tests/test_gtir_reference_random.py
+```
+
 The rule tables of these pages are generated from `tables.toml`. After a change of it, run:
 
 ```bash
