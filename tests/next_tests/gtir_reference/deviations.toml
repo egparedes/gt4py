@@ -559,3 +559,27 @@ cases = ["semantics/scan_state_named_like_scalar"]
 implementations = ["roundtrip", "gtfn", "passes-gtfn", "passes-scan-fusion"]
 symptoms = ["EveValueError: Multiple definitions of symbol 's'"]
 tracking = "draft:fusion-name-of-scan-parameter"
+
+[[deviation]]
+cases = ["semantics/if_fields_stencil_of_tuple"]
+implementations = ["roundtrip", "gtir", "gtfn", "dace", "passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
+symptoms = ["AttributeError: 'DeferredType'"]
+tracking = "draft:condition-between-stencils-of-tuples"
+
+[[deviation]]
+cases = ["semantics/if_constant_tuple_element"]
+implementations = ["dace"]
+symptoms = ["AttributeError: 'NoneType' object has no attribute 'in_connectors'"]
+tracking = "draft:dace-constant-condition"
+
+[[deviation]]
+cases = ["semantics/if_neighbors_in_branch"]
+implementations = ["dace"]
+symptoms = ["KeyError"]
+tracking = "draft:dace-neighbors-in-branch"
+
+[[deviation]]
+cases = ["semantics/reduce_maximum_int32"]
+implementations = ["gtfn"]
+symptoms = ["CompilationError"]
+tracking = "#1289"

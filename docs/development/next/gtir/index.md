@@ -68,6 +68,7 @@ The domain inference gives a domain to every `as_fieldop`. The passes after it d
 - The programs have a domain of one or two dimensions, on a Cartesian grid or a small mesh. They consist of up to three assignments of field operators, scans, `concat_where`, `if_`, tuples, neighbor reductions, lifts, `let` and at most one function.
 - They do not have: explicit domains of field operators, temporaries, parameters that share memory, tuples assigned on different domains, a statement that reads its own target, `power` and the mathematical functions, types other than `int32`, `float64` and `bool`, and a parameter with the name of a binding in the program. Cases cover these.
 - `EXCLUSIONS` lists the constructs that are left out for an implementation because of a known defect. A test checks that a deviation is still recorded for each of them. So a correction of a defect also brings the construct back into the random programs.
+- If a program has a construct that an implementation does not claim, an exception is not a failure. The exception can still come from another defect, so a search should look at these programs too.
 
 The tests run the same few programs each time. To search for defects on new programs:
 

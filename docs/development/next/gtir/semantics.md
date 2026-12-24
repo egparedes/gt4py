@@ -347,7 +347,7 @@ A shift by a Cartesian offset moves the range by the index if this is constant, 
 - the level is needed only for values that the result does not use, or
 - the `scan` has an explicit domain, and this starts at another level.
 
-A stencil does not use a value if it is the argument of a parameter that does not occur, an element of a tuple that is not taken, or a branch that a constant condition does not select. For example, `if 1 < 2 then deref(i) else deref(shift(o, 1)(i))` does not use the second read. An implementation can remove such a read before or after it finds the first level, so a program must not depend on it. This does not apply to a branch that is not selected because of the values of the arguments: it counts.
+A stencil does not use a value if it is the argument of a parameter that does not occur, an element of a tuple that is not taken, or a branch that a constant condition does not select. The last also holds for an `if_` between fields. For example, `if 1 < 2 then deref(i) else deref(shift(o, 1)(i))` does not use the second read. An implementation can remove such a read before or after it finds the first level, so a program must not depend on it. This does not apply to a branch that is not selected because of the values of the arguments: it counts.
 
 Every other field operator has the same elements for each domain that is large enough. For a `scan` this is not so. In the first program below the `scan` starts at level 1, because of the shift. In the second one there are two, and the first of them starts at level 2:
 

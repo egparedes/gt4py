@@ -74,6 +74,13 @@ EXCLUSIONS: Final[dict[str, tuple[Exclusion, ...]]] = {
             "`if_` between fields", ("gtfn", "passes-gtfn"), "draft:temporaries-widen-assignment"
         ),
     ),
+    "if_neighbors": (
+        Exclusion(
+            "`neighbors` in a branch of an `if_` in a stencil",
+            ("dace",),
+            "draft:dace-neighbors-in-branch",
+        ),
+    ),
     "if_stmt": (
         Exclusion("`IfStmt`", ("dace",), "draft:dace-if-stmt"),
         Exclusion("`IfStmt`", ("roundtrip", "gtir", "gtfn", *_PASSES)),
@@ -87,6 +94,9 @@ EXCLUSIONS: Final[dict[str, tuple[Exclusion, ...]]] = {
     ),
     "integer_division": (
         Exclusion("`divides` of integers", _ALL, "draft:constant-folding-integer-division"),
+    ),
+    "let_tuple": (
+        Exclusion("`let` of a tuple in a stencil", ("dace",), "draft:dace-constant-condition"),
     ),
     "lift": (Exclusion("`lift`", ("dace",)),),
     "lift_tuple": (
@@ -111,7 +121,7 @@ EXCLUSIONS: Final[dict[str, tuple[Exclusion, ...]]] = {
     "scan_shift": (Exclusion("shifts in a `scan`", ("dace",)),),
     "scan_of_scan": (
         Exclusion(
-            "a `scan` in an argument of a `scan`",
+            "a second `scan` in a statement, as it can be in an argument of the first",
             ("passes-scan-fusion",),
             "draft:scan-fusion-copies-scan",
         ),
@@ -128,6 +138,13 @@ EXCLUSIONS: Final[dict[str, tuple[Exclusion, ...]]] = {
             "`if_` between tuples of fields",
             ("roundtrip", "gtfn", "passes-gtfn"),
             "draft:condition-between-tuples",
+        ),
+    ),
+    "tuple_if_stencil_of_tuple": (
+        Exclusion(
+            "`if_` between tuples in a statement with a stencil from a tuple to a tuple",
+            _ALL,
+            "draft:condition-between-stencils-of-tuples",
         ),
     ),
     "two_locations": (
@@ -220,11 +237,16 @@ class _Generator:
         self.missing = self.mesh and "missing_neighbors" not in without and self.chance(2)
         self.names = 0
         self.is_scan = False
+        #: Whether the current expression is in a branch of an `if_` in a stencil.
+        self.is_in_branch = False
         #: Whether the current expression is an argument of `as_fieldop`.
         self.is_argument = False
         #: Whether the current statement or function has a `scan`.
         self.has_scan = False
         self.has_scan_function = False
+        #: Whether the current statement or function has an `if_` between tuples, and whether
+        #: it has a stencil with a tuple as argument and as result.
+        self.has_tuple_if = self.has_stencil_of_tuple = False
         #: The parameters and their types.
         self.params: dict[str, tuple[Dims, Shape]] = {}
         #: What the names mean at the current place of the text.
@@ -431,7 +453,8 @@ class _Generator:
                 and _is_scalar(it.shape)
                 and ("neighbor_chain" not in self.without or it.at != _horizontal(it.dims))
             }
-            options += ["reduction"] * 6 * bool(lists)
+            if not (self.is_in_branch and "if_neighbors" in self.without):
+                options += ["reduction"] * 6 * bool(lists)
         match self.pick(options):
             case "read":
                 name = self.pick(iterators)
@@ -442,10 +465,14 @@ class _Generator:
             case "operation":
                 return self.operation(dtype, depth)
             case "if":
-                cond, a, b = (self.scalar(t, depth - 1) for t in ("i1", dtype, dtype))
+                cond = self.scalar("i1", depth - 1)
+                outer, self.is_in_branch = self.is_in_branch, True
+                a, b = (self.scalar(dtype, depth - 1) for _ in range(2))
+                self.is_in_branch = outer
                 return f"(if {cond} then {a} else {b})"
             case "let":
-                shape, x = self.shape(), self.name("x")
+                shape = self.shape(0 if "let_tuple" in self.without else 1)
+                x = self.name("x")
                 value = self.value(shape, depth - 1)
                 with self.binding({x: shape}):
                     return f"(λ({x}) → {self.value(dtype, depth - 1, {x})})({value})"
@@ -545,7 +572,10 @@ class _Generator:
                 options += ["stencil"] * 6
                 if _K in dims and not (self.has_scan and "scan_of_scan" in self.without):
                     options += ["scan"] * 3 * ("scan" not in self.without)
-            if _is_scalar(shape) or "tuple_if" not in self.without:
+            can_have_tuple_if = "tuple_if" not in self.without and not (
+                self.has_stencil_of_tuple and "tuple_if_stencil_of_tuple" in self.without
+            )
+            if _is_scalar(shape) or can_have_tuple_if:
                 options += ["if"] * ("field_if" not in self.without)
             options += ["concat_where"] * 2 * ("concat_where" not in self.without)
             options += ["broadcast"] * (len(dims) == 2 and _is_scalar(shape))
@@ -569,13 +599,18 @@ class _Generator:
     def field_name(self, dims: Dims, shape: Shape, depth: int) -> str:
         return self.named(dims, shape)
 
-    def arguments(self, dims: Dims, depth: int) -> tuple[dict[str, _Iterator], str]:
+    def arguments(self, dims: Dims, result: Shape, depth: int) -> tuple[dict[str, _Iterator], str]:
         """Arguments of a stencil, and the iterators for them. The first one has all dimensions."""
         its: dict[str, _Iterator] = {}
         args = []
         for i in range(self.pick([1, 2, 3])):
             arg_dims = self.argument_dims(dims) if i else dims
             shape = self.shape(1 if arg_dims and "tuple_fields" not in self.without else 0)
+            if isinstance(shape, tuple) and isinstance(result, tuple):
+                if self.has_tuple_if and "tuple_if_stencil_of_tuple" in self.without:
+                    shape = self.shape(0)
+                else:
+                    self.has_stencil_of_tuple = True
             its[f"i{i}"] = _Iterator(arg_dims, shape, _horizontal(dims))
             outer, self.is_argument = self.is_argument, True
             args.append(self.field(arg_dims, shape, depth) if arg_dims else self.param((), shape))
@@ -613,14 +648,14 @@ class _Generator:
         return f"(λ({name}) → {rebuilt(shape, name, True)})({text})"
 
     def field_stencil(self, dims: Dims, shape: Shape, depth: int) -> str:
-        its, args = self.arguments(dims, depth - 1)
+        its, args = self.arguments(dims, shape, depth - 1)
         with self.binding(its, only=True):
             body = self.body(shape, self.pick([1, 2, 0, 3]), its)
         return f"as_fieldop(λ({', '.join(its)}) → {body})({args})"
 
     def field_scan(self, dims: Dims, shape: Shape, depth: int) -> str:
         self.has_scan = True
-        its, args = self.arguments(dims, depth - 1)
+        its, args = self.arguments(dims, shape, depth - 1)
         if "scan_shift" in self.without:
             hypothesis.assume(all(_horizontal(it.dims) in (None, it.at) for it in its.values()))
         with self.binding({"s": shape, **its}, only=True):
@@ -640,6 +675,7 @@ class _Generator:
             return f"(λ({name}) → {self.field(dims, shape, depth - 1)})({value})"
 
     def field_if(self, dims: Dims, shape: Shape, depth: int) -> str:
+        self.has_tuple_if |= isinstance(shape, tuple)
         first, second = (self.field(dims, shape, depth - 1) for _ in range(2))
         return f"(if {self.condition()} then {first} else {second})"
 
@@ -714,6 +750,7 @@ class _Generator:
         self.shifts = collections.Counter()
         # A function can be called in every statement.
         self.has_scan = self.has_scan_function
+        self.has_tuple_if = self.has_stencil_of_tuple = False
         expr = self.field(dims, shape, self.pick([2, 1, 3]))
         name = f"out{len(self.params)}"
         self.params[name] = (dims, shape)
