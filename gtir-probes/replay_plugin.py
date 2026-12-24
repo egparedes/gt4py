@@ -28,6 +28,8 @@ OUT = os.environ["GTIR_REPLAY"]
 LIMIT = int(os.environ.get("GTIR_REPLAY_SECONDS", "60"))
 CUR = [""]
 PROGRAMS = {}
+RUNS = {}
+MAX_RUNS = int(os.environ.get("GTIR_REPLAY_RUNS", "1000000"))
 
 
 class TooSlow(Exception):
@@ -142,6 +144,9 @@ def patched_load(self, *a, **k):
         return fun
 
     def wrapped(*args, offset_provider, **kwargs):
+        RUNS[self.source_code] = RUNS.get(self.source_code, 0) + 1
+        if RUNS[self.source_code] > MAX_RUNS:
+            return fun(*args, offset_provider=offset_provider, **kwargs)
         result = []
         rec = replay(
             program,

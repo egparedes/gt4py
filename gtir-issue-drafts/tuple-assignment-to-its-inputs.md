@@ -17,6 +17,8 @@ The program becomes `{a, b} @ {…} ← {b, a}`, and the elements are assigned o
 
 In GTIR, `roundtrip` and `gtfn` give the right result if both elements have the same literal domain, because the two assignments are then one stencil. With different domains, or with the domains that the frontend writes, they are not.
 
+On `gtfn` with different domains, `create_global_tmps` causes it: it splits the assignment into one statement for each domain, and the second one reads what the first one wrote.
+
 **Expected:** all elements of the right-hand side are evaluated before the first one is written. Each point reads only itself, which decision D2 of the definition allows. If this is not wanted, the frontend and the type inference should reject the program.
 
 **Cases:** `semantics/set_at_overlap_swap`, `semantics/set_at_overlap_swap_domains`.

@@ -12,3 +12,20 @@ GT4PY_BUILD_JOBS_MODE=serial GTIR_REPLAY=<prefix of the result files> GTIR_REPLA
   PYTHONPATH=<folder of the plugin> uv run pytest -n4 -p replay_plugin \
   tests/next_tests/integration_tests/feature_tests/ffront_tests \
   tests/next_tests/integration_tests/multi_feature_tests/ffront_tests -k roundtrip.default
+
+The same with replay_passes_plugin.py, which also runs the interpreter after each pass of the three
+pipelines (branch gtir-definition-passes, 2026-12-24):
+
+- integration tests of the frontend: 456 executions, all the same in all pipelines
+- integration tests of GTIR (iterator_tests), 594 executions; stopped before the end, because the last
+  tests of the nabla programs are large. 573 the same. The others:
+  - test_shift_sparse_input_field, test_shift_sparse_input_field2, test_nabla2: lists of lists or of
+    tuples. Added to the definition; now the same.
+  - test_sparse_input_field_v2v: one `reduce` over lists of two connectivities. Rejected.
+  - test_cast: 2147483648 to int32. Undefined.
+  - test_constant: `lift` of a function without parameters. Rejected.
+- documents, workshop solutions, examples (replay_documents.py, each program once): 40, all the same.
+  8_diffusion_exercise_solution does not run on a backend, see workshop-diffusion-field-type.
+
+GTIR_REPLAY_SECONDS limits the time for one execution. In a few large programs the last pipeline steps
+were not checked for this reason: test_nabla, test_nabla_sign, test_nabla2 and the swm example.

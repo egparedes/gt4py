@@ -12,4 +12,6 @@ With skip values in the table of `V2E` this fails while compiling: `RuntimeError
 
 **Expected:** the sum over the neighbours that exist.
 
-**Case:** `semantics/list_field_local_missing`.
+The same error occurs for a reduction inside `map_list`, where the argument is a parameter of a lambda.
+
+**Cases:** `semantics/list_field_local_missing`, `semantics/neighbors_of_lists_reduce`.

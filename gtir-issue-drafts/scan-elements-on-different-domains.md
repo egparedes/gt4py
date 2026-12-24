@@ -19,7 +19,7 @@ With `a = [1, 2, 3]` and zeros in `b` and `c`, `b` is `[1, 12, 123]` everywhere.
 | `gtfn`                               | `[1, 12, 123]`: element 0 is outside the domain of `c` and is written |
 | DaCe, with and without optimizations | `[0, 1, 12]`: the values are shifted by the difference of the starts  |
 
-There is no error. The same happens on fields with a horizontal dimension, and if a field operator calls the scan. If `c` has no element 0, `gtfn` can be expected to write outside of its memory; I did not try it. Without a backend the program is rejected (`Scan axis 'K[vertical]' has no range, or ranges that differ, in the output domain`).
+There is no error. The same happens on fields with a horizontal dimension, and if a field operator calls the scan. If `c` has no element 0, `gtfn` can be expected to write outside of its memory; I did not try it with this program. The cause on `gtfn` is the one of `temporaries-widen-assignment`. Without a backend the program is rejected (`Scan axis 'K[vertical]' has no range, or ranges that differ, in the output domain`).
 
 **Expected:** `c = [0, 12, 123]`. The scan starts at the first level that any of the outputs needs, and each output is written only on its own domain. If this is not wanted, the program should be rejected on every backend, as embedded does.
 
