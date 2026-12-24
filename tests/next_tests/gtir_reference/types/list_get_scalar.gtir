@@ -1,0 +1,6 @@
+# rule: gtir-type-list
+# expect: reject
+# params: x: f64
+# type: f64
+
+list_get(0, x)

@@ -1,0 +1,6 @@
+# rule: gtir-type-compare
+# expect: accept
+# params: x: f64
+# type: i1
+
+x < 1.0

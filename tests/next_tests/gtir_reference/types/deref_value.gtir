@@ -1,0 +1,6 @@
+# rule: gtir-type-deref
+# expect: reject
+# params: x: f64
+# type: f64
+
+·x

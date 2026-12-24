@@ -1,0 +1,6 @@
+# rule: gtir-type-dims
+# expect: accept
+# params: a: [IDimₕ, JDimₕ, KDimᵥ] i32
+# type: [IDimₕ, JDimₕ, KDimᵥ] i32
+
+a

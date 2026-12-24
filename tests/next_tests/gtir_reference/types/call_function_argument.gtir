@@ -1,0 +1,6 @@
+# rule: gtir-type-call
+# expect: accept
+# params: x: f64
+# type: f64
+
+(λ(f, y) → f(y))(λ(z) → z + 1.0, x)

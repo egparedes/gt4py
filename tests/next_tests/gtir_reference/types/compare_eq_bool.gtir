@@ -1,0 +1,6 @@
+# rule: gtir-type-compare
+# expect: accept
+# params: b: i1
+# type: i1
+
+b == True

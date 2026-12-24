@@ -1,0 +1,6 @@
+# rule: gtir-type-arith
+# expect: accept
+# params: n: i32
+# type: i32
+
+n / 2

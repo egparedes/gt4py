@@ -11,3 +11,75 @@ cases = ["syntax/set_at_closure"]
 implementations = ["parser"]
 symptoms = ["accepted"]
 tracking = "draft:removed-grammar-productions"
+
+[[deviation]]
+cases = [
+  "types/arith_bool",
+  "types/arith_fmod_integer",
+  "types/cast_tuple",
+  "types/compare_mixed",
+  "types/compare_order_bool",
+  "types/domain_set_float",
+  "types/if_branches",
+  "types/logic_integer",
+  "types/logic_not_integer",
+  "types/math_integer",
+  "types/math_predicate_integer",
+  "types/power_bool",
+  "types/power_float_exponent",
+  "types/range_float",
+  "types/shift_float_index",
+  "types/tuple_get_negative"
+]
+implementations = ["inference"]
+symptoms = ["accepted"]
+tracking = "draft:inference-scalar-operands"
+
+[[deviation]]
+cases = [
+  "types/broadcast_removes_dimension",
+  "types/dims_twice",
+  "types/dims_wrong_order",
+  "types/domain_range_other_dimension",
+  "types/domain_range_scalar",
+  "types/set_at_domain_dimensions",
+  "types/set_at_expression_target",
+  "types/set_at_shorter_target"
+]
+implementations = ["inference"]
+symptoms = ["accepted"]
+tracking = "draft:inference-fields-and-domains"
+
+[[deviation]]
+cases = [
+  "types/lift_no_argument",
+  "types/neighbors_wrong_location",
+  "types/reduce_result_type",
+  "types/scan_axis_not_in_domain",
+  "types/scan_in_a_stencil",
+  "types/scan_state_type"
+]
+implementations = ["inference"]
+symptoms = ["accepted"]
+tracking = "draft:inference-stencils"
+
+[[deviation]]
+cases = [
+  "types/shift_missing_dimension",
+  "types/shift_no_index"
+]
+implementations = ["inference"]
+symptoms = ["accepted"]
+tracking = "draft:inference-shift-without-connectivities"
+
+[[deviation]]
+cases = ["types/as_fieldop_domain_free_name"]
+implementations = ["inference"]
+symptoms = ["AssertionError: DeferredType"]
+tracking = "draft:inference-domain-of-stencil-with-free-names"
+
+[[deviation]]
+cases = ["types/as_fieldop_domain_scan_no_argument"]
+implementations = ["inference"]
+symptoms = ["AssertionError: DeferredType"]
+tracking = "draft:inference-domain-of-scan-without-arguments"

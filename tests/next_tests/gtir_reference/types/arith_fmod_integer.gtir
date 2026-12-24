@@ -1,0 +1,6 @@
+# rule: gtir-type-arith
+# expect: reject
+# params: n: i32
+# type: i32
+
+fmod(n, n)

@@ -1,0 +1,5 @@
+# rule: gtir-type-as-fieldop-domain
+# expect: accept
+# type: [KDimᵥ] f64
+
+as_fieldop(scan(λ(s) → s + 1.0, True, 0.0, KDimᵥ))()

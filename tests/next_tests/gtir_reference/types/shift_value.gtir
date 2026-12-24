@@ -1,0 +1,6 @@
+# rule: gtir-type-shift
+# expect: reject
+# params: x: f64
+# type: f64
+
+⟪IDimₕ→IDimₕ, 1⟫(x)

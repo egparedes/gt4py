@@ -1,0 +1,6 @@
+# rule: gtir-type-compare
+# expect: reject
+# params: t: {i32, i32}
+# type: i1
+
+t == t

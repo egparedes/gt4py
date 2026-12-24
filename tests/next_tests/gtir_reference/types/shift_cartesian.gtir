@@ -1,0 +1,6 @@
+# rule: gtir-type-shift
+# expect: accept
+# params: f: [IDimₕ] f64
+# type: [IDimₕ] f64
+
+as_fieldop(λ(i) → ·⟪IDimₕ→IDimₕ, 1, IDimₕ→IDimₕ, -2⟫(i), c⟨ IDimₕ: [0, 4[ ⟩)(f)

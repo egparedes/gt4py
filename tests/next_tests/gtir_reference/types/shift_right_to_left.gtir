@@ -1,0 +1,7 @@
+# rule: gtir-type-shift
+# expect: reject
+# params: f: [Vertexₕ] f64
+# offsets: V2E: Vertexₕ × V2Eₗ[4] → Edgeₕ, E2V: Edgeₕ × E2Vₗ[2] → Vertexₕ
+# type: [Vertexₕ] f64
+
+as_fieldop(λ(i) → ·⟪E2Vₒ, 1, V2Eₒ, 0⟫(i), u⟨ Vertexₕ: [0, 4[ ⟩)(f)

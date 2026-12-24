@@ -1,0 +1,7 @@
+# rule: gtir-type-if-stmt
+# expect: accept
+# params: a: [IDimₕ] f64, out: [IDimₕ] f64, n: i32
+
+p(a, n, out) {
+  if (n > 0) { out @ c⟨ IDimₕ: [0, 4[ ⟩ ← a; } else { }
+}

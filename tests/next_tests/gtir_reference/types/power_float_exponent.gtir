@@ -1,0 +1,6 @@
+# rule: gtir-type-power
+# expect: reject
+# params: x: f64, n: i32
+# type: i32
+
+power(n, x)

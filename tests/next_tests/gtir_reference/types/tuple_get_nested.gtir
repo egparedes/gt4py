@@ -1,0 +1,6 @@
+# rule: gtir-type-tuple-get
+# expect: accept
+# params: t: {f64, {i32}}
+# type: i32
+
+t[1][0]

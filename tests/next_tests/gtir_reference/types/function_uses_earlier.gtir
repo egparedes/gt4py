@@ -1,0 +1,9 @@
+# rule: gtir-type-function
+# expect: accept
+# params: a: [IDimₕ] f64, out: [IDimₕ] f64
+
+p(a, out) {
+  f = λ(x) → x;
+  g = λ(x) → f(x);
+  out @ c⟨ IDimₕ: [0, 4[ ⟩ ← g(a);
+}

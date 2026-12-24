@@ -1,0 +1,9 @@
+# rule: gtir-type-temporary
+# expect: accept
+# params: a: [IDimₕ] f64, out: [IDimₕ] f64
+
+p(a, out) {
+  t = temporary(domain=c⟨ IDimₕ: [0, 4[ ⟩, dtype={f64, i32});
+  {t[0], t[1]} @ {c⟨ IDimₕ: [0, 4[ ⟩, c⟨ IDimₕ: [0, 4[ ⟩} ← {a, index(IDimₕ)};
+  out @ c⟨ IDimₕ: [0, 4[ ⟩ ← t[0];
+}

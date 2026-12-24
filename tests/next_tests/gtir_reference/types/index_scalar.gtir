@@ -1,0 +1,5 @@
+# rule: gtir-type-index
+# expect: reject
+# type: [KDimᵥ] i32
+
+index(0)

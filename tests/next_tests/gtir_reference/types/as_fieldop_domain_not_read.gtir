@@ -1,0 +1,6 @@
+# rule: gtir-type-set-at
+# expect: reject
+# params: f: [IDimₕ] f64
+# type: [IDimₕ] f64
+
+as_fieldop(λ(i) → 1.0)(f)

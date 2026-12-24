@@ -1,0 +1,7 @@
+# rule: gtir-type-range
+# expect: reject
+# params: a: [IDimₕ] f64, out: [IDimₕ] f64
+
+p(a, out) {
+  out @ c⟨ named_range(0, 0, 4) ⟩ ← a;
+}

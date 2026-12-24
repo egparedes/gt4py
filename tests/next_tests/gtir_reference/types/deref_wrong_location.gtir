@@ -1,0 +1,7 @@
+# rule: gtir-type-deref
+# expect: reject
+# params: f: [Edgeₕ] f64
+# offsets: V2E: Vertexₕ × V2Eₗ[4] → Edgeₕ
+# type: [Vertexₕ] f64
+
+as_fieldop(λ(i) → ·i, u⟨ Vertexₕ: [0, 4[ ⟩)(f)

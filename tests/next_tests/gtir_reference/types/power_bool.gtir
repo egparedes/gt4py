@@ -1,0 +1,6 @@
+# rule: gtir-type-power
+# expect: reject
+# params: b: i1
+# type: i1
+
+power(b, 2)

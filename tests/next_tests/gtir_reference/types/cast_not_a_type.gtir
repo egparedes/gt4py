@@ -1,0 +1,6 @@
+# rule: gtir-type-cast
+# expect: reject
+# params: b: i1, n: f32
+# type: f32
+
+cast_(b, n)

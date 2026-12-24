@@ -1,0 +1,6 @@
+# rule: gtir-type-arith
+# expect: reject
+# params: n: i32, m: i64
+# type: i64
+
+n + m

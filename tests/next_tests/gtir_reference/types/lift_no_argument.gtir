@@ -1,0 +1,5 @@
+# rule: gtir-type-lift
+# expect: reject
+# type: [IDimₕ] f64
+
+as_fieldop(λ() → ·(↑(λ() → 1.0))(), c⟨ IDimₕ: [0, 4[ ⟩)()

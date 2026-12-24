@@ -35,6 +35,11 @@ def test_every_node_has_a_rule():
     assert set(rules.values()) <= gtir_reference.SUITE.rules.keys()
 
 
+def test_every_builtin_has_a_typing_rule():
+    names = [name for entry in TABLES["builtin"] for name in entry["names"]]
+    assert sorted(names) == sorted(builtins.BUILTINS)
+
+
 def test_operator_table():
     operators = {op["builtin"]: (op["symbol"], op["precedence"]) for op in TABLES["operator"]}
     printed = pretty_printer.BINARY_OPS | pretty_printer.UNARY_OPS

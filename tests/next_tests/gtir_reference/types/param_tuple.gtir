@@ -1,0 +1,7 @@
+# rule: gtir-type-param
+# expect: accept
+# params: a: {i32, {[IDimₕ] f64}}, out: [IDimₕ] f64
+
+p(a, out) {
+  out @ c⟨ IDimₕ: [0, 4[ ⟩ ← a[1][0];
+}

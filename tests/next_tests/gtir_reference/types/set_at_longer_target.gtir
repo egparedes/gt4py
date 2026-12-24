@@ -1,0 +1,7 @@
+# rule: gtir-type-set-at
+# expect: reject
+# params: a: [IDimₕ] f64, b: [IDimₕ] f64, out: [IDimₕ] f64
+
+p(a, b, out) {
+  {out, b} @ c⟨ IDimₕ: [0, 4[ ⟩ ← {a};
+}

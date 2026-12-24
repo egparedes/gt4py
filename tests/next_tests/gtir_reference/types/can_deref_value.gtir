@@ -1,0 +1,6 @@
+# rule: gtir-type-can-deref
+# expect: reject
+# params: x: f64
+# type: i1
+
+can_deref(x)

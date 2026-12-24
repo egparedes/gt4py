@@ -1,0 +1,6 @@
+# rule: gtir-type-domain-set
+# expect: accept
+# params: f: [IDimₕ, KDimᵥ] f64
+# type: [IDimₕ, KDimᵥ] f64
+
+concat_where(IDimₕ < 2 ∧ 1 <= KDimᵥ, f, 0.0)

@@ -1,0 +1,7 @@
+# rule: gtir-type-domain
+# expect: accept
+# params: a: [] f64, out: [] f64
+
+p(a, out) {
+  out @ c⟨⟩ ← a;
+}

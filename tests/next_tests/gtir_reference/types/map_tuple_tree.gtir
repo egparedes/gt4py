@@ -1,0 +1,6 @@
+# rule: gtir-type-map-tuple
+# expect: accept
+# params: x: f64
+# type: {f64, {f64}}
+
+tree_map_tuple(λ(e) → e + 1.0)({x, {x}})

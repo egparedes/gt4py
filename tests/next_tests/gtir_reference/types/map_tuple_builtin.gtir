@@ -1,0 +1,6 @@
+# rule: gtir-type-map-tuple
+# expect: accept
+# params: x: f64
+# type: {f64, i32}
+
+map_tuple(neg)({x, 1})
