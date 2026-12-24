@@ -291,7 +291,7 @@ Nothing is opened in `GridTools/gt4py` before the author asks for it. The stack 
 4. **The DSL suite** uses #29 too. Whichever stack is opened first takes it along, and the other one is rebased on `main` after it is merged.
 5. **References** to `draft:<name>` in `deviations.toml` become issue numbers as the issues are filed. The suite allows both.
 
-**Cost in CI.** The suite takes 4 minutes with 4 workers, or 15 CPU minutes: 9 for the backends, 3 for the passes, 2 for the random programs. The jobs `test_next` for `internal` and `dace` took 14 to 20 minutes with the suite. Their times vary too much between runs to measure the difference.
+**Cost.** The suite took 5 minutes on my machine with 4 workers and an empty build cache, CCache switched off. In the CI, the jobs `test_next` for `internal` and `dace` without a mesh took 14 to 20 minutes with the suite. Their times vary too much between runs to measure the difference.
 
 ## 8. Risks
 
