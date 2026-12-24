@@ -28,9 +28,9 @@ floating-point ones; `bool` is not numeric. There is no implicit conversion
 between dtypes: two values of different dtypes never combine without an
 explicit conversion. The Python annotations `int`, `float` and `bool` denote
 `int64`, `float64` and `bool`. They cannot be called in a definition
-(`lit-python-type-call`). Each dtype has a constructor of the same
+({ref}`rule-lit-python-type-call`). Each dtype has a constructor of the same
 name in `gt4py.next`; for `bool` it is `bool` of `gt4py.next`, not Python's
-(`lit-constructor`).
+({ref}`rule-lit-constructor`).
 
 <!-- generated: dtypes -->
 

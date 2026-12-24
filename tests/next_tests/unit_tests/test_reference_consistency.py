@@ -39,3 +39,7 @@ def test_case_files_are_not_collected_as_tests(pytestconfig: pytest.Config) -> N
     # collection, which fails at decoration for every rejected case.
     patterns = pytestconfig.getini("python_files")
     assert [c.id for c in CASES if any(c.path.match(p) for p in patterns)] == []
+
+
+def test_value_cases_are_accepted() -> None:
+    assert [c.id for c in CASES if reference_cases.has_examples(c) and c.expect != "accept"] == []

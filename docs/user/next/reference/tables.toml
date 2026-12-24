@@ -11,7 +11,8 @@
 # constrains; `category` is syntax, typing or semantics; `status` is
 # implemented or proposed. `no_accept` / `no_reject` say why the rule has no
 # accepting or no rejecting case.
-# - `meta`: the dtypes.
+# - `meta`: the dtypes, the literals of the literal table and the exactness
+# bounds of integer literals in floating-point contexts.
 #
 # `tracking` is an issue (`#1234`) or, until the issue is filed, the name of its
 # draft (`draft:13-literal-typing`). `pending` names an open decision; the entry
@@ -19,6 +20,9 @@
 
 [meta]
 dtypes = ["bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64"]
+float_exact_bound = { float32 = 16777216, float64 = 9007199254740992 }
+int_literals = ["1", "300", "16777217", "3000000000", "9007199254740993"]
+other_literals = ["1.0", "True"]
 
 [[rule]]
 category = "typing"
@@ -80,3 +84,125 @@ no_reject = "Inheritance adds no rejecting condition; the conditions of `type-na
 status = "proposed"
 title = "A dataclass named collection has the fields `dataclasses.fields` reports, inherited ones included"
 tracking = "draft:02-inherited-dataclass-fields"
+
+[[rule]]
+category = "typing"
+chapter = "literals"
+id = "lit-bool"
+judgement = "expression typing"
+status = "implemented"
+title = "`True` and `False` take only the dtype `bool`"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "literals"
+id = "lit-context"
+judgement = "expression typing"
+status = "proposed"
+title = "A Python number takes the dtype of the other operand or of the parameter; a float has no integer context"
+tracking = "draft:13-literal-typing"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "literals"
+id = "lit-default"
+judgement = "expression typing"
+no_accept = "In phase 1 a Python number without a context is rejected (`lit-no-dtype`); the default applies to arguments of builtins (phase 2)."
+no_reject = "A default type rejects nothing."
+status = "proposed"
+title = "Where a builtin gives no context, an integer Python number is `int64`, a float `float64` and a boolean `bool`"
+tracking = "draft:13-literal-typing"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "literals"
+id = "lit-int-range"
+judgement = "expression typing"
+status = "proposed"
+title = "An integer Python number lies within the range of the dtype it takes"
+tracking = "draft:13-literal-typing"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "literals"
+id = "lit-int-in-float"
+judgement = "expression typing"
+status = "proposed"
+title = "An integer Python number in a floating-point context is exactly representable"
+tracking = "draft:13-literal-typing"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "literals"
+id = "lit-weak-name"
+judgement = "statement checking"
+no_reject = "Each use of the name follows `lit-context`; the name adds no rejecting condition."
+status = "proposed"
+title = "A name bound to a Python number is a Python number at every use"
+tracking = "draft:22-python-numbers"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "literals"
+id = "lit-fold"
+judgement = "expression typing"
+status = "proposed"
+title = "An operator on known Python numbers is evaluated as Python evaluates it; `-1` is such an operator"
+tracking = "draft:22-python-numbers"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "literals"
+id = "lit-no-dtype"
+judgement = "expression typing"
+status = "proposed"
+title = "A Python number is rejected where it would need a dtype of its own: returned, declared, merged with a typed value, or combined with a Python number that is not known"
+tracking = "draft:22-python-numbers"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "literals"
+id = "lit-capture"
+judgement = "expression typing"
+status = "proposed"
+title = "A captured Python `int`, `float` or `bool` is a Python number, like a literal"
+tracking = "draft:13-literal-typing"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "literals"
+id = "lit-host-value"
+judgement = "call checking"
+no_accept = "Needs value tests that pass Python numbers for scalar parameters; written with the call chapters (phase 2)."
+no_reject = "Needs value tests that pass Python numbers for scalar parameters; written with the call chapters (phase 2)."
+status = "proposed"
+title = "A Python number passed for a scalar parameter takes the parameter's dtype"
+tracking = "draft:13-literal-typing"
+
+[[rule]]
+category = "typing"
+chapter = "literals"
+id = "lit-constructor"
+judgement = "expression typing"
+no_reject = "Argument checking of the dtype constructors belongs to the builtins chapter (phase 2)."
+status = "implemented"
+title = "A dtype constructor applied to a literal gives a value of that dtype; `bool` of `gt4py.next` is the constructor of `bool`"
+
+[[rule]]
+adr = "XXXB"
+category = "typing"
+chapter = "literals"
+id = "lit-python-type-call"
+judgement = "expression typing"
+status = "proposed"
+title = "Python's `int`, `float` and `bool` are not called in a definition"
+tracking = "draft:22-python-numbers"

@@ -252,6 +252,7 @@ markers = [
   'requires_torch: tests that require `torch` package',
   'requires_torch_cuda: tests that require `torch` with a usable CUDA device',
   'uses_applied_shifts: tests that require backend support for applied-shifts',
+  'uses_bool_constructor: tests that call `bool` of `gt4py.next` as the dtype constructor of `bool`',
   'uses_can_deref: tests that require backend support for can_deref builtin function',
   'uses_composite_shifts: tests that use composite shifts in unstructured domain',
   'uses_constant_fields: tests that require backend support for constant fields',

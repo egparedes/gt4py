@@ -21,7 +21,10 @@ SUITE: Final = reference_suite.Suite(
     name="dsl",
     cases_dir=pathlib.Path(__file__).resolve().parent,
     pages_dir=reference_suite.REPO_ROOT / "docs" / "user" / "next" / "reference",
-    chapters=("datatypes",),
+    chapters=(
+        "datatypes",
+        "literals",
+    ),
     header_keys=("markers", "returns"),
     rule_keys=("adr", "category", "judgement"),
     implementations=("frontend",),
