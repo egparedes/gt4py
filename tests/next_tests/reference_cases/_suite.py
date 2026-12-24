@@ -25,6 +25,7 @@ SUITE: Final = reference_suite.Suite(
         "datatypes",
         "literals",
         "expressions",
+        "statements",
         "numerics",
     ),
     header_keys=("markers", "returns"),

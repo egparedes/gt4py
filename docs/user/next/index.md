@@ -113,5 +113,6 @@ reference/index
 reference/datatypes
 reference/literals
 reference/expressions
+reference/statements
 reference/numerics
 ```

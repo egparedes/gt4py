@@ -334,7 +334,7 @@ case `expressions/attribute_module_values` is an expected failure there
 ### `expr-name`: names
 
 A name is a parameter, a local name bound on every path that reaches the use
-(`stmt-if`), or a captured value (`def-unit`). Any other
+({ref}`rule-stmt-if`), or a captured value (`def-unit`). Any other
 name is rejected.
 
 ```{literalinclude} ../../../../tests/next_tests/reference_cases/expressions/name_bound_on_one_path.py
