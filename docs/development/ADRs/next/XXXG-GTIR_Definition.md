@@ -7,7 +7,7 @@ tags: [iterator, ir, semantics, testing]
 - **Status**: valid
 - **Authors**: Enrique González Paredes (@egparedes)
 - **Created**: 2026-12-23
-- **Updated**: 2026-12-23
+- **Updated**: 2026-12-24
 
 GTIR, the IR between the frontend and the backends of `gt4py.next`, has no definition outside the code, and its implementations disagree on programs that all of them accept. We decided to write a definition of its syntax, typing and semantics, with a slow reference interpreter and a conformance suite that any implementation can run. Where implementations disagree, the definition picks one behavior and the suite records the others as known deviations.
 
@@ -59,7 +59,12 @@ The others are local:
 15. `map_list` and `reduce` combine only lists that have the same missing entries. The result for others is undefined, because the backends give different ones.
 16. A lifted stencil is undefined at a position where one of its arguments has an invalid position, also if it does not read this argument. This follows from decision 13.
 17. The level at which a `scan` without a domain starts follows from the text of the program, the domains and the neighbor tables. A use in a branch of `if_` counts also if the branch is not selected, as in the domain inference, and all uses of one name count together.
-18. A `scan` is undefined if it has no first level, or if a range that has no positions would give it another one.
+18. A `scan` is undefined if it has no first level, or if a range that has no positions would give it another one. The same holds if its first level is needed only for a value that the result does not use: an argument that the function does not read, a tuple element that is not taken, or a branch that a constant condition does not select. The existing backends remove such a use before they find the first level, but a backend does not have to. Decision 17 still holds for a branch that is not selected because of the values of the arguments.
+19. The index of a shift is known if it is constant, that is, if it follows from literals only. It does not have to be a literal itself, because constant folding turns one into the other.
+20. `lift` accepts a function without arguments. A pass and an existing test use this.
+21. Decisions 1 and 14 are for programs as the frontend gives them to a backend. Between the passes that follow the domain inference, two things are defined that these decisions leave undefined. The explicit domain of a `scan` says where it starts, because these passes do not infer the domains again. Statements run in order, also if two parameters share memory.
+22. The infinite bounds of a domain can be compared with numbers, because the passes write such comparisons when they replace `concat_where`.
+23. The entries of a neighbor list can be lists or tuples, not only scalars. Existing tests use both.
 
 ## Consequences
 
