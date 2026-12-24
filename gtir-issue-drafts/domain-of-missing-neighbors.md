@@ -33,4 +33,6 @@ A comment there says that the frontend never emits such IR. It belongs to a warn
 
 **Expected:** missing neighbours are left out of the minimum and the maximum, and an access with no neighbour at all gives an empty range.
 
+**After this is corrected**, `semantics/neighbors_invalid_position` still fails on `gtfn`, with `[3.0, inf]` instead of `[3.0, 5.0]` (seen with the changes of #2926). For `reduce(plus, 5.0)(neighbors(E2Vₒ, ⟪V2Eₒ, 1⟫(i)))`, `UnrollReduce` adds no `can_deref`, because `E2V` has no missing neighbours. But `i` is shifted to a missing one first, so the table is read at row `-1`. The reduction of a reduction in the frontend has the right values. A fixed neighbour in the frontend, `e(V2E[1])`, has not been tried.
+
 **Cases:** `semantics/neighbors_missing_repeated`, `semantics/neighbors_invalid_position`.

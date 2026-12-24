@@ -257,22 +257,38 @@ Each phase ends with a report and a commit on this branch. Every phase runs its 
 | **4** | Harvest, random programs, checks of the passes                                                              | each pass has been run on every case                                                                               |
 | **5** | ADR, issue drafts for the defects, division into PRs                                                        | the author approves what is opened                                                                                 |
 
-### 7.1 Open after phase 4
+### 7.1 After phase 4
 
-The definition changed where the implementations or existing programs needed it. To be confirmed by the author:
-
-1. A `scan` is undefined if its first level is needed only for a value that the result does not use: an unused `let`, a tuple element that is not taken, or a branch that a constant condition does not select. Decision 18 still holds for conditions on values.
-2. The index of a shift is known if it is constant, not only if it is a literal.
-3. `lift` accepts a function without arguments.
-4. After the domain inference, the explicit domain of a `scan` says where it starts, and statements run in order also if parameters share memory.
-5. `∞` can be compared with numbers.
-6. The entries of a list can be lists or tuples.
+The six changes that phase 4 made to the definition were accepted on 2026-12-24. They are decisions 18 to 23 of the ADR.
 
 Existing tests that stay outside the definition: `test_sparse_input_field_v2v` (lists of two connectivities in one `reduce`) and `test_cast` (2147483648 as `int32`).
 
 Names that avoid the DSL suite's: issue drafts in `gtir-issue-drafts/`, ADR placeholder `XXXG`.
 
 First issue drafts, from §3: F3 on DaCe, DaCe's `list_get` (F5), F8, F11, F12, and the leftover grammar productions. F1 joins them only if D1 makes explicit domains binding. None is filed without approval.
+
+### 7.2 Division into upstream PRs (proposal)
+
+Nothing is opened in `GridTools/gt4py` before the author asks for it. The stack in the fork has 8 PRs, 12600 lines, of which 516 files are cases. The proposal keeps this division, because each PR was reviewed and tested as it is:
+
+|     | PR in the fork | Content                                                 | Depends on                         |
+| --- | -------------- | ------------------------------------------------------- | ---------------------------------- |
+| 1   | #30            | ADR                                                     | nothing; it can be based on `main` |
+| 2   | #29            | infrastructure shared with the DSL suite                | nothing                            |
+| 3   | #31            | syntax                                                  | 1, 2                               |
+| 4   | #33            | types                                                   | 3                                  |
+| 5   | #34            | semantics of stencils, scalars and statements; backends | 4                                  |
+| 6   | #35            | lists, `concat_where`, scans                            | 5, and the decision on #3129       |
+| 7   | #36            | checks of the passes                                    | 6                                  |
+| 8   | #37            | random programs                                         | 7                                  |
+
+1. **The ADR goes first and alone**, so that the maintainers can discuss the decisions before they review 12000 lines. #29 can go at the same time.
+2. **The scans wait for #3129.** It gives each scan an explicit vertical range. Decision 1 (an explicit domain that differs from what is read is undefined) and decision 21 (it is binding after the domain inference) become one rule: the range is binding. Decisions 17 and 18, on the first level of a scan without a domain, are then not needed. Of the suite with #3129 merged, nothing breaks: one expected failure passes, and one test asks for an example of a new pass. If #3129 is not merged, PR 6 can go as it is.
+3. **The number of the ADR** replaces `XXXG` when it is opened. On `main` the last one is 0030, and several open PRs use 0031.
+4. **The DSL suite** uses #29 too. Whichever stack is opened first takes it along, and the other one is rebased on `main` after it is merged.
+5. **References** to `draft:<name>` in `deviations.toml` become issue numbers as the issues are filed. The suite allows both.
+
+**Cost in CI.** The suite takes 4 minutes with 4 workers, or 15 CPU minutes: 9 for the backends, 3 for the passes, 2 for the random programs. The jobs `test_next` for `internal` and `dace` took 14 to 20 minutes with the suite. Their times vary too much between runs to measure the difference.
 
 ## 8. Risks
 
