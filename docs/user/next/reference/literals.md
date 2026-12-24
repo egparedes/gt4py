@@ -47,7 +47,7 @@ A Python number is:
 - the result of an operator, or of a conditional expression, whose operands
   are Python numbers;
 - the result of `not`, which Python always gives as a Python `bool`
-  (`expr-not`).
+  ({ref}`rule-expr-not`).
 
 A Python number is *known* if its value can be computed when the definition is
 checked: the first three, and operators on known numbers. The result of `not`
@@ -290,7 +290,7 @@ caption: Accepted (`literals/return_constructor`)
 
 A captured Python `int`, `float` or `bool` is a Python number, like a literal
 of the same value. This holds as well for one read as an attribute of a
-module, such as `math.pi` (`expr-attribute`).
+module, such as `math.pi` ({ref}`rule-expr-attribute`).
 
 **Proposed.** GT4Py types a captured `3` as `int32` (issue draft 13).
 

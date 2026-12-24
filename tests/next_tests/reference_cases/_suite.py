@@ -24,6 +24,8 @@ SUITE: Final = reference_suite.Suite(
     chapters=(
         "datatypes",
         "literals",
+        "expressions",
+        "numerics",
     ),
     header_keys=("markers", "returns"),
     rule_keys=("adr", "category", "judgement"),

@@ -158,6 +158,7 @@ REQUIRES_ATLAS = "requires_atlas"
 USES_APPLIED_SHIFTS = "uses_applied_shifts"
 USES_BOOL_CONSTRUCTOR = "uses_bool_constructor"
 USES_CAN_DEREF = "uses_can_deref"
+USES_CAPTURED_SCALAR = "uses_captured_scalar"
 USES_COMPOSITE_SHIFTS = "uses_composite_shifts"
 USES_CONSTANT_FIELDS = "uses_constant_fields"
 USES_DYNAMIC_OFFSETS = "uses_dynamic_offsets"
@@ -229,6 +230,10 @@ OFFSET_TAG_DIFFERING_FROM_LOCAL_DIM_MESSAGE = (
 PYTHON_BOOL_CONSTRUCTOR_MESSAGE = (
     "'{marker}': `gt4py.next.bool` is Python's `bool`, which '{backend}' computes with"
 )
+#: A captured number, a captured value of a dtype, or a number read as an attribute of a
+#: captured module is not lowered: only `FrozenNamespace` and `Enum` constants are folded;
+#: see issue draft `30-captured-scalar-lowering`.
+CAPTURED_SCALAR_MESSAGE = "'{marker}': '{backend}' does not lower a captured number"
 # Index-only vs. consequential markers:
 # A `uses_*` marker only affects execution if it appears in one of the skip lists below (and thus
 # in `BACKEND_SKIP_TEST_MATRIX`); such a marker is "consequential" -- it applies the listed
@@ -244,6 +249,7 @@ PYTHON_BOOL_CONSTRUCTOR_MESSAGE = (
 # Common list of feature markers to skip
 COMMON_SKIP_TEST_LIST = [
     (USES_APPLIED_SHIFTS, XFAIL, UNSUPPORTED_MESSAGE),
+    (USES_CAPTURED_SCALAR, XFAIL, CAPTURED_SCALAR_MESSAGE),
     (USES_NEGATIVE_MODULO, XFAIL, UNSUPPORTED_MESSAGE),
     (USES_SPARSE_FIELDS_AS_OUTPUT, XFAIL, UNSUPPORTED_MESSAGE),
 ]
@@ -324,6 +330,7 @@ ARRAY_API_STRICT_EMBEDDED_SKIP_LIST = NON_NUMPY_EMBEDDED_SKIP_LIST + [
     (USES_MATH_OUTSIDE_ARRAY_API, XFAIL, "Not in the Array API standard."),
 ]
 ROUNDTRIP_SKIP_LIST = DOMAIN_INFERENCE_SKIP_LIST + [
+    (USES_CAPTURED_SCALAR, XFAIL, CAPTURED_SCALAR_MESSAGE),
     (USES_PROGRAM_METRICS, XFAIL, UNSUPPORTED_MESSAGE),
     (USES_SPARSE_FIELDS_AS_OUTPUT, XFAIL, UNSUPPORTED_MESSAGE),
     (USES_CONCAT_WHERE_MIXED_LOCAL_DIMS, XFAIL, UNSUPPORTED_MESSAGE),

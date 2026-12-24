@@ -112,4 +112,6 @@ maxdepth: 1
 reference/index
 reference/datatypes
 reference/literals
+reference/expressions
+reference/numerics
 ```
