@@ -1,0 +1,6 @@
+# rule: gtir-syn-scope
+# expect: reject
+
+p(a, out) {
+  out @ c⟨ IDimₕ: [0, 4[ ⟩ ← b;
+}

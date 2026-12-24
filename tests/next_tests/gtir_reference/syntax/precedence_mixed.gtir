@@ -1,0 +1,5 @@
+# rule: gtir-syn-precedence
+# expect: accept
+# same: or_(and_(not_(a), b), eq(plus(c, 1), deref(d)))
+
+¬a ∧ b ∨ c + 1 == ·d

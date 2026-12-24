@@ -1,0 +1,4 @@
+# rule: gtir-syn-tokens
+# expect: accept
+
+f(if, then, else)

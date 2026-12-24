@@ -1,0 +1,5 @@
+# rule: gtir-syn-bracket
+# expect: accept
+# same: cartesian_domain(named_range(IDimₕ, 0, n))
+
+c⟨ IDimₕ: [0, n[ ⟩

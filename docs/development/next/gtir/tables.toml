@@ -1,0 +1,299 @@
+# Tables of the definition of GTIR.
+#
+# The pages of this directory render parts of this file in their
+# `<!-- generated: ... -->` blocks (`./scripts/run reference-suite generate`),
+# and `tests/next_tests/gtir_reference` checks the implementation against it.
+#
+# - `rule`: the rule index. `no_accept` / `no_reject` say why a rule has no
+# accepting or no rejecting case. `pending` names an open question on the rule.
+# - `node`: the rule that defines each node class of `iterator/ir.py`.
+# - `operator`: the operators of the text form. A higher `precedence` binds
+# tighter; binary operators of one precedence associate to the left.
+# - `scalar`: the scalar types and their names in the text form.
+
+[[node]]
+name = "Program"
+rule = "gtir-syn-program"
+
+[[node]]
+name = "FunctionDefinition"
+rule = "gtir-syn-function"
+
+[[node]]
+name = "Temporary"
+rule = "gtir-syn-temporary"
+
+[[node]]
+name = "SetAt"
+rule = "gtir-syn-set-at"
+
+[[node]]
+name = "IfStmt"
+rule = "gtir-syn-if-stmt"
+
+[[node]]
+name = "Sym"
+rule = "gtir-syn-scope"
+
+[[node]]
+name = "SymRef"
+rule = "gtir-syn-scope"
+
+[[node]]
+name = "Literal"
+rule = "gtir-syn-literal"
+
+[[node]]
+name = "InfinityLiteral"
+rule = "gtir-syn-infinity"
+
+[[node]]
+name = "OffsetLiteral"
+rule = "gtir-syn-offset"
+
+[[node]]
+name = "CartesianOffset"
+rule = "gtir-syn-offset"
+
+[[node]]
+name = "AxisLiteral"
+rule = "gtir-syn-dimension"
+
+[[node]]
+name = "Lambda"
+rule = "gtir-syn-lambda"
+
+[[node]]
+name = "FunCall"
+rule = "gtir-syn-call"
+
+[[operator]]
+arity = 2
+builtin = "or_"
+precedence = 2
+symbol = "∨"
+
+[[operator]]
+arity = 2
+builtin = "and_"
+precedence = 3
+symbol = "∧"
+
+[[operator]]
+arity = 2
+builtin = "eq"
+precedence = 4
+symbol = "=="
+
+[[operator]]
+arity = 2
+builtin = "less"
+precedence = 4
+symbol = "<"
+
+[[operator]]
+arity = 2
+builtin = "less_equal"
+precedence = 4
+symbol = "<="
+
+[[operator]]
+arity = 2
+builtin = "greater"
+precedence = 4
+symbol = ">"
+
+[[operator]]
+arity = 2
+builtin = "greater_equal"
+precedence = 4
+symbol = ">="
+
+[[operator]]
+arity = 2
+builtin = "plus"
+precedence = 5
+symbol = "+"
+
+[[operator]]
+arity = 2
+builtin = "minus"
+precedence = 5
+symbol = "-"
+
+[[operator]]
+arity = 2
+builtin = "multiplies"
+precedence = 6
+symbol = "×"
+
+[[operator]]
+arity = 2
+builtin = "divides"
+precedence = 6
+symbol = "/"
+
+[[operator]]
+arity = 1
+builtin = "deref"
+precedence = 7
+symbol = "·"
+
+[[operator]]
+arity = 1
+builtin = "not_"
+precedence = 7
+symbol = "¬"
+
+[[operator]]
+arity = 1
+builtin = "lift"
+precedence = 7
+symbol = "↑"
+
+[[operator]]
+arity = 1
+builtin = "as_fieldop"
+precedence = 7
+symbol = "⇑"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-tokens"
+title = "Names are ASCII identifiers; there are no comments"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-literal"
+title = "A number without a type has a default type"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-literal-typed"
+title = "`value:type` gives a literal its type, which has to contain the value"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-infinity"
+no_reject = "there are only two forms"
+title = "`∞` and `-∞` stand for unbounded ends of a range"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-dimension"
+title = "A dimension is a name with a mark for its kind"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-offset"
+title = "An offset is a name with the mark `ₒ`, or a pair of dimensions"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-call"
+title = "`f(x, y)` calls an expression"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-lambda"
+title = "`λ(x) → e` is a function"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-operator"
+title = "Operators are short forms of calls of builtins"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-precedence"
+no_reject = "the rule gives a meaning to every sequence"
+title = "The precedence table fixes how operators nest"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-if"
+title = "`if c then a else b` calls `if_`"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-bracket"
+title = "Tuples, shifts, domains and ranges have bracket forms"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-program"
+title = "A program has parameters, functions, temporaries and statements, in this order"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-function"
+title = "A function definition names a function"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-temporary"
+title = "A temporary has a domain and a dtype"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-set-at"
+title = "`t @ D ← e;` assigns an expression to a target on a domain"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-if-stmt"
+title = "A conditional statement has two branches, which can be empty"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-scope"
+title = "Every name refers to a declaration that is visible"
+
+[[rule]]
+chapter = "syntax"
+id = "gtir-syn-unique"
+title = "A scope does not declare a name twice"
+
+[[scalar]]
+name = "bool"
+suffix = "i1"
+
+[[scalar]]
+name = "int8"
+suffix = "i8"
+
+[[scalar]]
+name = "int16"
+suffix = "i16"
+
+[[scalar]]
+name = "int32"
+suffix = "i32"
+
+[[scalar]]
+name = "int64"
+suffix = "i64"
+
+[[scalar]]
+name = "uint8"
+suffix = "u8"
+
+[[scalar]]
+name = "uint16"
+suffix = "u16"
+
+[[scalar]]
+name = "uint32"
+suffix = "u32"
+
+[[scalar]]
+name = "uint64"
+suffix = "u64"
+
+[[scalar]]
+name = "float32"
+suffix = "f32"
+
+[[scalar]]
+name = "float64"
+suffix = "f64"

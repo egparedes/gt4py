@@ -1,0 +1,5 @@
+# rule: gtir-syn-lambda
+# expect: accept
+# same: f((λ(x) → x), 1)
+
+f(λ(x) → x, 1)

@@ -1,0 +1,4 @@
+# rule: gtir-syn-dimension
+# expect: accept
+
+{Vertexₕ, KDimᵥ, V2Eₗ}

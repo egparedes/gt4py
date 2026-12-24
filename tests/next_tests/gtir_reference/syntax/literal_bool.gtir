@@ -1,0 +1,5 @@
+# rule: gtir-syn-literal
+# expect: accept
+# same: True:i1
+
+True

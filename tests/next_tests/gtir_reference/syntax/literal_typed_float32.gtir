@@ -1,0 +1,4 @@
+# rule: gtir-syn-literal-typed
+# expect: accept
+
+1.5:f32

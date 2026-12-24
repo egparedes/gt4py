@@ -1,0 +1,4 @@
+# rule: gtir-syn-literal
+# expect: reject
+
+9223372036854775808

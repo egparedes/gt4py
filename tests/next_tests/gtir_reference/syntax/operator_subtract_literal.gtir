@@ -1,0 +1,5 @@
+# rule: gtir-syn-operator
+# expect: accept
+# same: minus(a, 1)
+
+a -1

@@ -1,0 +1,6 @@
+# rule: gtir-syn-set-at
+# expect: reject
+
+p(a, out) {
+  c⟨ IDimₕ: [0, 4[ ⟩ ← (deref)(out) @ a;
+}

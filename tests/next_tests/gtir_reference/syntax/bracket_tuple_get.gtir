@@ -1,0 +1,5 @@
+# rule: gtir-syn-bracket
+# expect: accept
+# same: tuple_get(1, tuple_get(0, a))
+
+a[0][1]

@@ -1,0 +1,4 @@
+# rule: gtir-syn-operator
+# expect: reject
+
+a % b

@@ -1,0 +1,5 @@
+# rule: gtir-syn-literal
+# expect: accept
+# same: 1e3:f64
+
+1e3

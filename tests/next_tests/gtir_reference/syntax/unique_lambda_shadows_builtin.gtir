@@ -1,0 +1,6 @@
+# rule: gtir-syn-unique
+# expect: accept
+
+p(a, out) {
+  out @ c⟨ IDimₕ: [0, 4[ ⟩ ← (λ(plus) → plus)(a);
+}

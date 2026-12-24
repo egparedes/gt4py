@@ -1,0 +1,5 @@
+# rule: gtir-syn-call
+# expect: accept
+# same: f(x)
+
+f(x,)

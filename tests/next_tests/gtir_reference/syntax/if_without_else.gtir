@@ -1,0 +1,4 @@
+# rule: gtir-syn-if
+# expect: reject
+
+if c then a

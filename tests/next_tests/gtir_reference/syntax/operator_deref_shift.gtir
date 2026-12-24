@@ -1,0 +1,5 @@
+# rule: gtir-syn-operator
+# expect: accept
+# same: deref(shift(Koffₒ, 1)(x))
+
+·⟪Koffₒ, 1⟫(x)

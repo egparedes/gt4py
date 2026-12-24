@@ -1,0 +1,6 @@
+# rule: gtir-syn-scope
+# expect: accept
+
+p(a, out) {
+  out @ c⟨ IDimₕ: [0, 4[ ⟩ ← (λ(x) → plus(x, a))(a);
+}

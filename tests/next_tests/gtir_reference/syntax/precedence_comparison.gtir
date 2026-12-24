@@ -1,0 +1,5 @@
+# rule: gtir-syn-precedence
+# expect: accept
+# same: less(less(a, b), c)
+
+a < b < c

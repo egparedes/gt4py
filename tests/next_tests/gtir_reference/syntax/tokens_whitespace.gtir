@@ -1,0 +1,6 @@
+# rule: gtir-syn-tokens
+# expect: accept
+# same: f(x, y)
+
+f ( x ,
+   y )

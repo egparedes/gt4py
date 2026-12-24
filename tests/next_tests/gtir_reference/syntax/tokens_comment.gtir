@@ -1,0 +1,4 @@
+# rule: gtir-syn-tokens
+# expect: reject
+
+f(x) # a call
