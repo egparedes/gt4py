@@ -21,7 +21,16 @@
   then raised D24, module attributes read in a body, which a ninth round
   settled ("Decisions", ninth table). Applying D24 reopened D25, calls
   through a module attribute, which a tenth round settled ("Decisions",
-  tenth table).
+  tenth table). An eleventh round, on 2026-12-24, settled D26 and D27, calls
+  whose `out` is also an input ("Decisions", eleventh table).
+- **Where the work is:** six branches, `dsl-reference-1-adrs` to
+  `dsl-reference-6-syntax`, stacked on `reference-suite-core`, the
+  infrastructure shared with the definition of GTIR. This branch,
+  `dsl-reference-plan`, holds only this plan and `issue-drafts/`. The commit
+  hashes in the records of §3.9 belong to the branch on which phase 1 was
+  developed, `next-dsl-reference-plan`, which is not published; "this branch"
+  means that one there. The records are kept as written, apart from the
+  corrections marked as such.
 - **Base:** `main` at `11e41f3b7` (2026-12-07). Merged with `main` at
   `a4b2d1f34` on 2026-12-16, without conflicts and without a change in any
   result. Parts 1 and 2, Appendix A and the phase-1 records before the seventh
@@ -62,10 +71,10 @@ ______________________________________________________________________
    Verified with a small experiment and with the real fixture (Appendix A). A
    suite that needs "proposed" behaviour to fail loudly once it is implemented
    must use a declarative `xfail(strict=True)` mark. A fixture can apply one
-   with `request.applymarker`, which the same experiment showed to work. Open
-   PR #3082 ("apply exclusion-matrix xfails as strict markers") makes exactly
-   this change to the shared fixture. It reports 205 formerly xfailed items
-   that now pass.
+   with `request.applymarker`, which the same experiment showed to work.
+   PR #3082 ("apply exclusion-matrix xfails as strict markers"), merged on
+   2026-12-19, makes exactly this change to the shared fixture. It reports 205
+   formerly xfailed items that now pass.
 4. **The frontend already has a catalogue of rejected constructs and a
    diagnostic data model meant for tooling.** These are
    `_UNSUPPORTED_FEATURE_HINTS` in `src/gt4py/next/ffront/dialect_parser.py:31`
@@ -689,7 +698,7 @@ Evidence: **P** = probed again at `main` (decoration, embedded NumPy,
 | 11 | **C6:** `not` applies to scalar `bool` only. `~` applies to bool fields and GT4Py bool scalars, and a Python `bool` argument is converted before `~` sees it. Inside a body, `~` on a Python `bool` (`~True`, `~(not a)`) is rejected (third round) | **Not implemented.** `not field` is accepted at decoration, raises `TypeError` on embedded and negates on `itir_python` (D6b). `~` on a Python `True` passed for a 0-d field gives `True` on embedded and `False` on `itir_python` (D5) | P |
 | 12 | **C9:** typed reduction identities (0 for sum; −∞/+∞ for floating `max_over`/`min_over`; integer extrema for integer ones), the sum keeps its input dtype, and NaN propagates | **Partly implemented.** Embedded `neighbor_sum` keeps the dtype since #2988. Lowering seeds `max_over`/`min_over` with finite extrema (`type_info.arithmetic_bounds`, `foast_to_gtir.py:484-491`), not ±∞. NaN propagation is untested | S |
 | 13 | **C14:** `maximum` and `minimum` propagate NaN; the rest of C14 is covered by rows 1–3, 6 and 8 | **Partly implemented.** Embedded NumPy and `itir_python` give NaN with a NaN in either operand. `gtfn` lowers to `std::max`/`std::min` (`codegens/gtfn/codegen.py:51`), which by definition return the first operand when the comparison is false, so a NaN second operand is dropped. DaCe emits `max(a, b)` into tasklets (`gtir_python_codegen.py:49`); not checked | P; `gtfn`, DaCe: S |
-| 14 | **C18:** a program call has snapshot semantics. An output that aliases an input read through a shift is rejected until backends implement snapshots | **Not implemented.** The frontend accepts `shifted(a, out=a)` with `a(I - 1)`. Embedded NumPy and `itir_python` already give the snapshot result for it (`[0, 0, 1, 2, 3]` from `arange(5)`). `gtfn` and DaCe were not probed | P |
+| 14 | **C18:** a call with `out` has snapshot semantics, in a program and called directly (D26, D27). A call whose `out` is an input read through a shift is rejected until backends implement snapshots | **Not implemented.** The calls to reject are accepted. With `a(I - 1)`, `gtfn` gives wrong results, and DaCe does too in a program; embedded NumPy and `roundtrip` give the snapshot result (issue draft 31). Exchanging two fields is wrong everywhere except on DaCe in a program | P |
 
 The other 16 conflict-register entries (C1, C3, C4, C7, C8, C10–C13, C15–C17,
 C19–C22) have only the snapshot's recommended "Interpretation". They are
@@ -857,8 +866,8 @@ harness would add. It is not an existing marker, and phase 1 did not add it.
     (`request.applymarker(pytest.mark.xfail(strict=True, ...))`), not with
     `pytest.xfail()`. Otherwise a stale entry is never noticed (Part 1,
     conclusion 3). Decided by the author (Q10, not yet reviewed by the
-    team): the shared fixture is changed, which open PR #3082 does. If #3082 does not merge, the value tests use a
-    reference-specific fixture with the same parameters and matrix.
+    team): the shared fixture is changed, which PR #3082 does (merged on
+    2026-12-19).
   - The `test_next` sessions collect the suite, so `internal`/`dace`, CPU/GPU
     and `nomesh`/`atlas` selection all work as they do today.
   - `xdist` grouping follows the existing `--dist loadgroup`.
@@ -1081,6 +1090,7 @@ updates the user guide.
 **Still open in phase 1:** no decision (see "Phase 1: state at the end of the
 tenth round" at the end of this section). The exclusion matrix is still applied imperatively, so the value
 tests inherit its blind spot for stale entries until PR #3082 merges.
+(It merged on 2026-12-19, and the published branches contain it.)
 
 **Not verified in phase 1:** the values on `jax`, `torch` and GPU backends
 (not installed); the docs build with notebook execution and intersphinx (run
@@ -1584,9 +1594,35 @@ GPU CI fails there; whether `jax`'s JIT backend, which is not installed, also
 fails on captured numbers (the marker is not applied to it); whether an issue
 upstream already reports draft 30 (GitHub was not searched).
 
+*Correction (2026-12-24):* the expected failures of the exclusion matrix,
+those of `uses_captured_scalar` among them, were not strict on the branch of
+these records, where the fixture ended the test before its body ran. With the
+matrix off, all marked cases failed on the CPU backends. They are strict on
+the published branches, which contain PR #3082.
+
+**Eleventh round of decisions (2026-12-24).** The author took the
+recommendations on D26 and D27 ("Decisions", eleventh table): calls whose
+`out` is also an input. ADR `XXXC` rule 6 states them, with a table of what
+the backends do today, and issue draft 31 records the shifted case. The
+exchange of two fields is a defect that the definition of GTIR already has a
+draft for (`issue-drafts/README.md`). The rules and their cases belong to the
+chapter on programs (phase 3).
+
+The same day, the work was divided into the six branches named at the top and
+moved to the shared infrastructure. The suite changed in form, not in its
+verdicts:
+
+- `scripts/python/dsl_reference.py` became `reference_suite.py`, which finds
+  every suite; its command is `./scripts/run reference-suite check`.
+- The deviation table moved from Python to
+  `tests/next_tests/reference_cases/deviations.toml`.
+- A `proposed` case states its symptoms today in a `# symptoms:` header, and
+  fails if it fails for another reason.
+- `tracking` names a draft as `draft:13-literal-typing`, not by its path.
+
 ### 3.10 Interactions with other work
 
-- **PR #2899** (a concrete `Dimension` is a class; ADR 0030) changes dimension
+- **PR #2899** (a concrete `Dimension` is a class; its ADR is now `0031`, since `main` has a `0030`) changes dimension
   identity (C15). Write `types.md` against it.
 - **Scan redesigns** (#3066, #3067, and the scan-redesign notes in
   `gt4py_knowledge`) replace the scan chapter; that is why it is
@@ -1986,7 +2022,7 @@ body still resolve.
 | Q7 | How are the semantic decisions ratified? | Three ADRs: reference and suite (`XXXA`), scalar semantics, rows 1–6 and 8 (`XXXB`), conflict-register resolutions, rows 9–14 (`XXXC`) | Literal typing, integer `/` and the floor rule are one design |
 | Q8 | Floating-point source order on compiled backends? | Keep the rule; contraction on compiled and tracing backends is a documented deviation; an opt-in strict mode can come later | This is what "tolerance is a test policy" already assumes |
 | Q9 | E4 and E5? | Defer the feature decision; turn today's crashes into `DSLError`s on every backend (issue draft 10) | Lifting deserves its own design, and the crashes are defects either way |
-| Q10 | Stale entries in the exclusion matrix? | Apply the matrix as declarative strict xfails in the shared fixture. Open PR #3082 does this; issue draft 11 is to be filed only if #3082 does not merge | The comment in `definitions.py` claims a guarantee that does not hold today |
+| Q10 | Stale entries in the exclusion matrix? | Apply the matrix as declarative strict xfails in the shared fixture. PR #3082, merged on 2026-12-19, does this; issue draft 11 is not to be filed | The comment in `definitions.py` claims a guarantee that does not hold today |
 | Q11 | How much of the conflict register becomes normative now? | The 6 decided entries now (ADR `XXXC`); each of the other 16 with the chapter that covers it | Those 16 are interpretations of a snapshot, and some have changed since |
 | Q12 | Where do the relationship checks run? | A separate suite and nox session, scheduled or manual CI, not a required check | Keeps an external, non-PyPI dependency off the PR path |
 | Q13 | Details of the scalar fragment | Reject statements after `return`; deduce a missing return annotation; reject defaults and `*args`; reject rebinding or redeclaring a declared name at another type | Keeps today's behaviour where it is coherent, and closes the gaps the reference has to define |
@@ -2139,10 +2175,19 @@ the other maintainers: "proceed", for D25.
 |---|---|---|---|
 | D25 | A function read as an attribute of a module, `gtx.float64(2.0)` or `gtx.minimum(x, y)`, is not called: the callee of a call is a name. Calling a dimension through a module, `dims.E2CDim(0)`, is left to the field layer (phase 2) | `expr-call`, implemented, no longer pending; the case `expressions/call_module_attribute` | Rejected ("Functions can only be called directly."); a dimension called through a module is accepted |
 
+An eleventh round of author decisions, on 2026-12-24, also not yet reviewed by
+the other maintainers: "yes to all", for D26 and D27.
+
+| Item | Decision | Applied as | At `main` |
+|---|---|---|---|
+| D26 | `swap(a, b, out=(a, b))` in a program is valid and exchanges the two fields: all outputs are computed from the inputs as they were before the call. A backend that gives another result has a defect | ADR `XXXC` rule 6 | Wrong on embedded NumPy, `roundtrip` and `gtfn` (both fields get the values of `b`); right on DaCe |
+| D27 | An operator that is called directly with the same field as input and `out` behaves as in a program: snapshot semantics; rejected if the input is read through a shift, until backends handle that; D26 applies. For distinct fields that share memory, the result is undefined | ADR `XXXC` rule 6; issue draft 31 | Accepted. Without a shift, single-output calls are right; exchanging two fields is wrong on every backend; with a shift, `gtfn` is wrong, and DaCe is for some operators |
+
 ## Decisions needed from the author
 
-Phase 1 needed decisions D1–D25 and the placement of `DSLError.rule`, all
-settled ("Decisions", third to tenth tables). No decision is open.
+Phase 1 needed decisions D1–D25 and the placement of `DSLError.rule`, and the
+publication raised D26 and D27, all settled ("Decisions", third to eleventh
+tables). No decision is open.
 
 D25 as it was put to the author, after D24 reopened it (§3.9, ninth round):
 
