@@ -1,0 +1,7 @@
+# rule: gtir-scalar-infinity
+# expect: undefined
+# params: a: [IDimₕ] i32
+# type: [IDimₕ] i32
+# input: a = [1, -3], out = [0, 0]
+
+as_fieldop(λ(a) → maximum(∞, ·a), c⟨ IDimₕ: [0, 2[ ⟩)(a)

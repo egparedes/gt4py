@@ -51,7 +51,7 @@ def case_params(
                 if deviation
                 else []
             )
-            if implementation == "dace":
+            if implementation in ("dace", "passes-scan-fusion"):
                 marks.append(pytest.mark.uses_dace)
             params.append(
                 pytest.param(

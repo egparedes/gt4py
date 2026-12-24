@@ -203,3 +203,21 @@ OPERATIONS: Final[dict[str, Callable[..., np.generic]]] = {
     "xor_": _logic(lambda a, b: a != b),
     "not_": _logic(lambda a: not a),
 }
+
+
+def is_infinite_bound(value: Any) -> bool:
+    """Whether a value is one of `∞` and `-∞`, which are not numbers of a type."""
+    return isinstance(value, float) and not isinstance(value, np.generic)
+
+
+@implements("gtir-scalar-infinity")
+def with_infinity(name: str, *args: Any) -> Any:
+    """Apply an operation to operands of which at least one is `∞` or `-∞`."""
+    if len(args) == 2 and not all(map(is_infinite_bound, args)):
+        if name in ("minimum", "maximum"):
+            return min(args) if name == "minimum" else max(args)
+        if name == "plus":
+            return next(filter(is_infinite_bound, args))
+        if name in ("eq", "not_eq", "less", "less_equal", "greater", "greater_equal"):
+            return OPERATIONS[name](*args)
+    _undefined("infinity", f"'{name}' of an infinity.")

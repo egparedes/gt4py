@@ -915,6 +915,11 @@ title = "`fmod` has the sign of the dividend"
 
 [[rule]]
 chapter = "scalars"
+id = "gtir-scalar-infinity"
+title = "`∞` is greater and `-∞` less than every number"
+
+[[rule]]
+chapter = "scalars"
 id = "gtir-scalar-minimum"
 title = "`minimum` and `maximum` give NaN if an operand is NaN"
 

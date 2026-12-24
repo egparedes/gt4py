@@ -425,6 +425,12 @@ def _lift(stencil: Any) -> Function:
     return Function(apply)
 
 
+def _is_entry(type_: Any) -> bool:
+    if isinstance(type_, ts.TupleType):
+        return all(map(_is_entry, type_.types))
+    return isinstance(type_, (ts.ScalarType, ts.ListType))
+
+
 def _neighbors(offset: Any, it: Any) -> ts.ListType:
     _require(
         isinstance(offset, Offset) and offset.local is not None,
@@ -433,7 +439,7 @@ def _neighbors(offset: Any, it: Any) -> ts.ListType:
     )
     _require(isinstance(it, Iterator), "neighbors", f"'{it}' is not an iterator.")
     element = it.shifted(offset).deref()
-    _require(isinstance(element, ts.ScalarType), "neighbors", f"neighbors of type '{element}'.")
+    _require(_is_entry(element), "neighbors", f"neighbors of type '{element}'.")
     return _list(element, offset.local)
 
 

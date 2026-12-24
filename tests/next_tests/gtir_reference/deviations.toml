@@ -92,13 +92,13 @@ tracking = "draft:constant-folding-floating-point"
 
 [[deviation]]
 cases = ["semantics/name_free_in_stencil", "semantics/scan_init_parameter"]
-implementations = ["roundtrip", "gtir", "gtfn", "dace"]
+implementations = ["roundtrip", "gtir", "gtfn", "dace", "passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
 symptoms = ["ValueError: Undefined symbol x"]
 tracking = "draft:names-from-outside-a-stencil"
 
 [[deviation]]
 cases = ["semantics/map_tuple_scalars"]
-implementations = ["inference", "roundtrip", "gtir", "gtfn"]
+implementations = ["inference", "roundtrip", "gtir", "gtfn", "passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
 symptoms = ["ValueError: Undefined symbol map_tuple"]
 tracking = "draft:map-tuple-in-stencils"
 
@@ -266,13 +266,13 @@ tracking = "draft:gtir-backend-infinity"
 
 [[deviation]]
 cases = ["semantics/concat_where_product"]
-implementations = ["roundtrip", "gtir", "gtfn"]
+implementations = ["roundtrip", "gtir", "gtfn", "passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
 symptoms = ["NotImplementedError"]
 tracking = "draft:concat-where-product-domain"
 
 [[deviation]]
 cases = ["semantics/neighbors_invalid_position"]
-implementations = ["roundtrip", "gtir", "gtfn"]
+implementations = ["roundtrip", "gtir", "gtfn", "passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
 symptoms = ["ValueError: zero-size array"]
 tracking = "draft:domain-of-missing-neighbors"
 
@@ -301,8 +301,8 @@ symptoms = ["AttributeError: '_ConstList'"]
 tracking = "draft:embedded-lists"
 
 [[deviation]]
-cases = ["semantics/list_field_local_missing"]
-implementations = ["gtfn"]
+cases = ["semantics/list_field_local_missing", "semantics/neighbors_of_lists_reduce"]
+implementations = ["gtfn", "passes-gtfn"]
 symptoms = ["RuntimeError: generator raised StopIteration"]
 tracking = "draft:gtfn-reduce-local-field"
 
@@ -352,3 +352,55 @@ cases = ["semantics/scan_start_two_elements"]
 implementations = ["gtfn", "dace"]
 symptoms = ["WrongResult"]
 tracking = "draft:scan-elements-on-different-domains"
+
+[[deviation]]
+cases = ["scalars/float_order_of_literals"]
+implementations = ["passes-gtfn", "passes-fieldview", "passes-scan-fusion"]
+symptoms = ["ChangedMeaning: dead_code_elimination: WrongResult"]
+tracking = "draft:constant-folding-floating-point"
+
+[[deviation]]
+cases = ["semantics/set_at_if_branches", "semantics/scan_start_two_elements"]
+implementations = ["passes-gtfn"]
+symptoms = ["ChangedMeaning: global_tmps: WrongResult"]
+tracking = "draft:temporaries-widen-assignment"
+
+[[deviation]]
+cases = ["semantics/demand_two_field_branches"]
+implementations = ["passes-gtfn"]
+symptoms = ["ChangedMeaning: global_tmps: Undefined: gtir-sem-set-at"]
+tracking = "draft:temporaries-widen-assignment"
+
+[[deviation]]
+cases = ["semantics/set_at_overlap_swap_domains"]
+implementations = ["passes-gtfn"]
+symptoms = ["ChangedMeaning: global_tmps: WrongResult"]
+tracking = "draft:tuple-assignment-to-its-inputs"
+
+[[deviation]]
+cases = [
+  "scalars/infinity_compare",
+  "semantics/as_fieldop_unread_argument",
+  "semantics/as_fieldop_unread_argument_condition"
+]
+implementations = ["dace"]
+symptoms = ["AttributeError: 'NoneType' object has no attribute 'get_local_view'"]
+tracking = "draft:dace-unread-argument"
+
+[[deviation]]
+cases = ["semantics/neighbors_of_lists"]
+implementations = ["dace"]
+symptoms = ["ValueError: argument 2 is longer"]
+tracking = "draft:dace-list-entries"
+
+[[deviation]]
+cases = ["semantics/neighbors_of_lists_reduce"]
+implementations = ["dace"]
+symptoms = ["NotImplementedError: Unexpected 'FunCall' node"]
+tracking = "draft:dace-list-entries"
+
+[[deviation]]
+cases = ["semantics/neighbors_of_tuples"]
+implementations = ["dace"]
+symptoms = ["AssertionError"]
+tracking = "draft:dace-list-entries"
