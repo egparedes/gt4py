@@ -1,8 +1,8 @@
 # test[next]: the exclusion matrix never notices an entry that is no longer needed
 
-> **Status of this draft:** open PR #3082 ("test[next]: apply exclusion-matrix
-> xfails as strict markers") fixes this, and reports 205 formerly xfailed
-> items that now pass. File this issue only if #3082 does not merge.
+> **Status of this draft:** fixed by PR #3082 ("test[next]: apply
+> exclusion-matrix xfails as strict markers"), merged on 2026-12-19. Not to be
+> filed; kept as the record of the finding.
 
 **Reproduced at:** `main` `a4b2d1f34` (gt4py `1.2.7.post7+a4b2d1f34`),
 CPython 3.12.13, Linux.

@@ -22,7 +22,7 @@ earlier work's tests can share one issue.
 | `08-local-annotation-nameerror.md` | frontend crash | decoration | probes C2a, C2b |
 | `09-same-named-captures-lowering.md` | lowering limitation (`NotImplementedError`) | compiled backends | probe C3 |
 | `10-lowering-crashes-undecorated-callee-and-scalar-out.md` | lowering crash | compiled backends | probes B4 (E4), B5b, B5c (E5) |
-| `11-exclusion-matrix-stale-entries.md` | test infrastructure | — | covered by open PR #3082; file only if it does not merge |
+| `11-exclusion-matrix-stale-entries.md` | test infrastructure | — | fixed by PR #3082, merged on 2026-12-19: not to be filed |
 | `12-user-guide-statements-to-revise.md` | documentation tracking | — | file once ADRs XXXB and XXXC are accepted |
 
 The 10 tests of the earlier work that crash at `main` map onto drafts 01–06,
@@ -34,8 +34,10 @@ Phase 1 added drafts 13–30 (22 after the author's third round of decisions, 23
 after the sixth, 24 when porting the earlier tests, 25 after the seventh, 26–28
 after the eighth, 29 while writing the grammar, 30 after the ninth). Each tracks a `proposed` rule of the reference, misleading diagnostics (21),
 or a laxness or strictness of the frontend against a rule. The headers of the reference
-cases (`tracking: issue-drafts/NN-….md`) and `tables.toml` point at these files;
-when an issue is filed, replace the path with its number (`tracking: #1234`).
+cases, `tables.toml` and `deviations.toml` point at these files by name
+(`tracking: draft:13-literal-typing`); when an issue is filed, replace the
+name with its number (`tracking: #1234`). Draft 31 was added on 2026-12-24,
+with the author's decision on aliasing.
 
 | File | Kind | Reference rules | Cases that are strict xfails until it is done |
 |---|---|---|---|
@@ -57,6 +59,18 @@ when an issue is filed, replace the path with its number (`tracking: #1234`).
 | `28-type-parameters-ignored.md` | frontend laxness | `syntax-excluded` (type parameters) | `syntax/excluded_type_parameters`, a listed deviation |
 | `29-module-attribute-crash.md` | frontend crash and laxness | `expr-attribute` | `expressions/attribute_module_function`, `expressions/attribute_module_private`, `expressions/attribute_module_string` and `expressions/attribute_enum_plain`, listed deviations |
 | `30-captured-scalar-lowering.md` | lowering failure on compiled backends | `def-unit`, `expr-attribute` | the value cases `syntax/def_unit_capture_values`, `syntax/def_unit_capture_dtype_values` and `expressions/attribute_module_values` on `roundtrip`, `gtfn` and DaCe (marker `uses_captured_scalar`) |
+| `31-in-place-shifted-reads.md` | wrong results on `gtfn` and DaCe | ADR `XXXC` rule 6; its rule belongs to the chapter on programs | none yet |
+
+The definition of GTIR has issue drafts of its own, in `gtir-issue-drafts/` on
+the branch `formalise-gtir-semantics-test-suite`. These describe defects that
+also break a rule of this reference. They are filed once, from there:
+
+| Draft of the GTIR definition | Rule here |
+|---|---|
+| `tuple-assignment-to-its-inputs` | ADR `XXXC` rule 6: `swap(a, b, out=(a, b))` is valid, in a program and called directly, and has to exchange the fields |
+| `minimum-maximum-nan` | ADR `XXXC` rule 5: `maximum` and `minimum` propagate NaN |
+| `power-of-integers` | `num-undefined`: only overflow of an integer `**` is undefined, so a result that fits the dtype is exact |
+| `mod-of-negative-numbers` | ADR `XXXB` rule 3, `%` with negative operands |
 
 Phase 1 also found two new variants of known crashes, added to their drafts:
 `x.conjugate()` on a scalar (draft 01), and an undefined name in a parameter
