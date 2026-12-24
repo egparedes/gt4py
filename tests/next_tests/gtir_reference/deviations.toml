@@ -391,10 +391,16 @@ tracking = "draft:dace-unread-argument"
 cases = ["semantics/neighbors_of_lists"]
 implementations = ["dace"]
 symptoms = ["ValueError: argument 2 is longer"]
-tracking = "draft:dace-lists-of-lists"
+tracking = "draft:dace-list-entries"
 
 [[deviation]]
 cases = ["semantics/neighbors_of_lists_reduce"]
 implementations = ["dace"]
 symptoms = ["NotImplementedError: Unexpected 'FunCall' node"]
-tracking = "draft:dace-lists-of-lists"
+tracking = "draft:dace-list-entries"
+
+[[deviation]]
+cases = ["semantics/neighbors_of_tuples"]
+implementations = ["dace"]
+symptoms = ["AssertionError"]
+tracking = "draft:dace-list-entries"
