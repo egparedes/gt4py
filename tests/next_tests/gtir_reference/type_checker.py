@@ -102,7 +102,8 @@ class Scan:
 class Iterator:
     """An iterator: its dereferenced type depends on the dimensions of its position.
 
-    `position` is `None` while the domain of an `as_fieldop` is deduced.
+    `position` is `None` while the domain of an `as_fieldop` is deduced, and for a lifted
+    function without arguments, which has a value at every position.
     """
 
     position: frozenset[common.Dimension] | None
@@ -418,9 +419,8 @@ def _lift(stencil: Any) -> Function:
     _require(isinstance(stencil, Function), "lift", f"'{stencil}' is not a function.")
 
     def apply(*args: Any) -> Any:
-        _require(args, "lift", "a lifted function needs an argument.")
         _require(all(isinstance(a, Iterator) for a in args), "lift", "an argument is no iterator.")
-        return LiftedIterator(stencil, args, args[0].position)
+        return LiftedIterator(stencil, args, args[0].position if args else None)
 
     return Function(apply)
 

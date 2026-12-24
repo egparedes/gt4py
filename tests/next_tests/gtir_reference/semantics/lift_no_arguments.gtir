@@ -1,0 +1,8 @@
+# rule: gtir-sem-lift
+# expect: accept
+# params: a: [IDimₕ] i32
+# type: [IDimₕ] i32
+# input: a = [1, 2]
+# output: out = [4, 5]
+
+as_fieldop(λ(i) → if can_deref((↑(λ() → 3))()) then ·i + ·(↑(λ() → 3))() else 0, c⟨ IDimₕ: [0, 2[ ⟩)(a)

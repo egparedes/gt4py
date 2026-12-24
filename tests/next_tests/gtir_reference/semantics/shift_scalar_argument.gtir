@@ -1,0 +1,8 @@
+# rule: gtir-sem-as-fieldop-argument
+# expect: accept
+# params: a: [IDimₕ] i32, n: i32
+# type: [IDimₕ] i32
+# input: a = [1, 2], n = 5
+# output: out = [6, 7]
+
+as_fieldop(λ(i, s) → ·i + ·⟪IDimₕ→IDimₕ, 1⟫(s))(a, n)

@@ -1,0 +1,10 @@
+# rule: gtir-sem-reduce
+# expect: accept
+# params: e: [Edgeₕ] i32
+# offsets: V2E: Vertexₕ × V2Eₗ[2] → Edgeₕ
+# type: [Vertexₕ] i32
+# input: e = [-3, 4, -5]
+# tables: V2E = [[0, 1], [2, 0]]
+# output: out = [4, -3]
+
+as_fieldop(λ(i) → reduce(maximum, -2147483648:i32)(neighbors(V2Eₒ, i)), u⟨ Vertexₕ: [0, 2[ ⟩)(e)

@@ -242,7 +242,7 @@ If the target is a tuple, the value is a tuple of the same structure, and the ru
 
 <a id="rule-gtir-type-lift"></a>
 
-**gtir-type-lift.** `lift(s)` takes at least one iterator and gives an iterator at the position of the first one. Dereferencing it, possibly after shifts, applies `s` to the arguments after the same shifts. Its elements have the type that `s` gives, and `s` has to be well typed at the positions where that happens.
+**gtir-type-lift.** `lift(s)` takes iterators and gives an iterator at the position of the first one. Without arguments, it can be dereferenced at every position. Dereferencing it, possibly after shifts, applies `s` to the arguments after the same shifts. Its elements have the type that `s` gives, and `s` has to be well typed at the positions where that happens.
 
 ## Lists
 
