@@ -1,0 +1,54 @@
+# Searches with random programs on 2026-12-24, one block for each search in the order they ran.
+# The first two found defects or gaps in the generator, which were then excluded or corrected.
+# [unclaimed]: the program has a construct that the implementation does not claim.
+
+## dace seed 82: 578 s
+497 ok
+3 [unclaimed] AttributeError: 'NoneType' object has no attribute 'in_connectors'
+## dace seed 83: 634 s
+493 ok
+7 [unclaimed] AssertionError: 
+## gtfn seed 81: 1254 s
+500 ok
+## gtir seed 88: 138 s
+500 ok
+## passes-fieldview seed 85: 184 s
+500 ok
+## passes-gtfn seed 84: 338 s
+500 ok
+## passes-scan-fusion seed 86: 185 s
+495 ok
+5 [unclaimed] ChangedMeaning: infer_domain: WrongResult: outN: 
+## roundtrip seed 87: 249 s
+497 ok
+3 AssertionError: 
+## static seed 89: 152 s
+500 ok
+
+## gtfn seed 93: 993 s
+493 ok
+7 AssertionError: 
+## gtir seed 96: 203 s
+500 ok
+## passes-gtfn seed 94: 325 s
+500 ok
+## roundtrip seed 91: 218 s
+500 ok
+## roundtrip seed 92: 236 s
+500 ok
+## static seed 95: 201 s
+500 ok
+
+## passes-fieldview seed 103: 458 s
+1500 ok
+## passes-scan-fusion seed 101: 495 s
+1497 ok
+2 [unclaimed] AssertionError: 
+1 [unclaimed] AttributeError: 'DeferredType' object has no attribute 'types'
+## passes-scan-fusion seed 102: 510 s
+1500 ok
+
+## gtfn seed 111: 710 s
+400 ok
+## gtfn seed 112: 684 s
+400 ok

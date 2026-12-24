@@ -25,6 +25,8 @@ if (c) { out @ c⟨ I: [2, 4[ ⟩ ← ... } else { out @ c⟨ I: [1, 4[ ⟩ ← 
 
 For a scan with a tuple result this also causes the `gtfn` part of `scan-elements-on-different-domains`: `{b, c} @ {[0, 3[, [1, 3[}` becomes `{b, c} @ [0, 3[`.
 
+The same happens for a `concat_where` if one of its branches needs a temporary: the assignment to the temporary of the result gets a larger domain and then reads another temporary where it has no value. The result was still right in the case that I ran.
+
 **Expected:** an assignment keeps its own domain.
 
-**Cases:** `semantics/set_at_if_branches`, `semantics/demand_two_field_branches`, `semantics/scan_start_two_elements`. The check of the passes fails on them at `global_tmps`.
+**Cases:** `semantics/set_at_if_branches`, `semantics/demand_two_field_branches`, `semantics/scan_start_two_elements`, `semantics/concat_where_tuple_temporary`. The check of the passes fails on them at `global_tmps`.

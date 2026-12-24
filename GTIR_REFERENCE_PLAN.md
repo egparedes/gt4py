@@ -1,6 +1,6 @@
 # A definition of GTIR and its conformance suite: plan
 
-- **Status:** accepted by the author on 2026-12-23, including the recommendations for D1 to D12 (§6). Nothing in `src/` changes. Phases 1 to 3 are done and their questions are settled (decisions 11 to 18 of the ADR). Phase 4 is in progress. The PRs are in the fork, the defects in `gtir-issue-drafts/`.
+- **Status:** accepted by the author on 2026-12-23, including the recommendations for D1 to D12 (§6). Nothing in `src/` changes. Phases 1 to 3 are done and their questions are settled (decisions 11 to 18 of the ADR). Phase 4 is implemented: the passes are checked on every case (`gtir-definition-passes`), and random programs run on every implementation (`gtir-definition-random-programs`). Its changes of the definition wait for the author's decision, see §7.1. The PRs are in the fork, the defects in `gtir-issue-drafts/`.
 - **Delivery:** native PR stacks in the fork `egparedes/gt4py`, reviewed there and not merged. One PR with the infrastructure shared with the DSL reference targets the fork's `main`; the two suites are separate stacks on its branch. No PR or issue is opened upstream until the author asks for it, at the end of the work. This plan, the probes and the issue drafts stay on a branch without a PR.
 - **Base:** `main` at `5eb3fdc19` (2026-12-22).
 - **Evidence:** the probes in `gtir-probes/` (programs, harness and `results.txt`), run on the CPU backends. Appendix A says how, and what was not run.
@@ -257,6 +257,19 @@ Each phase ends with a report and a commit on this branch. Every phase runs its 
 | **4** | Harvest, random programs, checks of the passes                                                              | each pass has been run on every case                                                                               |
 | **5** | ADR, issue drafts for the defects, division into PRs                                                        | the author approves what is opened                                                                                 |
 
+### 7.1 Open after phase 4
+
+The definition changed where the implementations or existing programs needed it. To be confirmed by the author:
+
+1. A `scan` is undefined if its first level is needed only for a value that the result does not use: an unused `let`, a tuple element that is not taken, or a branch that a constant condition does not select. Decision 18 still holds for conditions on values.
+2. The index of a shift is known if it is constant, not only if it is a literal.
+3. `lift` accepts a function without arguments.
+4. After the domain inference, the explicit domain of a `scan` says where it starts, and statements run in order also if parameters share memory.
+5. `∞` can be compared with numbers.
+6. The entries of a list can be lists or tuples.
+
+Existing tests that stay outside the definition: `test_sparse_input_field_v2v` (lists of two connectivities in one `reduce`) and `test_cast` (2147483648 as `int32`).
+
 Names that avoid the DSL suite's: issue drafts in `gtir-issue-drafts/`, ADR placeholder `XXXG`.
 
 First issue drafts, from §3: F3 on DaCe, DaCe's `list_get` (F5), F8, F11, F12, and the leftover grammar productions. F1 joins them only if D1 makes explicit domains binding. None is filed without approval.
@@ -272,6 +285,7 @@ First issue drafts, from §3: F3 on DaCe, DaCe's `list_get` (F5), F8, F11, F12, 
 
 - **Probes.** `nice uv run python gtir-probes/run_all.py` parses each textual program, sets the parameter types from the arguments, compiles it with `Backend.compile` and runs it in a child process, so that a crash is recorded. At most four processes run at a time.
 - **Recording.** `gtir-probes/gtir_dump.py` is a pytest plugin that wraps the roundtrip executor. It needs `GT4PY_BUILD_JOBS_MODE=serial`; otherwise compilation happens in worker processes that do not load it. It ran on the `ffront` integration tests with `roundtrip.default`: 462 passed, 5 skipped, 26 expected failures. For one program the `gtfn` passes raised a `KeyError`, so 526 have an "after" count. The counts are in `gtir-probes/frontend_constructs.txt`; the recorded programs are not committed.
-- **Not run:** GPU backends, `double_roundtrip`, roundtrip with temporaries as a separate configuration, 64-bit variants of the scalar probes, and the programs in `docs/` and `examples/`. The last belong to the request and are part of the harvest in phase 4.
+- **Random programs.** On the branch `gtir-definition-random-programs`, `gtir-probes/random_search.py` searches for failures on new programs, and `gtir-probes/random_reduce.py` shortens one. `OUT` is the directory for the programs that fail. The counts are in `gtir-probes/random_results.txt`.
+- **Not run:** GPU backends, `double_roundtrip`, roundtrip with temporaries as a separate configuration, and 64-bit variants of the scalar probes. The programs in `docs/` and `examples/` were run in phase 4, see `gtir-probes/replay_results.txt`.
 - **Read only in part:** the DaCe lowering, the `gtfn` lowering and most passes. Statements about them rest on the probes and on the lines cited.
 - **Taken from the DSL suite's agent, not re-run here:** a function definition named like a builtin fails with "Multiple definitions of symbol" (D11); `3 ** 39` on `int64` has wrong last digits on `gtfn` and DaCe.
