@@ -54,7 +54,7 @@ def test_document(path, monkeypatch):
         if cell.cell_type != "code":
             continue
         src = "\n".join(
-            "" if l.lstrip().startswith(("%", "!")) else l for l in cell.source.split("\n")
+            "" if line.lstrip().startswith(("%", "!")) else line for line in cell.source.split("\n")
         )
         fn = f"{os.environ['TMPDIR']}/{path.stem}_{i}.py"
         pathlib.Path(fn).write_text(src)  # the frontend reads the source
