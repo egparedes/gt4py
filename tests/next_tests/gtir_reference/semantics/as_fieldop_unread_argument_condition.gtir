@@ -1,0 +1,8 @@
+# rule: gtir-sem-as-fieldop
+# expect: accept
+# params: a: [IDimₕ] i32, b: [IDimₕ] i32
+# type: [IDimₕ] i32
+# input: a = [1, 2], b = [3, 4]
+# output: out = [1, 2]
+
+as_fieldop(λ(i, j) → if True then ·i else ·j, c⟨ IDimₕ: [0, 2[ ⟩)(a, b)

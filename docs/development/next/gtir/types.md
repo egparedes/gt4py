@@ -86,13 +86,14 @@ The rule of each builtin:
 
 ```text
 scalar      σ ::= bool | int8 | ... | uint64 | float32 | float64
-value       τ ::= σ | List[σ, L] | Field[D̄, σ] | Field[D̄, List[σ, L]] | {τ₁, ..., τₙ}
+entry       η ::= σ | List[η, L]
+value       τ ::= η | Field[D̄, η] | {τ₁, ..., τₙ}
 iterator    ι ::= It[P̄, D̄, ε]
 other       κ ::= Dim[A] | Range[A] | Domain[D̄] | Offset[A → B] | Offset[A × L → B] | (τ₁, ..., τₙ) → τ
 ```
 
 - `A` and `B` are dimensions, `L` is a local dimension, and `D̄` and `P̄` are sets of dimensions.
-- `List[σ, L]` is a list of neighbors over `L`. `List[σ, _]` is a constant list, which fits any local dimension.
+- `List[η, L]` is a list of neighbors over `L`. Its entries can be lists again. `List[σ, _]` is a constant list, which fits any local dimension.
 - `It[P̄, D̄, ε]` is an iterator at a position with the dimensions `P̄`, into data that is defined on `D̄` and has elements of type `ε`: a scalar, a list, or a tuple of these.
 - Only a `value` can be an element of a tuple. Exceptions are the tuple of dimensions of `broadcast` and the tuple of domains of an assignment.
 
@@ -247,15 +248,15 @@ If the target is a tuple, the value is a tuple of the same structure, and the ru
 
 <a id="rule-gtir-type-neighbors"></a>
 
-**gtir-type-neighbors.** `neighbors(o, x)` has the type `List[σ, L]` if `o : Offset[A × L → B]`, and `deref(shift(o, i)(x))` has the type `σ`. A Cartesian offset has no neighbors.
+**gtir-type-neighbors.** `neighbors(o, x)` has the type `List[η, L]` if `o : Offset[A × L → B]`, and `deref(shift(o, i)(x))` has the type `η`. A Cartesian offset has no neighbors.
 
 <a id="rule-gtir-type-list"></a>
 
-**gtir-type-list.** `make_const_list(e)` has the type `List[σ, _]` for a scalar `e : σ`. `list_get(i, l)` has the type `σ` for an integer `i` and `l : List[σ, L]`. Dereferencing an iterator into a field on `D̄ ∪ {L}` gives a `List[σ, L]`.
+**gtir-type-list.** `make_const_list(e)` has the type `List[σ, _]` for a scalar `e : σ`. `list_get(i, l)` has the type `η` for an integer `i` and `l : List[η, L]`. Dereferencing an iterator into a field on `D̄ ∪ {L}` gives a `List[σ, L]`.
 
 <a id="rule-gtir-type-map-list"></a>
 
-**gtir-type-map-list.** `map_list(f)(l₁, ..., lₙ)` has the type `List[σ, L]` if `f` gives `σ` for the elements. All lists have the local dimension `L` or are constant, and at least one is not constant.
+**gtir-type-map-list.** `map_list(f)(l₁, ..., lₙ)` has the type `List[η, L]` if `f` gives `η` for the elements. All lists have the local dimension `L` or are constant, and at least one is not constant.
 
 <a id="rule-gtir-type-reduce"></a>
 

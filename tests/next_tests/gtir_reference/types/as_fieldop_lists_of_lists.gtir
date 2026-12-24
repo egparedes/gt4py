@@ -1,0 +1,7 @@
+# rule: gtir-type-as-fieldop
+# expect: accept
+# params: w: [Vertexₕ, V2Vₗ] f64
+# offsets: V2V: Vertexₕ × V2Vₗ[2] → Vertexₕ
+# type: [Vertexₕ] f64
+
+as_fieldop(λ(l) → list_get(0, list_get(1, ·l)), u⟨ Vertexₕ: [0, 3[ ⟩)(as_fieldop(λ(w) → neighbors(V2Vₒ, w), u⟨ Vertexₕ: [0, 3[ ⟩)(w))

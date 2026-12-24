@@ -15,6 +15,7 @@ The rules follow the scalar semantics of the frontend language, with two excepti
 | [gtir-scalar-floordiv](scalars.md#rule-gtir-scalar-floordiv)     | `floordiv` rounds the quotient down                                      |
 | [gtir-scalar-mod](scalars.md#rule-gtir-scalar-mod)               | `mod` has the sign of the divisor                                        |
 | [gtir-scalar-fmod](scalars.md#rule-gtir-scalar-fmod)             | `fmod` has the sign of the dividend                                      |
+| [gtir-scalar-infinity](scalars.md#rule-gtir-scalar-infinity)     | `∞` is greater and `-∞` less than every number                           |
 | [gtir-scalar-minimum](scalars.md#rule-gtir-scalar-minimum)       | `minimum` and `maximum` give NaN if an operand is NaN                    |
 | [gtir-scalar-power](scalars.md#rule-gtir-scalar-power)           | `power` is exact on integers                                             |
 | [gtir-scalar-math](scalars.md#rule-gtir-scalar-math)             | Mathematical functions approximate the real function                     |
@@ -65,6 +66,10 @@ The rules follow the scalar semantics of the frontend language, with two excepti
 <a id="rule-gtir-scalar-fmod"></a>
 
 **gtir-scalar-fmod.** `fmod(a, b) = a - q × b`, where `q` is the quotient truncated toward zero, computed exactly and then rounded. A result that is not zero has the sign of `a`: `fmod(-7.5, 2.0) = -1.5`. A zero divisor gives NaN.
+
+<a id="rule-gtir-scalar-infinity"></a>
+
+**gtir-scalar-infinity.** `∞` is greater and `-∞` is less than every number. The comparisons, `minimum` and `maximum` of an infinity and a number follow from this, and `plus` of them gives the infinity. Every other operation on an infinity gives `⊥`, and so does assigning one to a field. The passes write such expressions when they compute domains and when they replace `concat_where`.
 
 <a id="rule-gtir-scalar-minimum"></a>
 

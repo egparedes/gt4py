@@ -1,0 +1,8 @@
+# rule: gtir-sem-call
+# expect: accept
+# params: a: [IDimₕ] i32, b: [IDimₕ] i32
+# type: [IDimₕ] i32
+# input: a = [1, 2], b = [10, 20]
+# output: out = [-8, -16]
+
+(λ(x) → (λ(y) → as_fieldop(λ(i, j) → (λ(u) → (λ(v) → u + u - v)(·j))(·i), c⟨ IDimₕ: [0, 2[ ⟩)(x, y))(b))(a)

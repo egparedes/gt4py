@@ -229,6 +229,10 @@ def _demand(value: Any, part: Part) -> None:
 # -- Fields -------------------------------------------------------------------------
 
 
+def _bound(value: Any) -> Bound:
+    return value if scalar_operations.is_infinite_bound(value) else int(value)
+
+
 class _Reads:
     """Records the elements of parameters and temporaries that a computation reads."""
 
@@ -446,6 +450,7 @@ class _Interpreter:
     tables: Mapping[str, np.ndarray]
     reads: _Reads = dataclasses.field(default_factory=_Reads)
     shared: _SharedMemory = dataclasses.field(default_factory=_SharedMemory)
+    elaborated: bool = False
 
     # -- Types of values
 
@@ -540,8 +545,10 @@ class _Interpreter:
             case Builtin(name) if name in _HIGHER_ORDER:
                 return Applied(name, args)
             case Builtin(name) if name in scalar_operations.OPERATIONS:
-                if not all(isinstance(arg, np.generic) for arg in args):
+                if any(isinstance(arg, common.Dimension | Domain | DomainUnion) for arg in args):
                     return self.domain_set(name, *args)
+                if any(map(scalar_operations.is_infinite_bound, args)):
+                    return scalar_operations.with_infinity(name, *args)
                 with np.errstate(all="ignore"):
                     return scalar_operations.OPERATIONS[name](*args)
             case Builtin("if_"):  # applied by `map_list` to entries, which have values already
@@ -580,10 +587,7 @@ class _Interpreter:
     # -- Domains
 
     def named_range(self, dim: common.Dimension, start: Any, stop: Any) -> Range:
-        def bound(value: Any) -> Bound:
-            return value if isinstance(value, float) and math.isinf(value) else int(value)
-
-        return Range(dim, bound(start), bound(stop))
+        return Range(dim, _bound(start), _bound(stop))
 
     def cartesian_domain(self, *ranges: Range) -> Domain:
         return Domain(ranges)
@@ -606,7 +610,7 @@ class _Interpreter:
         if isinstance(b, common.Dimension):
             return self.domain_set(_MIRRORED[name], b, a)
         if isinstance(a, common.Dimension):
-            n = int(b)
+            n = _bound(b)
             below, above = (a, -math.inf, n), (a, n + 1, math.inf)
             products = {
                 "less": [below],
@@ -808,6 +812,8 @@ class _Interpreter:
                     _undefined("set-at", f"assignment to {position}, outside {target.domain}.")
                 with self.reads.record() as reads:
                     element = value.at(position)
+                if scalar_operations.is_infinite_bound(element):
+                    raise Undefined("gtir-scalar-infinity", "assignment of an infinity.")
                 own = target.key(position)
                 if any(read in writes and read[1] != own for read in reads):
                     _undefined(
@@ -924,6 +930,10 @@ class _Scan(_Application):
             start, stop = part.ranges[axis]
             return start if forward else 1 - stop  # the first level is the smallest number
 
+        if self.interpreter.elaborated and self.domain is not None:
+            (domain,) = self.domain.products
+            (start, stop) = next((r.start, r.stop) for r in domain.ranges if r.dim == axis)
+            return int(start) if forward else int(stop) - 1
         start = min((first(part) for part in self.parts if not part.empty), default=math.inf)
         if math.isinf(start):
             _undefined("scan-start", "the text of the program does not say which levels are read.")
@@ -1119,6 +1129,8 @@ def run(
     inputs: Mapping[str, data.Data],
     outputs: Mapping[str, data.Data],
     shared: Mapping[str, str] | None = None,
+    *,
+    elaborated: bool = False,
 ) -> dict[str, data.Data]:
     """Run a well-typed program.
 
@@ -1129,6 +1141,9 @@ def run(
         inputs: The arguments by name.
         outputs: Data with the domains of the other parameters. Its elements are not used.
         shared: Parameters that have the same memory as another one, with its name.
+        elaborated: Whether the program comes from the domain inference. Then the explicit
+            domain of a `scan` says where it starts, and parameters that share memory
+            are one field.
 
     Returns:
         The values of all parameters after the run, without those in `shared`.
@@ -1137,7 +1152,7 @@ def run(
         Undefined: If the result of the program is undefined.
     """
     reads = _Reads()
-    interpreter = _Interpreter(offsets, tables, reads)
+    interpreter = _Interpreter(offsets, tables, reads, elaborated=elaborated)
     params = {
         **{name: interpreter.store(value, assigned=False) for name, value in outputs.items()},
         **{name: interpreter.store(value, assigned=True) for name, value in inputs.items()},
@@ -1145,6 +1160,7 @@ def run(
     if shared:
         params |= {name: _alias(params[other]) for name, other in shared.items()}
         fields = (leaf for other in shared.values() for leaf in _leaves(params[other]))
-        interpreter.shared.memory.update(id(field.elements) for field in fields)
+        if not elaborated:
+            interpreter.shared.memory.update(id(field.elements) for field in fields)
     interpreter.program(program, params)
     return {name: _load(params[name], like) for name, like in {**outputs, **inputs}.items()}

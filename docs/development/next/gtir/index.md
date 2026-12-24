@@ -52,6 +52,15 @@ An implementation that fails on a case has an entry in `deviations.toml`, with a
 
 The backends run the cases that expect `accept`. The others run on the reference interpreter only, because a compiled program with an undefined result can end the process. The fields that a backend gets are parts of larger arrays, and the test fails if the program changes an element around them.
 
+### Checks of the passes
+
+A pass must not change what a program computes. `test_gtir_reference_passes.py` runs the passes of the backends on the cases that expect `accept`. After each pass that changes the program, it checks the types of the new program and runs it on the reference interpreter. So a failure names the pass that causes it. Each pass of the pass manager has a case that it changes.
+
+The domain inference gives a domain to every `as_fieldop`. The passes after it do not infer the domains again, so for them these two things hold, which are not true of programs in general:
+
+- The explicit domain of a `scan` says where it starts, instead of [gtir-sem-scan-start](semantics.md#rule-gtir-sem-scan-start). For example, `concat_where` becomes an `if_` in a stencil. By [gtir-sem-demand](semantics.md#rule-gtir-sem-demand) both of its branches then count, which would give an earlier start.
+- The statements run in order, also if two parameters share memory. A pass can split a statement that reads a field and assigns it under another name.
+
 The rule tables of these pages are generated from `tables.toml`. After a change of it, run:
 
 ```bash
@@ -164,6 +173,7 @@ A row marked "pending decision" states the choice that the cases assume until th
 | [gtir-scalar-floordiv](scalars.md#rule-gtir-scalar-floordiv)                     | scalars   |
 | [gtir-scalar-mod](scalars.md#rule-gtir-scalar-mod)                               | scalars   |
 | [gtir-scalar-fmod](scalars.md#rule-gtir-scalar-fmod)                             | scalars   |
+| [gtir-scalar-infinity](scalars.md#rule-gtir-scalar-infinity)                     | scalars   |
 | [gtir-scalar-minimum](scalars.md#rule-gtir-scalar-minimum)                       | scalars   |
 | [gtir-scalar-power](scalars.md#rule-gtir-scalar-power)                           | scalars   |
 | [gtir-scalar-math](scalars.md#rule-gtir-scalar-math)                             | scalars   |

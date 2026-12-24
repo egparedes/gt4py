@@ -433,7 +433,11 @@ def _neighbors(offset: Any, it: Any) -> ts.ListType:
     )
     _require(isinstance(it, Iterator), "neighbors", f"'{it}' is not an iterator.")
     element = it.shifted(offset).deref()
-    _require(isinstance(element, ts.ScalarType), "neighbors", f"neighbors of type '{element}'.")
+    _require(
+        isinstance(element, ts.ScalarType | ts.ListType),
+        "neighbors",
+        f"neighbors of type '{element}'.",
+    )
     return _list(element, offset.local)
 
 
