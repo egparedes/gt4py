@@ -52,3 +52,37 @@
 400 ok
 ## gtfn seed 112: 684 s
 400 ok
+
+## dace seed 121: 693 s
+500 ok
+## dace seed 122: 717 s
+499 ok
+1 [unclaimed] KeyError: Dimension(value='Edge', kind=<DimensionKind.HORIZONTAL: 'horizontal'>)
+## gtfn seed 126: 1128 s
+500 ok
+## gtir seed 124: 183 s
+500 ok
+## passes-fieldview seed 128: 196 s
+500 ok
+## passes-gtfn seed 129: 344 s
+500 ok
+## passes-scan-fusion seed 123: 182 s
+500 ok
+## passes-scan-fusion seed 127: 225 s
+500 ok
+## roundtrip seed 125: 302 s
+500 ok
+## static seed 130: 233 s
+500 ok
+
+## dace seed 131: 350 s
+296 ok
+4 [unclaimed] AssertionError: 
+## dace seed 132: 346 s
+293 ok
+7 [unclaimed] AssertionError: 
+## dace seed 133: 348 s
+297 ok
+3 [unclaimed] AssertionError: 
+## dace seed 134: 328 s
+300 ok

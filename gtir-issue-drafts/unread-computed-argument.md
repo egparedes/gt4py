@@ -22,4 +22,4 @@ Two more forms fail for the same reason:
 
 **Expected:** the argument is not computed, and the result is the one of the program without it.
 
-**Cases:** `semantics/as_fieldop_unread_computed_argument`, `semantics/as_fieldop_unread_tuple_element`, `semantics/concat_where_unread_tuple_element`. See also `dace-unread-argument`.
+**Cases:** `semantics/as_fieldop_unread_computed_argument`, `semantics/as_fieldop_unread_tuple_element`, `semantics/concat_where_unread_tuple_element`. See also `dace-unread-argument` and `condition-between-tuples`.

@@ -11,6 +11,8 @@ DaCe computes the first. It fails on the second with the error of `dace-if-tuple
 
 The field operators with the same structure that I tried work on `roundtrip`, `gtfn` and DaCe.
 
+The second assertion is also the one of `unread-computed-argument` for a `concat_where` of tuples, but here every element is read.
+
 **Expected:** the values of the selected branch.
 
 **Cases:** `semantics/if_fields_tuple_in_tuple`, `semantics/if_fields_concat_where_argument`.

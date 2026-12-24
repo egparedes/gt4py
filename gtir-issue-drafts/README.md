@@ -26,11 +26,12 @@ Each was checked by running such a program. For the other drafts the frontend ha
 - `dace-tuple-elements-on-different-domains`: two results of one scan, read at different levels
 - `scan-fusion-copies-scan` (DaCe with an option that is off by default)
 - `dace-exchange-through-out`, `tuple-assignment-to-its-inputs`
-- `constant-folding-integer-division`, `mod-of-negative-numbers`, `minimum-maximum-nan`, `power-of-integers`
+- `constant-folding-integer-division` (`gtfn`, DaCe): a constant and a field give different quotients
+- `mod-of-negative-numbers`, `minimum-maximum-nan`, `power-of-integers`
 
 **An error on a valid program:**
 
-- `unread-computed-argument` (all backends)
+- `unread-computed-argument`, `condition-between-stencils-of-tuples` (all backends)
 - `constant-folding-minimum-maximum` (`roundtrip`, `gtfn`)
 - `gtfn-unstructured-vertical-domain`, `gtfn-reduce-local-field`
 - `dace-list-get` (the first defect of the draft)

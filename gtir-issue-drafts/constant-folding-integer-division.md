@@ -1,15 +1,14 @@
-# Constant folding of an integer division gives a floating-point value
+# `/` on `int32`: a constant and a field give different results on `gtfn` and DaCe
 
-`divides` of two integers is an integer division: `7 / 2` is 3, also if the operands come from fields. If both are literals, the constant folding computes `3.5` and keeps it.
+`astype(a / b, float64)` in a field operator, with 7 in `a` and 2 in `b`:
 
-```python
-@gtx.field_operator
-def div(a: Float64Field) -> Float64Field:
-    return a + astype(int32(7) / int32(2), float64)
-```
+|                                      | embedded, `roundtrip`, `gtir` | `gtfn`, DaCe |
+| ------------------------------------ | ----------------------------- | ------------ |
+| `a` and `b` are `int32` fields       | 3.5                           | 3.0          |
+| `int32(7) / int32(2)`, two constants | 3.5                           | 3.5          |
 
-With `a = [1, 2, 3]` all four backends return `[4.5, 5.5, 6.5]` instead of `[4, 5, 6]`, without an error. In GTIR `·i + 7 / 2` on an `int32` field fails. `7 // 2` in the frontend gives the right result.
+There is no error. The constant folding computes `3.5` and keeps it, although the type of the expression is `int32`. If the quotient is assigned to an `int32` field, all give 3. In GTIR `·i + 7 / 2` on an `int32` field fails. `7 // 2` in the frontend gives the right result.
 
-**Expected:** the folded value is the one that the program computes without folding.
+**Expected:** folding does not change the value. By the definition of GTIR (decision D5) both are 3. If `/` on integers should be a floating-point division in the frontend, the frontend has to insert casts. The difference between the backends for fields is `embedded-integer-division`.
 
 **Case:** `scalars/divides_integer_constants`.
