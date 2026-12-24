@@ -24,7 +24,7 @@ gtfn        (array([3, 4], dtype=int32), array([3, 4], dtype=int32))
 dace        (array([3, 4], dtype=int32), array([1, 2], dtype=int32))
 ```
 
-The two results are assigned one after the other, so the first assignment overwrites `a` before the second one reads it. In embedded execution this is `_tuple_assign_field` in `embedded/operators.py`, where `source[domain]` is a view. With arithmetic in the operator the results are right.
+The two results are assigned one after the other, so the first assignment overwrites `a` before the second one reads it. In embedded execution this is `_tuple_assign_field` in `embedded/operators.py`, where `source[domain]` is a view. With arithmetic in the operator the results of the program are right.
 
 **2. A direct call of an operator**, wrong only on DaCe:
 
@@ -46,10 +46,7 @@ dace_noopt  (array([4, 5], dtype=int32), array([5, 6], dtype=int32))
 
 Here `a` and `b` are the arguments and also `out`, so the program has two parameters for each field. DaCe takes them as different fields.
 
-**Expected:** one of these:
-
-- All results are computed before the first one is written.
-- The programs are rejected. #3045 does this for reads at an offset, and #2182 lists fields that are passed twice as open. Neither covers these two programs.
+**Expected:** all results are computed before the first one is written. #3045 rejects programs that read such a field at an offset, and #2182 lists fields that are passed twice as open. Neither covers these two programs.
 
 <details>
 <summary>Complete script</summary>

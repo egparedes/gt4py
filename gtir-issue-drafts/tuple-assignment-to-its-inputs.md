@@ -13,7 +13,7 @@ def p(a: IField, b: IField):
 
 With `a = [1, 2]` and `b = [3, 4]` both fields are `[3, 4]` afterwards. This happens without a backend (embedded) and on `roundtrip`, `gtir` and `gtfn`, without any error. On DaCe the result is right. If the operator is called directly, as in `swap(a, b, out=(a, b))`, both fields are `[3, 4]` on DaCe too.
 
-The program becomes `{a, b} @ {…} ← {b, a}`, and the elements are assigned one after the other. The first assignment overwrites `a` before the second reads it. In embedded execution this is `_tuple_assign_field` in `embedded/operators.py`: `source[domain]` is a view, not a copy. With arithmetic in the operator (`return b + 1.0, a + 1.0`) the results are right.
+The program becomes `{a, b} @ {…} ← {b, a}`, and the elements are assigned one after the other. The first assignment overwrites `a` before the second reads it. In embedded execution this is `_tuple_assign_field` in `embedded/operators.py`: `source[domain]` is a view, not a copy. With arithmetic in the operator (`return b + 1.0, a + 1.0`) the results of the program are right. If the operator is called directly, DaCe is wrong, see `dace-exchange-through-out`.
 
 In GTIR, `roundtrip` and `gtfn` give the right result if both elements have the same literal domain, because the two assignments are then one stencil. With different domains, or with the domains that the frontend writes, they are not.
 
