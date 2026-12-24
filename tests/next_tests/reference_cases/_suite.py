@@ -22,15 +22,18 @@ SUITE: Final = reference_suite.Suite(
     cases_dir=pathlib.Path(__file__).resolve().parent,
     pages_dir=reference_suite.REPO_ROOT / "docs" / "user" / "next" / "reference",
     chapters=(
+        "syntax",
         "datatypes",
         "literals",
         "expressions",
         "statements",
         "numerics",
+        "excluded",
     ),
     header_keys=("markers", "returns"),
     rule_keys=("adr", "category", "judgement"),
     implementations=("frontend",),
     has_status=True,
+    cross_chapters=("excluded",),
     extra_blocks=_tables.render_blocks,
 )

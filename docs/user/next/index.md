@@ -110,9 +110,11 @@ caption: Language reference
 maxdepth: 1
 ---
 reference/index
+reference/syntax
 reference/datatypes
 reference/literals
 reference/expressions
 reference/statements
 reference/numerics
+reference/excluded
 ```

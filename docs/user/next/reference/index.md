@@ -16,7 +16,7 @@ array API standard, the rule is still stated in full here.
 
 The unit of the reference is a **definition**: one function decorated with
 `gtx.field_operator`, `gtx.scan_operator` or `gtx.program`, together with the
-module-level values it captures (`def-unit`). How modules are
+module-level values it captures ({ref}`rule-def-unit`). How modules are
 structured, imported or executed is Python's concern.
 
 The rules come in layers. The **scalar fragment**, described in these pages,
@@ -98,6 +98,11 @@ another symptom is not expected.
 
 | Rule                                                                          | Chapter     | Status                                                   |
 | ----------------------------------------------------------------------------- | ----------- | -------------------------------------------------------- |
+| {ref}`def-unit <rule-def-unit>`                                               | syntax      | implemented                                              |
+| {ref}`def-param-annotation <rule-def-param-annotation>`                       | syntax      | implemented                                              |
+| {ref}`def-param-kind <rule-def-param-kind>`                                   | syntax      | proposed (issue draft `18-parameter-kinds-and-str`)      |
+| {ref}`def-return <rule-def-return>`                                           | syntax      | implemented                                              |
+| {ref}`syntax-excluded <rule-syntax-excluded>`                                 | excluded    | implemented                                              |
 | {ref}`type-scalar <rule-type-scalar>`                                         | datatypes   | implemented                                              |
 | {ref}`type-param <rule-type-param>`                                           | datatypes   | proposed (issue draft `18-parameter-kinds-and-str`)      |
 | {ref}`type-annotation <rule-type-annotation>`                                 | datatypes   | implemented                                              |
