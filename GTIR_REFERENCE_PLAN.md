@@ -269,7 +269,7 @@ First issue drafts, from §3: F3 on DaCe, DaCe's `list_get` (F5), F8, F11, F12, 
 
 ### 7.2 Division into upstream PRs (proposal)
 
-Nothing is opened in `GridTools/gt4py` before the author asks for it. The stack in the fork has 8 PRs, 12600 lines, of which 516 files are cases. The proposal keeps this division, because each PR was reviewed and tested as it is:
+Nothing is opened in `GridTools/gt4py` before the author asks for it. The stack in the fork has 8 PRs, 12600 lines, of which 516 files are cases. The proposal keeps this division, because the CI ran on each PR as it is:
 
 |     | PR in the fork | Content                                                 | Depends on                         |
 | --- | -------------- | ------------------------------------------------------- | ---------------------------------- |

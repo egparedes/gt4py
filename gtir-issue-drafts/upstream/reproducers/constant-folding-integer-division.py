@@ -13,7 +13,7 @@ from gt4py.next import astype, broadcast, float64, int32
 from gt4py.next.program_processors.runners import dace, gtfn, roundtrip
 
 
-I = gtx.Dimension("I")
+I = gtx.Dimension("I")  # noqa: E741
 IField = gtx.Field[gtx.Dims[I], int32]
 FField = gtx.Field[gtx.Dims[I], float64]
 

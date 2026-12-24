@@ -13,7 +13,7 @@ from gt4py.next import int64
 from gt4py.next.program_processors.runners import dace, gtfn, roundtrip
 
 
-I = gtx.Dimension("I")
+I = gtx.Dimension("I")  # noqa: E741
 LField = gtx.Field[gtx.Dims[I], int64]
 
 
