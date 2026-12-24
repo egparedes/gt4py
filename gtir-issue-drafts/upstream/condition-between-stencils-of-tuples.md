@@ -36,6 +36,14 @@ It works if the tuple is returned directly, and if the operators are not scans.
 <summary>Complete script</summary>
 
 ```python
+# GT4Py - GridTools Framework
+#
+# Copyright (c) 2014-2024, ETH Zurich
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
 import numpy as np
 
 import gt4py.next as gtx

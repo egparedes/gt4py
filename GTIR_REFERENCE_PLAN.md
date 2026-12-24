@@ -283,7 +283,10 @@ Nothing is opened in `GridTools/gt4py` before the author asks for it. The stack 
 | 8   | #37            | random programs                                         | 7                                  |
 
 1. **The ADR goes first and alone**, so that the maintainers can discuss the decisions before they review 12000 lines. #29 can go at the same time.
-2. **The scans wait for #3129.** It gives each scan an explicit vertical range. Decision 1 (an explicit domain that differs from what is read is undefined) and decision 21 (it is binding after the domain inference) become one rule: the range is binding. Decisions 17 and 18, on the first level of a scan without a domain, are then not needed. Of the suite with #3129 merged, nothing breaks: one expected failure passes, and one test asks for an example of a new pass. If #3129 is not merged, PR 6 can go as it is.
+2. **The scans depend on #3129**, which gives each scan an explicit vertical range. To be decided by the author: wait for it, or open PR 6 with the present rules and change them later.
+   - I expect that decisions 1 and 21 become one rule, the range is binding, and that decisions 17 and 18, on the first level of a scan without a domain, are not needed any more. This is not checked.
+   - With #3129 merged, no case of the suite breaks: one expected failure passes, and one test asks for an example of a new pass. But the cases have scans in the present form. The programs that the frontend generates with #3129 have not been run on the interpreter.
+   - #3120 and #3114 change how every scan is written in GTIR. If one of them is merged, all cases with a scan have to change.
 3. **The number of the ADR** replaces `XXXG` when it is opened. On `main` the last one is 0030, and several open PRs use 0031.
 4. **The DSL suite** uses #29 too. Whichever stack is opened first takes it along, and the other one is rebased on `main` after it is merged.
 5. **References** to `draft:<name>` in `deviations.toml` become issue numbers as the issues are filed. The suite allows both.

@@ -21,7 +21,7 @@ dace        [1 2 6]
 expected    [[2.0, 3.0, 3.0], [3.0, 4.0, 4.0]]
 embedded    [[2.0, 3.0, 3.0], [3.0, 4.0, 4.0]]
 roundtrip   [[2.0, 3.0, 3.0], "AttributeError: '_ConstList' object has no attribute 'values'"]
-gtir        ["TypeError: Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined' to a '", "TypeError: Cannot assign an object of type 'gt4py.next.iterato
+gtir        ["TypeError: Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined' to a '", "TypeError: Cannot assign an object of type 'gt4py.next.iterato …
 gtfn        [[2.0, 3.0, 3.0], [3.0, 4.0, 4.0]]
 dace        ['ValueError: Can only remove Map-Scopes on the top level.', 'ValueError: Can only remove Map-Scopes on the top level.']
 ```
@@ -37,6 +37,14 @@ The error on DaCe is a different one, which concerns its optimization.
 <summary>Complete script</summary>
 
 ```python
+# GT4Py - GridTools Framework
+#
+# Copyright (c) 2014-2024, ETH Zurich
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
 import numpy as np
 
 import gt4py.next as gtx
@@ -86,6 +94,14 @@ if __name__ == "__main__":
 <summary>Complete script</summary>
 
 ```python
+# GT4Py - GridTools Framework
+#
+# Copyright (c) 2014-2024, ETH Zurich
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
 import numpy as np
 
 import gt4py.next as gtx

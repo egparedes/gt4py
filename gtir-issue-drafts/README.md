@@ -65,22 +65,21 @@ In this order:
 04. `results-assigned-to-inputs` (from `tuple-assignment-to-its-inputs` and `dace-exchange-through-out`)
 05. `unread-computed-argument`
 06. `condition-between-stencils-of-tuples`
-07. `constant-folding-minimum-maximum`
-08. `gtfn-reduce-local-field`
-09. `dace-list-get`
-10. `dace-name-of-scan-parameter`
-11. `gtfn-unstructured-vertical-domain`
-12. `scan-fusion-copies-scan`, which is not the default
-13. `embedded-iterator-gaps` (from `gtir-backend-infinity` and `embedded-lists`)
+07. `constant-folding-integer-division`, together with `embedded-integer-division`: it asks for one rule, the definition is not needed
+08. `power-of-integers`
+09. `constant-folding-minimum-maximum`
+10. `gtfn-reduce-local-field`
+11. `dace-list-get`
+12. `dace-name-of-scan-parameter`
+13. `gtfn-unstructured-vertical-domain`
+14. `scan-fusion-copies-scan`, which is not the default
+15. `embedded-iterator-gaps` (from `gtir-backend-infinity` and `embedded-lists`)
 
 Two are better as a small PR than as an issue: `trace-shifts-recursion-limit` and `workshop-diffusion-field-type`.
 
-### Drafts that need a decision first
+### Two drafts that need a decision first
 
-These are defects only if the rule of the definition is accepted, so they wait for the discussion of the ADR:
-
-- `constant-folding-integer-division` and `embedded-integer-division` (decision 5), as one issue
-- `minimum-maximum-nan`, `power-of-integers` and `constant-folding-floating-point`
+`minimum-maximum-nan` and `constant-folding-floating-point` are defects only if the rule of the definition is accepted, so they wait for the discussion of the ADR.
 
 ### Drafts about GTIR only
 

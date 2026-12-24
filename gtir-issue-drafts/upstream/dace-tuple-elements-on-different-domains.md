@@ -16,7 +16,7 @@ With `a = [1, 2, 3, 4]` DaCe loses the shift of `p`. There is no error:
 
 ```text
 expected    [5 12 22]
-embedded    IndexOutOfBounds: ['Out of bounds: slicing Domain(K[vertical]=(0:2)) with index `Domain(K[vertical]=(0:3))`, `K[vertical]=(0:3)` is out of bounds in dimension
+embedded    IndexOutOfBounds: ['Out of bounds: slicing Domain(K[vertical]=(0:2)) with index `Domain(K[vertical]=(0:3))`, `K[vertical]=(0:3)` is out of bounds in dimension …
 roundtrip   [ 5 12 22]
 gtir        [ 5 12 22]
 gtfn        [ 5 12 22]
@@ -35,6 +35,14 @@ With the vertical range for scans of #3129, this program gives the right values 
 <summary>Complete script</summary>
 
 ```python
+# GT4Py - GridTools Framework
+#
+# Copyright (c) 2014-2024, ETH Zurich
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
 import numpy as np
 
 import gt4py.next as gtx

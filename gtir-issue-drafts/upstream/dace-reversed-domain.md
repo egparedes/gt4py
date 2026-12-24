@@ -21,7 +21,6 @@ gtir        [0 0 0 0 0]
 gtfn        [0 0 0 0 0]
 dace        [1 0 0 4 5]
 dace_noopt  [1 0 0 4 5]
-timeout: the monitored command dumped core
 ```
 
 **Cause.** The generated code calls `memcpy(&out[s], &a[s], (e - s) * sizeof(int))`. The size is negative, and as an unsigned number it is about 2⁶⁴ bytes. An operator that computes something is not affected with optimizations. `run_dace_cpu_noopt` then writes uninitialized values.
@@ -32,6 +31,14 @@ timeout: the monitored command dumped core
 <summary>Complete script</summary>
 
 ```python
+# GT4Py - GridTools Framework
+#
+# Copyright (c) 2014-2024, ETH Zurich
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
 import numpy as np
 
 import gt4py.next as gtx
@@ -39,7 +46,7 @@ from gt4py.next import int32
 from gt4py.next.program_processors.runners import dace, gtfn, roundtrip
 
 
-I = gtx.Dimension("I")
+I = gtx.Dimension("I")  # noqa: E741
 IField = gtx.Field[gtx.Dims[I], int32]
 
 

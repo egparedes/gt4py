@@ -22,10 +22,10 @@ On `main` at `bef1a72e6`:
 ```text
 expected    [4850 9604 12968]
 embedded    [ 4850  9604 12968]
-roundtrip   TypeError: ["Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined' to a 'Field': assign a 'Field' or a scalar, or write the buffer with 'fi
-gtir        TypeError: ["Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined' to a 'Field': assign a 'Field' or a scalar, or write the buffer with 'fi
+roundtrip   TypeError: ["Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined' to a 'Field': assign a 'Field' or a scalar, or write the buffer with 'fi …
+gtir        TypeError: ["Cannot assign an object of type 'gt4py.next.iterator.embedded.Undefined' to a 'Field': assign a 'Field' or a scalar, or write the buffer with 'fi …
 gtfn        [ 3490  9604 16328]
-dace        InvalidSDFGNodeError: ['Node validation failed: Subscript expression "__tlet_field[__tlet_index - 2]" contains an invalid number of dimensions. Expected 0 non
+dace        InvalidSDFGNodeError: ['Node validation failed: Subscript expression "__tlet_field[__tlet_index - 2]" contains an invalid number of dimensions. Expected 0 non …
 ```
 
 With this PR all backends give the expected values. `ndarray[-1:stop]` keeps only the last row, so the temporary for `w` is computed on one vertex, and the other elements are read without having been written. This may be worth a test in addition to the one for DaCe.
@@ -34,6 +34,14 @@ With this PR all backends give the expected values. `ndarray[-1:stop]` keeps onl
 <summary>Complete script</summary>
 
 ```python
+# GT4Py - GridTools Framework
+#
+# Copyright (c) 2014-2024, ETH Zurich
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
 import numpy as np
 
 import gt4py.next as gtx

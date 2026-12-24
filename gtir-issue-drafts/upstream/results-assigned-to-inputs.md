@@ -1,6 +1,6 @@
 # [next] An operator with two results that writes to its own inputs gives wrong values
 
-Both programs below read and write each field only at the same point. ADR 18 (rule 3) allows this for a single field. With two results the backends give different values, without an error.
+Both programs below read and write each field only at the same point. For global fields in the SDFGs of DaCe, rule 3 of ADR 18 allows this. With two results the backends give different values, without an error.
 
 **1. An exchange in a program**, wrong everywhere except on DaCe:
 
@@ -55,6 +55,14 @@ Here `a` and `b` are the arguments and also `out`, so the program has two parame
 <summary>Complete script</summary>
 
 ```python
+# GT4Py - GridTools Framework
+#
+# Copyright (c) 2014-2024, ETH Zurich
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
 import numpy as np
 
 import gt4py.next as gtx
@@ -62,7 +70,7 @@ from gt4py.next import int32
 from gt4py.next.program_processors.runners import dace, gtfn, roundtrip
 
 
-I = gtx.Dimension("I")
+I = gtx.Dimension("I")  # noqa: E741
 IField = gtx.Field[gtx.Dims[I], int32]
 
 
@@ -107,6 +115,14 @@ if __name__ == "__main__":
 <summary>Complete script</summary>
 
 ```python
+# GT4Py - GridTools Framework
+#
+# Copyright (c) 2014-2024, ETH Zurich
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
 import numpy as np
 
 import gt4py.next as gtx
@@ -114,7 +130,7 @@ from gt4py.next import int32
 from gt4py.next.program_processors.runners import dace, gtfn, roundtrip
 
 
-I = gtx.Dimension("I")
+I = gtx.Dimension("I")  # noqa: E741
 IField = gtx.Field[gtx.Dims[I], int32]
 
 

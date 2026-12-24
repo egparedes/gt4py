@@ -26,7 +26,7 @@ With `fuse_scan_inputs=True` and `scan_fusion_scope="field_operator"`, which is 
 
 ```text
 expected    [19 206 2071 0 0]
-embedded    IndexOutOfBounds: ['Out of bounds: slicing Domain(K[vertical]=(0:2)) with index `Domain(K[vertical]=(0:3))`, `K[vertical]=(0:3)` is out of bounds in dimension
+embedded    IndexOutOfBounds: ['Out of bounds: slicing Domain(K[vertical]=(0:2)) with index `Domain(K[vertical]=(0:3))`, `K[vertical]=(0:3)` is out of bounds in dimension …
 roundtrip   [  19  206 2071    0    0]
 gtir        [  19  206 2071    0    0]
 gtfn        [  19  206 2071    0    0]
@@ -46,6 +46,14 @@ With the vertical range for scans of #3129, where every copy has the same range,
 <summary>Complete script</summary>
 
 ```python
+# GT4Py - GridTools Framework
+#
+# Copyright (c) 2014-2024, ETH Zurich
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
 import functools
 
 import numpy as np
