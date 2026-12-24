@@ -1,0 +1,9 @@
+# Cases of implemented rules on which the frontend does not conform.
+
+[[deviation]]
+cases = [
+  "datatypes/annotation_unresolved"
+]
+implementations = ["frontend"]
+symptoms = ["NameError: name 'Undefined' is not defined"]
+tracking = "draft:08-local-annotation-nameerror"

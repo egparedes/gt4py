@@ -1,0 +1,104 @@
+# Language reference
+
+```{note}
+This reference is a draft. Its rules follow decisions of the GT4Py authors that
+the maintainers have not reviewed yet (ADR drafts `XXXA`, `XXXB` and `XXXC` in
+`docs/development/ADRs/next/`). This first part covers the scalar fragment of
+the language.
+```
+
+The reference defines the language of GT4Py Next definitions: which
+definitions are valid, and what a valid definition computes. It is written in
+its own terms. Where a rule happens to agree with Python or with the Python
+array API standard, the rule is still stated in full here.
+
+## Scope
+
+The unit of the reference is a **definition**: one function decorated with
+`gtx.field_operator`, `gtx.scan_operator` or `gtx.program`, together with the
+module-level values it captures (`def-unit`). How modules are
+structured, imported or executed is Python's concern.
+
+The rules come in layers. The **scalar fragment**, described in these pages,
+is the part of every kind of definition that does not involve fields: scalar
+types and literals, operators, local names, `if` and the conditional
+expression, tuples, named collections and calls between definitions. The
+field layer (dimensions, fields, builtins, remapping and reductions), scan
+operators and programs build on it and will be added as further chapters.
+
+The source of a definition is Python source, parsed by Python's `ast` module
+on the supported Python versions. The reference uses Python's lexical grammar
+and operator precedence; everything else is defined here.
+
+## Verdicts
+
+For every definition, the reference gives one of three verdicts:
+
+- **accept**: the definition is valid for its kind;
+- **reject**: it is not, and the reference names the rule it breaks. An
+  implementation reports a rejection as a `DSLError` when the definition is
+  decorated. Any other exception is a defect of the implementation, not a
+  rejection;
+- **undefined**: the definition is valid, but an execution reaches an
+  operation that the reference leaves undefined, such as an integer overflow.
+  Nothing is required of the result of such an execution.
+
+## Rules and their status
+
+Each rule has a stable id, such as `expr-pow` or `stmt-declare`. The prefix
+names its chapter (`def`, `type`, `lit`, `expr`, `stmt`, `num`; `syntax` for the
+catalogue of excluded constructs). Each rule constrains one judgement: the
+checking of a definition, of a statement or of a call, the typing of an
+expression, or the evaluation of a valid definition.
+
+A rule's status is **implemented** when the GT4Py frontend and the reference
+backends conform to it, and **proposed** when the reference states a behaviour
+that GT4Py does not implement yet. A proposed rule names the issue that tracks
+its implementation, or the draft of an issue that is not filed yet, and its
+section says what GT4Py does today. A rule or a
+catalogue entry marked **pending decision** states the more conservative of
+the options while the GT4Py authors decide between them.
+
+The tables of these pages are generated from `tables.toml` in this directory
+(`./scripts/run reference-suite generate`).
+
+## The conformance suite
+
+Each rule is backed by cases in `tests/next_tests/reference_cases/`: small
+modules with a definition named `entry` and a comment header that gives the
+rule, the expected verdict and the status:
+
+```{literalinclude} ../../../../tests/next_tests/reference_cases/datatypes/param_tuple.py
+---
+caption: The case `datatypes/param_tuple`
+lines: 9-
+---
+```
+
+The tests that read the cases are:
+
+- `tests/next_tests/unit_tests/ffront_tests/test_reference_verdicts.py`: the
+  verdict of every case, without a backend;
+- `tests/next_tests/unit_tests/test_reference_consistency.py`: every rule has
+  cases, every case names a rule, and the generated tables are up to date.
+
+A case of a proposed rule is an expected failure until the rule is
+implemented; so is a case that shows a known defect of the frontend
+(`deviations.toml`). Both record the symptom of the failure, and a failure with
+another symptom is not expected.
+
+## All rules
+
+<!-- generated: rules-all -->
+
+| Rule                                                                          | Chapter   | Status                                                 |
+| ----------------------------------------------------------------------------- | --------- | ------------------------------------------------------ |
+| {ref}`type-scalar <rule-type-scalar>`                                         | datatypes | implemented                                            |
+| {ref}`type-param <rule-type-param>`                                           | datatypes | proposed (issue draft `18-parameter-kinds-and-str`)    |
+| {ref}`type-annotation <rule-type-annotation>`                                 | datatypes | implemented                                            |
+| {ref}`type-tuple-index <rule-type-tuple-index>`                               | datatypes | implemented                                            |
+| {ref}`type-tuple-nonempty <rule-type-tuple-nonempty>`                         | datatypes | proposed (issue draft `25-empty-tuple`)                |
+| {ref}`type-named-collection <rule-type-named-collection>`                     | datatypes | implemented                                            |
+| {ref}`type-named-collection-inherited <rule-type-named-collection-inherited>` | datatypes | proposed (issue draft `02-inherited-dataclass-fields`) |
+
+<!-- end generated: rules-all -->

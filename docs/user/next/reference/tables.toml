@@ -1,0 +1,82 @@
+# Table source of the GT4Py Next language reference.
+#
+# The pages of this directory render parts of this file in their
+# `<!-- generated: ... -->` blocks (`./scripts/run reference-suite generate`), and
+# the conformance suite in `tests/next_tests/reference_cases/` checks the
+# frontend against it.
+#
+# Tables (the formatter keeps them in alphabetical order):
+#
+# - `rule`: the rule index. `chapter` is the page; `judgement` what the rule
+# constrains; `category` is syntax, typing or semantics; `status` is
+# implemented or proposed. `no_accept` / `no_reject` say why the rule has no
+# accepting or no rejecting case.
+# - `meta`: the dtypes.
+#
+# `tracking` is an issue (`#1234`) or, until the issue is filed, the name of its
+# draft (`draft:13-literal-typing`). `pending` names an open decision; the entry
+# states the conservative choice taken meanwhile.
+
+[meta]
+dtypes = ["bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64"]
+
+[[rule]]
+category = "typing"
+chapter = "datatypes"
+id = "type-scalar"
+judgement = "definition checking"
+status = "implemented"
+title = "The scalar types are the eleven dtypes; `int`, `float` and `bool` denote `int64`, `float64` and `bool`"
+
+[[rule]]
+category = "typing"
+chapter = "datatypes"
+id = "type-param"
+judgement = "definition checking"
+status = "proposed"
+title = "A parameter type is a scalar type, a tuple of parameter types or a named collection; `str` is not"
+tracking = "draft:18-parameter-kinds-and-str"
+
+[[rule]]
+category = "typing"
+chapter = "datatypes"
+id = "type-annotation"
+judgement = "definition checking"
+status = "implemented"
+title = "An annotation is a type expression, a string holding one, or a `type` alias"
+
+[[rule]]
+category = "typing"
+chapter = "datatypes"
+id = "type-tuple-index"
+judgement = "expression typing"
+status = "implemented"
+title = "A tuple is indexed by an integer literal within its length"
+
+[[rule]]
+category = "typing"
+chapter = "datatypes"
+id = "type-tuple-nonempty"
+judgement = "expression typing"
+no_accept = "Every accepting case with a tuple has at least one element."
+status = "proposed"
+title = "A tuple has at least one element: `()` and `tuple[()]` are rejected"
+tracking = "draft:25-empty-tuple"
+
+[[rule]]
+category = "typing"
+chapter = "datatypes"
+id = "type-named-collection"
+judgement = "definition checking"
+status = "implemented"
+title = "A named collection is a module-level `NamedTuple` or dataclass without defaults"
+
+[[rule]]
+category = "typing"
+chapter = "datatypes"
+id = "type-named-collection-inherited"
+judgement = "definition checking"
+no_reject = "Inheritance adds no rejecting condition; the conditions of `type-named-collection` apply to the derived class."
+status = "proposed"
+title = "A dataclass named collection has the fields `dataclasses.fields` reports, inherited ones included"
+tracking = "draft:02-inherited-dataclass-fields"
